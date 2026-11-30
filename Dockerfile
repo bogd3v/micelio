@@ -1,4 +1,4 @@
-FROM node:22.23-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS builder
+FROM node:22.23-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS builder
 
 ARG GIT_COMMIT_SHA=unknown
 ARG GIT_COMMIT_DATE=unknown
@@ -16,7 +16,7 @@ RUN npm rebuild && npm run theme:pull -- --frozen && npm run build
 
 # Builder image (ghcr.io/bogd3v/micelio-builder): generates a static site at run time and serves it.
 # Declared before the production stage, which must stay last (the default target). docs/operate/static-site.md
-FROM node:22.23-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS static
+FROM node:22.23-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS static
 
 ARG GIT_COMMIT_SHA=unknown
 ARG GIT_COMMIT_DATE=unknown
