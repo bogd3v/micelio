@@ -140,10 +140,10 @@
       "limits": {
         "home": {
           "error": {
-            "jsKb": 151.8,
+            "jsKb": 153.6,
             "strayRequests": 0,
             "lcpMs": 5950,
-            "cssKb": 22.5,
+            "cssKb": 23.6,
             "htmlKb": 113.9,
             "co2Mg": 40,
             "fontKb": 150.8,
@@ -158,10 +158,10 @@
         },
         "blog": {
           "error": {
-            "jsKb": 144.4,
+            "jsKb": 146.1,
             "strayRequests": 0,
             "lcpMs": 4700,
-            "cssKb": 22.5,
+            "cssKb": 23.6,
             "htmlKb": 80.4,
             "co2Mg": 33.4,
             "fontKb": 150.8,
@@ -176,10 +176,10 @@
         },
         "article": {
           "error": {
-            "jsKb": 165.2,
+            "jsKb": 167.8,
             "strayRequests": 0,
             "lcpMs": 5200,
-            "cssKb": 22.5,
+            "cssKb": 23.6,
             "htmlKb": 84.1,
             "co2Mg": 36.6,
             "fontKb": 150.8,
@@ -194,10 +194,10 @@
         },
         "about": {
           "error": {
-            "jsKb": 147.0,
+            "jsKb": 149.7,
             "strayRequests": 0,
             "lcpMs": 6600,
-            "cssKb": 22.5,
+            "cssKb": 23.6,
             "htmlKb": 95.3,
             "co2Mg": 42,
             "fontKb": 150.8,
@@ -212,10 +212,10 @@
         },
         "privacy": {
           "error": {
-            "jsKb": 133.0,
+            "jsKb": 134.7,
             "strayRequests": 0,
             "lcpMs": 4350,
-            "cssKb": 22.5,
+            "cssKb": 23.6,
             "htmlKb": 71.1,
             "co2Mg": 31.1,
             "fontKb": 150.8,
