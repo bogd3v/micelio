@@ -20,12 +20,50 @@ env:
   BUILDER_IMAGE_NAME: ${{ github.repository }}-builder
 
 jobs:
+  # A pull request that changes only `.md` files skips the jobs that read none of them (#1005; docs/architecture/ci-pipeline.md).
+  # Not a `paths` filter: a required check of a workflow that a filter skips never reports and blocks the pull request, and a job
+  # skipped by its `if` does report. Any other event has no base commit, so `code` is `true`.
+  # The script that answers is the base commit's, never the copy the pull request brings, which could print `code=false` and so skip
+  # the jobs that test its own code; a base without the script gives `code=true`
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.changed.outputs.code }}
+    steps:
+      # The whole history, for the merge base and the base commit's script. Only `scripts/ci` is checked out, and nothing of it runs
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+          sparse-checkout-cone-mode: false
+      # `shell: bash` sets pipefail, so a script that fails is not hidden by `tee`
+      - name: Look for a changed file that is not Markdown
+        id: changed
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "${BASE_SHA}" ]; then
+            echo 'code=true'
+          elif git cat-file blob "${BASE_SHA}:scripts/ci/changed-code.sh" > "${RUNNER_TEMP}/changed-code.sh"; then
+            bash "${RUNNER_TEMP}/changed-code.sh" "${BASE_SHA}" "${HEAD_SHA}"
+          else
+            echo "::warning::changed-code: cannot read the script of the base commit ${BASE_SHA}; every job runs" >&2
+            echo 'code=true'
+          fi | tee -a "$GITHUB_OUTPUT"
+
   # The fast checks of section 15 of the standard, from micelio-engineering: npm audit, typecheck, lint (with theme:check of the starter), unit
   # tests with coverage, licences, the copy of the standard and REUSE. It pulls no theme: `nuxt prepare` and the tests take the starter.
   # Formatting is the stylistic rules inside lint, so there is no format:check; there is no build job either, since every browser job
   # below builds (with the default theme, which themes.lock.json pins and `theme:pull` installs). Its status for the ruleset is `check / Check`.
   check:
-    uses: bogd3v/micelio-engineering/.github/workflows/check.yml@d0ebe4c9a0a2d4c2c9408709ec05a8f03d45ce3d # main
+    uses: bogd3v/micelio-engineering/.github/workflows/check.yml@7a08987aa28218e8d5c6df8bf3629e1094a7a371 # main
     with:
       test-script: test:coverage
       format: false
@@ -35,6 +73,8 @@ jobs:
 
   integration-tests:
     name: Integration Tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -53,9 +93,12 @@ jobs:
         run: npm run test:integration
 
   # The image every browser job runs in: browsers and their system libraries come preinstalled, so no job downloads them (#463).
-  # The tag follows the lockfile and is pinned by digest once per run, so a Dependabot bump of @playwright/test moves it
+  # The tag follows the lockfile and is pinned by digest once per run, so a Dependabot bump of @playwright/test moves it.
+  # Its condition covers the browser jobs too: a job whose `needs` was skipped is skipped
   playwright-image:
     name: Playwright Image
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -134,19 +177,21 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # One stable check name for branch protection and deploy: the name the single job had before the split
+  # One stable check name for branch protection and deploy: the name the single job had before the split.
+  # The groups may be skipped only because `changes` said there is no code: a `changes` job that failed leaves `code` empty, and fails here
   e2e-tests:
     name: E2E Tests (Playwright)
-    needs: e2e-tests-group
+    needs: [changes, e2e-tests-group]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require every e2e group to pass
         env:
+          CODE: ${{ needs.changes.outputs.code }}
           RESULT: ${{ needs.e2e-tests-group.result }}
         run: |
-          echo "e2e groups: ${RESULT}"
-          test "${RESULT}" = "success"
+          echo "e2e groups: ${RESULT} (code: ${CODE})"
+          test "${RESULT}" = "success" || { test "${RESULT}" = "skipped" && test "${CODE}" = "false"; }
 
   # A static site (ADR 0006) generated against the mock Strapi: no Nuxt client, no runtime API
   e2e-static:
@@ -289,12 +334,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Both images build with Docker on every pull request, so a Dockerfile change that only Podman accepts (ADR-0002 of micelio-engineering,
+  # Both images build with Docker on every pull request that changes more than Markdown, so a Dockerfile change that only Podman accepts (ADR-0002 of micelio-engineering,
   # Decision 4) cannot merge. Nothing is published: no login, no SBOM, no provenance, and the cache is read, never written
   images:
     name: Docker images (pull request)
+    needs: changes
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     permissions:
       contents: read
     steps:

@@ -15,6 +15,21 @@ The pipeline can also be started by hand from the Actions tab (`workflow_dispatc
 
 The server, DNS and reverse proxy (Traefik on Dokploy) are managed with Terraform in the private `bogdev-infra` repository.
 
+## Documentation-only pull requests
+
+A pull request in which every changed file ends in `.md` skips the jobs of `deploy.yml` that read none of them. Its first job, `changes` (`Changed files`), runs `scripts/ci/changed-code.sh <base> <head>` as the base commit has it, which compares the head with its merge base and prints `code=false` only then. One other file is enough for `code=true`: `docs/openapi.json` and every other file under `docs/` that is not Markdown count as code, and so does a code file renamed to `.md`. A push to `main`, a `workflow_dispatch` and a comparison that git cannot make give `code=true` too.
+
+The copy of the script that the pull request brings never runs: it could print `code=false` and skip the jobs that test the pull request's own code. A change to the script therefore decides nothing until it is merged, and a base commit without the script gives `code=true`. This does not guard `deploy.yml` itself: GitHub runs the workflow file of the pull request, so a change to it is reviewed like any other code.
+
+| With `code=false` | Jobs |
+| --- | --- |
+| Run | `changes`; `check` (lint, the copy of the standard and REUSE read Markdown and generated documents); `E2E Tests (Playwright)`, which passes because its groups were skipped; the other workflows (`contract.yml`, `codeql.yml`, `dco.yml`, `pr-labels.yml`) as on any pull request |
+| Skipped | `Integration Tests`, `Playwright Image`, the `E2E … (Playwright)` groups, `E2E Static Site (Playwright)`, `E2E Landing (Playwright)`, `Performance Budgets` and `Docker images (pull request)` |
+
+Every status the ruleset of `main` requires still reports, under the same name: `check / Check`, `E2E Tests (Playwright)`, `Contract Tests`, `dco / Signed-off-by` and `analyze` run, and `Integration Tests`, `E2E Static Site (Playwright)` and `E2E Landing (Playwright)` report as skipped, which satisfies a required check. This is why the workflow uses job conditions and no `paths` filter: a required check of a workflow that a filter skips never reports. `E2E Tests (Playwright)` fails when its groups were skipped for any other reason, a failed `changes` job included.
+
+A test, a script or a build that starts to read a `.md` file in one of the skipped jobs must change `changed-code.sh` with it.
+
 ## Shared and local workflows
 
 The checks every Micelio repository runs come from [`micelio-engineering`](https://github.com/bogd3v/micelio-engineering), called with `uses:` and pinned by commit SHA. A job that calls a reusable workflow reports its statuses as `<caller job> / <job name>`, which are the names the ruleset of `main` requires.
@@ -42,7 +57,7 @@ The `Dockerfile` pulls `node:22.23-slim` (pinned by digest, see below) from Dock
 2. If `ghcr.io/<owner>/node:<tag>-<digest hex>` does not exist, it copies the multi-architecture image there from the digest with `docker buildx imagetools create`, using the workflow's own `GITHUB_TOKEN` (no secret to add). This is the only contact with Docker Hub, once per tag and digest. The name holds the digest and is never moved, so a rerun of an older commit pulls its own base layers, and checking the copy needs GHCR only.
 3. It gives `build-push-action` a `build-contexts` entry that replaces `node:<tag>@sha256:<digest>` with the copy. BuildKit matches the context by the full reference, digest included. The `Dockerfile` stays unchanged, so local builds and forks keep using Docker Hub.
 
-If the copy or the lookup fails, the entry is empty and the build uses Docker Hub as before, with a warning in the log. The `images` job of `deploy.yml` (`Docker images (pull request)`), which builds the site image and the `static` target with Docker on every pull request and publishes nothing (`push: false`, no `cache-to`), runs the same action without a GHCR login: the copy is then unavailable and its builds pull from Docker Hub. The copy is a package of the owner: make it public in the package settings if forks or other repositories must pull it.
+If the copy or the lookup fails, the entry is empty and the build uses Docker Hub as before, with a warning in the log. The `images` job of `deploy.yml` (`Docker images (pull request)`), which builds the site image and the `static` target with Docker on every pull request that is not [documentation-only](#documentation-only-pull-requests) and publishes nothing (`push: false`, no `cache-to`), runs the same action without a GHCR login: the copy is then unavailable and its builds pull from Docker Hub. The copy is a package of the owner: make it public in the package settings if forks or other repositories must pull it.
 
 ### Base image digests
 
