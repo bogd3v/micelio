@@ -262,13 +262,15 @@ const postListSchema = responseSchema<PostListSection>()(
     ...groupShape,
     ...sectionHeadShape,
     blockId: z.string().optional(),
-    variant: z.enum(['cards', 'list']),
+    variant: z.enum(['cards', 'list', 'featured']),
     title: z.string().optional(),
+    showExcerpt: z.boolean().optional().meta({ description: 'Show the description of each post; `false` hides it. Absent for a list stored before the field existed, which shows it.' }),
+    sort: z.enum(['newest', 'oldest', 'alphabetical']).optional().meta({ description: 'The order of the posts; absent means `newest`.' }),
     category: z.string().optional().meta({ description: 'Category slug the list is filtered by; never sent together with `tag`.' }),
     tag: z.string().optional(),
     count: z.int().min(1).max(12),
-    posts: z.array(postListItemSchema).meta({ description: 'The newest published posts, resolved on the server for the first four post lists of a page; empty for the others.' }),
-  }).meta({ id: 'PostListSection', description: 'A list of the newest published posts, optionally filtered by a category or a tag.' }),
+    posts: z.array(postListItemSchema).optional().meta({ description: 'The published posts in the order of `sort`, resolved on the server for the first four post lists of a page. Empty when the CMS has no article for the list; absent for the other lists (past the fourth, or the block of a reference) and for one whose fetch failed (they render nothing).' }),
+  }).meta({ id: 'PostListSection', description: 'A list of published posts, optionally filtered by a category or a tag, newest first unless `sort` says otherwise.' }),
 )
 
 const newsletterSchema = responseSchema<NewsletterSection>()(

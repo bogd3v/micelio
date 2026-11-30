@@ -180,7 +180,8 @@ describe('SectionRenderer', () => {
   })
 
   it('marks the root of each rendered section by position only when asked, and a section that renders nothing shifts none', async () => {
-    const empty = sections.postList('cards', [])
+    // A list the server did not resolve has no `posts` at all, which renders nothing
+    const empty = { ...sections.postList('cards'), posts: undefined } as PageSection
     const list = [empty, sections.postList('cards'), { __component: 'section.carousel' } as unknown as PageSection, sections.cta('banner')]
     const markers = knownSections(list).map((section, index) => blockMarkers(section.__component, index))
     const marked = await mountSuspended(SectionRenderer, { props: { sections: list, markers } })
@@ -645,11 +646,70 @@ describe('post list', () => {
     expect(item.get('time').attributes('datetime')).toBe('2026-09-24T15:00:00.000Z')
     expect(item.get('.myc-section-item-text').text()).toBe('Four hours of sun are enough.')
   })
+})
 
-  it.each(['cards', 'list'] as const)('renders nothing for the %s variant without posts', async (variant) => {
-    const wrapper = await render(sections.postList(variant, []))
+describe('post list, #444', () => {
+  const second: PostListItem = { ...post, id: 2, documentId: 'post-2', title: 'Water the pots', slug: 'water-the-pots', description: 'Twice a week.' }
+  const list = (fields: Record<string, unknown>): PageSection => ({ ...sections.postList('cards', [post, second]), ...fields }) as PageSection
+
+  afterEach(async () => {
+    await useNuxtApp().$i18n.setLocale('en')
+  })
+
+  it('a post list with no article renders the empty sentence in en and es', async () => {
+    const sentences: Record<string, string> = {}
+    for (const locale of ['en', 'es'] as const) {
+      await useNuxtApp().$i18n.setLocale(locale)
+      for (const variant of ['cards', 'list', 'featured'] as const) {
+        const wrapper = await render(list({ variant, posts: [] }), locale === 'es' ? '/es' : undefined)
+        expect(wrapper.get('h2').text(), variant).toBe('From the garden')
+        expect(wrapper.find('li').exists(), variant).toBe(false)
+        const sentence = wrapper.get('.myc-section-empty').text()
+        expect(sentence.length, variant).toBeGreaterThan(0)
+        sentences[locale] = sentence
+      }
+    }
+    expect(sentences.en).toBe('No articles to show yet.')
+    expect(sentences.es).toBe('Aún no hay artículos que mostrar.')
+  })
+
+  it('a post list the server did not resolve renders nothing, not the empty sentence', async () => {
+    const wrapper = await render(list({ posts: undefined }))
     expect(wrapper.find('section').exists()).toBe(false)
-    expect(wrapper.find('h2').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('No articles')
+  })
+
+  it('a post list with no article renders nothing in a build with no blog (a landing with no articles)', async () => {
+    const config = useRuntimeConfig().public
+    const original = config.blogEnabled
+    config.blogEnabled = false
+    try {
+      expect((await render(list({ posts: [] }))).find('section').exists()).toBe(false)
+      expect((await render(list({}))).find('section').exists()).toBe(true)
+    } finally {
+      config.blogEnabled = original
+    }
+  })
+
+  it('the featured variant renders the first entry larger and showExcerpt off hides the excerpts', async () => {
+    const featured = await render(list({ variant: 'featured' }))
+    expect(root(featured).attributes('data-variant')).toBe('featured')
+    const cards = featured.findAll('li.myc-section-item article.myc-card')
+    expect(cards.map(card => card.classes('myc-card-featured'))).toEqual([true, false])
+    // The cards keep the section's item level and carry no featured eyebrow
+    expect(featured.findAll('.myc-card-title').map(title => title.element.tagName)).toEqual(['H3', 'H3'])
+    expect(featured.find('.myc-card-eyebrow').exists()).toBe(false)
+    expect(featured.findAll('.myc-card-excerpt').map(excerpt => excerpt.text())).toEqual(['Four hours of sun are enough.', 'Twice a week.'])
+
+    for (const variant of ['cards', 'featured', 'list'] as const) {
+      const hidden = await render(list({ variant, showExcerpt: false }))
+      expect(hidden.findAll('li'), variant).toHaveLength(2)
+      expect(hidden.find('.myc-card-excerpt').exists(), variant).toBe(false)
+      expect(hidden.find('.myc-section-item-text').exists(), variant).toBe(false)
+    }
+    // A list stored before the field existed has none, and keeps its description
+    const stored = await render(list({ variant: 'list' }))
+    expect(stored.findAll('.myc-section-item-text')).toHaveLength(2)
   })
 })
 

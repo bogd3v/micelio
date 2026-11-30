@@ -118,6 +118,8 @@ function showcaseSections(es, landing) {
       category: { id: 21, documentId: 'cat-software', slug: 'software' },
       tag: null,
       count: 3,
+      showExcerpt: true,
+      sort: 'newest',
     },
     {
       id: 11,
@@ -423,11 +425,28 @@ const blockOptions = {
 // The post lists of the table, past the four a page resolves
 const blockOptionsLists = { id: 7, documentId: 'page-block-options-lists', title: 'Block options, post lists', slug: LISTS_PAGE, locale: 'en', seo: null, sections: valueSections(LISTS_PAGE), localizations: [] }
 
+// The three things a post list offers since #444: the featured variant, a sort and no excerpt; the last list matches no article, which is a real empty answer
+const postListOptions = {
+  id: 8,
+  documentId: 'page-post-list-options',
+  title: 'Post list options',
+  slug: 'post-list-options',
+  locale: 'en',
+  seo: null,
+  sections: [
+    { id: 1, __component: 'section.post-list', variant: 'featured', title: 'Featured list', category: null, tag: null, count: 3, showExcerpt: true, sort: 'newest' },
+    { id: 2, __component: 'section.post-list', variant: 'list', title: 'Oldest list', category: null, tag: null, count: 3, showExcerpt: true, sort: 'oldest' },
+    { id: 3, __component: 'section.post-list', variant: 'cards', title: 'Alphabetical list, no excerpt', category: null, tag: null, count: 3, showExcerpt: false, sort: 'alphabetical' },
+    { id: 4, __component: 'section.post-list', variant: 'cards', title: 'Empty list', category: { id: 99, slug: 'nothing-here' }, tag: null, count: 3, showExcerpt: true, sort: 'newest' },
+  ],
+  localizations: [],
+}
+
 // The ids the CMS gives every block and repeatable item (./ids.mjs): the zone of a page is named by its locale and slug
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its

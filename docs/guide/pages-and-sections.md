@@ -41,7 +41,7 @@ The section types available to editors, with their variants and their required f
 | Pricing | cards, table | none; each plan needs a name and a price | Plans with their features and an optional link |
 | FAQ | list, two-columns | none; each question needs an answer | Questions and answers in rich text |
 | Call to action | banner, card | title | A closing message with one or two links |
-| Post list | cards, list | count | The newest posts, or the posts of one category or one tag |
+| Post list | cards, list, featured | count | The posts, newest first unless you sort them oldest first or by title; of one category or one tag, or all |
 | Newsletter | inline, card | none | A subscription form; it appears only when the site has the newsletter module on |
 | Rich text | none | body | Text in Markdown |
 | Gallery | grid, masonry | images | Several pictures |
@@ -50,7 +50,7 @@ The section types available to editors, with their variants and their required f
 Notes on some of them:
 
 - **Links** have a label and an address. Hero, Media showcase, Pricing and Call to action have them.
-- **Post list** shows the posts of **one** category or **one** tag, or the latest posts when neither is set. Setting both is refused when you save. A page can have at most four post lists that show posts; a fifth one stays empty.
+- **Post list** shows the posts of **one** category or **one** tag, or the latest posts when neither is set. Setting both is refused when you save. The **featured** variant draws the first post larger than the rest; **Show excerpt** off hides the description of each post (a list saved before the option shows it); **Sort** orders the posts newest, oldest or alphabetically by title before the list is cut at **count**. A list with no matching post shows a short sentence ("No articles to show yet."). A page can have at most four post lists that show posts; a fifth one stays empty, with no sentence, and so does a post list that comes from a reusable block.
 - **Scene** needs a model file; saving is refused for a file that is neither `.glb` nor `.gltf`. Use a `.glb` file: the CMS also accepts `.gltf`, but the site leaves out a scene whose model is not `.glb`, poster included. The poster is also what visitors see while the model loads, or when their browser or their settings do not show the model.
 - **Rich text** and the answers of the FAQ are written in Markdown.
 - **FAQ**: an item with **Default open** set shows its answer open when the page loads; the others stay closed (an item saved before the field existed is closed). The page also tells search engines its questions and answers (schema.org `FAQPage` data, one for all the FAQ blocks of the page, with each answer as plain text); nothing has to be filled in for that.

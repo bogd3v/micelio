@@ -62,7 +62,7 @@ export const BLOCK_EXPOSES = {
   'section.pricing': ['columns', 'align', 'tone'],
   'section.faq': ['density', 'align', 'tone'],
   'section.cta': ['layout', 'align', 'tone'],
-  'section.post-list': ['density', 'align', 'tone'],
+  'section.post-list': ['columns', 'density', 'align', 'tone'],
   'section.newsletter': ['align', 'tone'],
   'section.rich-text': ['width', 'align', 'tone'],
   'section.gallery': ['width', 'density', 'align', 'tone'],

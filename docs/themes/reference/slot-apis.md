@@ -733,7 +733,7 @@ export interface SubscribeRequest {
 | `FaqItem` | interface | One question of a `FaqSection`, `section.faq-item`. |
 | `FaqSection` | interface | A list of questions and answers, `section.faq`. |
 | `CtaSection` | interface | A call to action with up to two links, `section.cta`. |
-| `PostListSection` | interface | A list of the newest published posts, optionally filtered by a category or a tag, `section.post-list`. |
+| `PostListSection` | interface | A list of published posts, optionally filtered by a category or a tag, `section.post-list`. |
 | `NewsletterSection` | interface | The newsletter sign-up form, `section.newsletter`. |
 | `RichTextSection` | interface | A text block written in Markdown, `section.rich-text`. |
 | `ProseSection` | interface | The `prose` block in a page, `shared.rich-text`: the same Markdown as an article's, rendered by the same component. |
@@ -935,19 +935,24 @@ export interface FaqItem {
 
 #### `PostListSection`
 
-A list of the newest published posts, optionally filtered by a category or a tag, `section.post-list`.
+A list of published posts, optionally filtered by a category or a tag, `section.post-list`.
 
 ```ts
 export interface PostListSection extends SectionBase<'post-list'>, SectionGroupFields, SectionHeadFields, BlockOptions<'section.post-list'> {
-  variant: 'cards' | 'list'
+  /** `featured` draws the first entry larger than the rest. */
+  variant: 'cards' | 'list' | 'featured'
   title?: string
+  /** Show each post's description; `false` hides it. An absent value shows it, as lists stored before the field did. */
+  showExcerpt?: boolean
+  /** The order of the posts: `newest` (the default when absent), `oldest`, or `alphabetical` by title. */
+  sort?: 'newest' | 'oldest' | 'alphabetical'
   /** Category or tag slug the list is filtered by; never both */
   category?: string
   tag?: string
   /** Number of posts to show, from 1 to 12; the CMS default is 3. */
   count: number
-  /** Resolved on the server, newest first; empty when there are none */
-  posts: PostListItem[]
+  /** Resolved on the server in the order of `sort`; empty when the CMS has none, absent when the list was not resolved */
+  posts?: PostListItem[]
 }
 ```
 

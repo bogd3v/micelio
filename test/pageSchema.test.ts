@@ -335,3 +335,15 @@ describe('parseSection of a testimonial', () => {
     expect(itemOf(testimonials({ logo: { ...image, url: 'https://evil.test/logo.png' } })).logo).toBeUndefined()
   })
 })
+
+describe('the post list fields of #444', () => {
+  const list = (fields: Record<string, unknown>) => parseSection({ __component: 'section.post-list', variant: 'cards', count: 3, ...fields }, context)
+
+  it('keeps the featured variant, showExcerpt and sort, and drops what the CMS cannot have stored', () => {
+    expect(list({ variant: 'featured', showExcerpt: false, sort: 'alphabetical' })).toMatchObject({ variant: 'featured', showExcerpt: false, sort: 'alphabetical', posts: [] })
+    expect(list({ sort: 'oldest', showExcerpt: true })).toMatchObject({ sort: 'oldest', showExcerpt: true })
+    // A list stored before the fields existed returns null for both: it has neither
+    expect(list({ showExcerpt: null, sort: null })).toMatchObject({ showExcerpt: undefined, sort: undefined })
+    expect(list({ sort: 'random', showExcerpt: 'no' })).toMatchObject({ sort: undefined, showExcerpt: undefined })
+  })
+})
