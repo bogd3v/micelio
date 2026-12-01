@@ -105,12 +105,15 @@ describe('the carbon budget', () => {
     espora: { 'home': 11.78, 'blog': 11.68, 'article': 12.07, 'about': 11.95, 'privacy': 11.64, 'home-es': 11.76 },
   } as Record<string, Record<string, number>>
 
+  // The static LCP exception of cartel's about page (#1061, docs/performance.md, "Carbon budget", "Recorded exceptions")
+  const LCP_EXCEPTIONS = { cartel: { about: { error: { lcpMs: 1550 } } } } as Record<string, Record<string, unknown>>
+
   it('records the static carbon exceptions of cartel and espora', () => {
     for (const [id, pages] of Object.entries(EXCEPTIONS)) {
       const entry = BUDGETS.themes[id]
       expect(entry.mode, id).toEqual(['static'])
       expect(entry.reason, id).toEqual(expect.stringMatching(/\S/))
-      expect(entry.limits, id).toEqual(Object.fromEntries(Object.entries(pages).map(([page, co2Mg]) => [page, { error: { co2Mg } }])))
+      expect(entry.limits, id).toEqual({ ...Object.fromEntries(Object.entries(pages).map(([page, co2Mg]) => [page, { error: { co2Mg } }])), ...LCP_EXCEPTIONS[id] })
     }
   })
 
@@ -127,6 +130,17 @@ describe('the carbon budget', () => {
         expect(co2Of(page, value, BUDGETS.themes[id].limits), `${id} ${page} with its exception`).toEqual([])
       }
     }
+  })
+
+  it('admits cartel\'s static about page at the LCP of the slow simulation only with its exception', () => {
+    const static_ = BUDGETS.modes.static.limits
+    const lcpOf = (value: number, exceptionLimits?: Record<string, unknown>) =>
+      budgetProblems('about', { lcpMs: value }, pageLimits({ modeLimits: static_, exceptionLimits, page: 'about', level: 'error' }), 'error').filter(problem => problem.metric === 'lcpMs')
+    // 1516 ms: the slow value of the simulation in the dry run of the 0.10.0 Release (run 46739253670)
+    expect(static_.about.error.lcpMs).toBe(1500)
+    expect(lcpOf(1516)).toEqual([{ level: 'error', page: 'about', metric: 'lcpMs', value: 1516, limit: 1500 }])
+    expect(lcpOf(1516, BUDGETS.themes.cartel.limits)).toEqual([])
+    expect(lcpOf(1551, BUDGETS.themes.cartel.limits)).toHaveLength(1)
   })
 
   it('has one exception entry per theme', () => {
