@@ -1,0 +1,20 @@
+{
+  "first": {
+    "version": "1.0.0",
+    "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "contract": "2.0",
+    "tier": "official",
+    "distribution": "public",
+    "registry": "registry.example.com/themes",
+    "code": true
+  },
+  "other-theme": {
+    "version": "0.2.0",
+    "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "contract": "2.0",
+    "tier": "official",
+    "distribution": "public",
+    "registry": "registry.example.com/themes",
+    "code": false
+  }
+}

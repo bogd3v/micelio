@@ -1,10 +1,13 @@
 import { test, expect } from '@playwright/test'
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Browser } from '@playwright/test'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import type { ThemeStatus } from '../app/interfaces/theme'
 
-// Run by playwright.theme-switch.config.ts: the build's built-in store holds its own theme and the data-only fixture, which the server starts on.
+// Run by playwright.theme-switch.config.ts: the build's built-in store holds its own theme, the starter, the fixture `second` and the
+// data-only fixture, which the server starts on.
 // The mock Strapi names another theme while the server runs; the site must follow it with no restart and no rebuild (#403).
-test.skip(!process.env.E2E_BUILD, 'Needs the build made for Bogotá: MICELIO_THEME_DIRS=test/fixtures/themes/alternates MICELIO_SPECIMEN=1 npm run build, then E2E_BUILD=1')
+test.skip(!process.env.E2E_BUILD, 'Needs the build made for Bogotá: MICELIO_THEME_DIRS=test/fixtures/themes/alternates:test/fixtures/code-themes MICELIO_SPECIMEN=1 npm run build, then E2E_BUILD=1')
 test.describe.configure({ mode: 'serial' })
 
 const MOCK = `http://127.0.0.1:${Number(process.env.E2E_MOCK_PORT ?? 4336)}`
@@ -17,6 +20,33 @@ async function status(request: APIRequestContext): Promise<ThemeStatus> {
 async function name(request: APIRequestContext, theme: Record<string, string>): Promise<void> {
   expect((await request.post(`${MOCK}/__mock/theme`, { data: theme })).ok()).toBe(true)
   await request.get('/api/site')
+}
+
+/** The build files of a theme's own slot components, JavaScript and CSS, read from the client manifest the server renders with. */
+async function slotFiles(slotsDir: string): Promise<string[]> {
+  const manifest = (await import(pathToFileURL(resolve('.output/server/chunks/virtual/precomputed.mjs')).href)).default as {
+    modules: Record<string, { file: string }>
+    dependencies: Record<string, { styles: Record<string, { file: string }> }>
+  }
+  const sources = Object.keys(manifest.modules).filter(src => src.includes(`/${slotsDir}/slots/`))
+  return sources.flatMap(src => [manifest.modules[src]!.file, ...Object.values(manifest.dependencies[src]?.styles ?? {}).map(style => style.file)]).map(file => `/_nuxt/${file}`)
+}
+
+/** Loads `/` in a browser with an empty cache and returns the paths it requested and those its HTML hints with `modulepreload` or `prefetch`. */
+async function visit(browser: Browser, baseURL: string, mark: string): Promise<{ requested: string[], hinted: string[] }> {
+  const context = await browser.newContext({ baseURL })
+  const page = await context.newPage()
+  const requested: string[] = []
+  context.on('request', request => requested.push(new URL(request.url()).pathname))
+  const response = await page.goto('/', { waitUntil: 'networkidle' })
+  // Attached, not visible: the fixture `second` draws an empty span
+  await expect(page.locator(`header.myc-header ${mark}`).first()).toBeAttached()
+  const html = await response!.text()
+  const hinted = [...html.matchAll(/<link\b[^>]*>/g)].map(match => match[0])
+    .filter(link => /\brel="(?:modulepreload|prefetch)"/.test(link))
+    .map(link => new URL(/\bhref="([^"]+)"/.exec(link)![1]!, baseURL).pathname)
+  await context.close()
+  return { requested, hinted }
 }
 
 test('starts on the default theme the server was started with', async ({ request }) => {
@@ -68,4 +98,34 @@ test('returns to the default theme when the settings name none', async ({ reques
   await expect.poll(async () => (await status(request)).active.id).toBe('alternates')
   expect((await status(request)).error).toBeNull()
   expect((await status(request)).requested).toBeNull()
+})
+
+test('a page of one code theme loads no slot chunk of another', async ({ browser, request, baseURL }) => {
+  // The build's theme's slots are bundled; these two are not it, so each one's slot components are chunks of their own
+  const themes = [
+    { id: 'starter', mark: '.starter-mark', files: await slotFiles('themes/starter') },
+    { id: 'second', mark: '.second-mark', files: await slotFiles('code-themes/second') },
+  ]
+  for (const theme of themes) expect(theme.files, `${theme.id} has slot chunks in the manifest`).not.toEqual([])
+  const pages: Array<{ digest: string, requested: string[], hinted: string[] }> = []
+  for (const theme of themes) {
+    const other = themes.find(candidate => candidate !== theme)!
+    await name(request, { themeId: theme.id })
+    await expect.poll(async () => (await status(request)).active.id).toBe(theme.id)
+    const { requested, hinted } = await visit(browser, baseURL!, theme.mark)
+    // The page does load its own, so a wrong file name could not make the checks below pass
+    expect(requested).toEqual(expect.arrayContaining(theme.files))
+    expect(hinted).toEqual(expect.arrayContaining(theme.files.filter(file => file.endsWith('.js'))))
+    for (const file of other.files) {
+      expect(requested, `${theme.id} requests ${file} of ${other.id}`).not.toContain(file)
+      expect(hinted, `${theme.id} hints ${file} of ${other.id}`).not.toContain(file)
+    }
+    pages.push({ digest: (await status(request)).active.digest, requested, hinted })
+  }
+  // A theme's slots/*.css is compiled into its stylesheet in the store, so neither page may ask for anything of the other's entry
+  for (const [page, other] of [[pages[0]!, pages[1]!], [pages[1]!, pages[0]!]]) {
+    expect(page!.requested).toContain(`/_t/${page!.digest}/theme.css`)
+    expect([...page!.requested, ...page!.hinted].filter(path => path.startsWith(`/_t/${other!.digest}/`))).toEqual([])
+  }
+  await name(request, {})
 })

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 
 // Run by playwright.runtime-theme.config.ts: the build made for Bogotá serves the fixture theme test/fixtures/themes/alternates,
 // chosen at boot, which is data only and uses the second variant of every region (#402). In dev the fixture would be the build's theme.
-test.skip(!process.env.E2E_BUILD, 'Needs the build made for Bogotá: MICELIO_THEME_DIRS=test/fixtures/themes/alternates MICELIO_SPECIMEN=1 npm run build, then E2E_BUILD=1')
+test.skip(!process.env.E2E_BUILD, 'Needs the build made for Bogotá: MICELIO_THEME_DIRS=test/fixtures/themes/alternates:test/fixtures/code-themes MICELIO_SPECIMEN=1 npm run build, then E2E_BUILD=1')
 
 /** Opens a page and collects what would show a server render the client disagrees with. */
 async function open(page: Page, path: string): Promise<string[]> {
