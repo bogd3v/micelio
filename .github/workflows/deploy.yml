@@ -94,7 +94,9 @@ jobs:
 
   # The image every browser job runs in: browsers and their system libraries come preinstalled, so no job downloads them (#463).
   # The tag follows the lockfile and is pinned by digest once per run, so a Dependabot bump of @playwright/test moves it.
-  # Its condition covers the browser jobs too: a job whose `needs` was skipped is skipped
+  # Its condition covers the browser jobs too: a job whose `needs` was skipped is skipped.
+  # It also plans the runs of the Performance Budgets job, which needs only this one: every theme themes.lock.json pins, in each mode and
+  # display font run (scripts/perf/locked-themes.mjs), so that matrix is never written by hand
   playwright-image:
     name: Playwright Image
     needs: changes
@@ -103,18 +105,25 @@ jobs:
     timeout-minutes: 5
     outputs:
       image: ${{ steps.image.outputs.image }}
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             package-lock.json
+            themes.lock.json
             scripts/ci
+            scripts/perf/locked-themes.mjs
           sparse-checkout-cone-mode: false
       - name: Resolve the image digest
         id: image
         run: |
           scripts/ci/playwright-image.sh | tee -a "$GITHUB_OUTPUT"
+      # Nothing is installed: the script needs only Node. A redirect, not a pipe: a plan that fails must fail the step
+      - name: Plan the performance runs
+        id: plan
+        run: node scripts/perf/locked-themes.mjs >> "$GITHUB_OUTPUT"
 
   # The Playwright configs run in parallel jobs, one per group of `npm run test:e2e:<group>`; `npm run test:e2e` runs them all in sequence.
   # The playground suite (183 tests, WebKit the slowest) has one job per engine: each runs its 2 workers on its own runner, and an engine
@@ -161,8 +170,9 @@ jobs:
         env:
           # /_theme is registered at build time only with this flag (modules/theme/specimen/setup.ts)
           MICELIO_SPECIMEN: 1
-          # The data-only fixture theme e2e/runtime-theme.spec.ts serves from this build at boot (#402)
-          MICELIO_THEME_DIRS: test/fixtures/themes/alternates
+          # The data-only fixture theme e2e/runtime-theme.spec.ts serves from this build at boot (#402), and a second code theme beside
+          # the starter, so e2e/theme-switch.spec.ts can show that a page of one loads no slot chunk of the other (#1020)
+          MICELIO_THEME_DIRS: test/fixtures/themes/alternates:test/fixtures/code-themes
       - name: Run e2e tests
         run: npm run "test:e2e:${E2E_GROUP}" ${E2E_PROJECT:+-- --project="${E2E_PROJECT}"}
         env:
@@ -274,11 +284,13 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # The performance budgets (scripts/perf/budgets.json) of the default theme the image ships: the one themes.lock.json pins, installed by
-  # `theme:pull`, in the same modes and display font runs that theme admission measures (docs/performance.md). Theme admission in
-  # micelio-themes measures the theme against a pinned core ref, so this is the run that sees a core change move a budget before it deploys
+  # The performance budgets (scripts/perf/budgets.json) of every theme themes.lock.json pins, installed by `theme:pull`, in the same modes
+  # and display font runs that theme admission measures (docs/performance.md). A dynamic run builds with every locked theme, from the same
+  # inputs whatever the theme, and makes the theme under measure active at runtime (`--theme`), as the image serves it; a static run
+  # generates that theme's own site, as the builder image does. Theme admission in micelio-themes measures a theme against a pinned core
+  # ref, so this is the run that sees a core change move a budget before it deploys: a locked theme that fails one blocks the deploy
   performance:
-    name: Performance Budgets
+    name: Performance Budgets (${{ matrix.theme }}, ${{ matrix.mode }}, ${{ matrix.font }})
     needs: playwright-image
     runs-on: ubuntu-latest
     container:
@@ -291,18 +303,16 @@ jobs:
         shell: bash
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { mode: dynamic, font: default }
-          - { mode: dynamic, font: heaviest }
-          - { mode: static, font: default }
+      matrix: ${{ fromJSON(needs.playwright-image.outputs.matrix) }}
     env:
       # Chromium only, but the same HOME as every job in the image
       HOME: /root
       # Site mode of ADR 0006, read at build time
       NUXT_PUBLIC_SITE_MODE: ${{ matrix.mode }}
+      THEME: ${{ matrix.theme }}
       MODE: ${{ matrix.mode }}
       FONT: ${{ matrix.font }}
+      ARTIFACT: ${{ matrix.artifact }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -324,13 +334,13 @@ jobs:
         run: |
           extra=()
           if [ "${FONT}" = heaviest ]; then extra=(--display-font heaviest); fi
-          npm run perf -- --check --mode "${MODE}" "${extra[@]}" --out "perf-${MODE}-${FONT}.json"
+          npm run perf -- --check --mode "${MODE}" --theme "${THEME}" "${extra[@]}" --out "${ARTIFACT}.json"
       - name: Upload the result
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: perf-${{ matrix.mode }}-${{ matrix.font }}
-          path: perf-${{ matrix.mode }}-${{ matrix.font }}.json
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.json
           if-no-files-found: ignore
           retention-days: 14
 
