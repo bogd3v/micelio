@@ -1,7 +1,7 @@
 {
   "bogota": {
-    "version": "1.0.2",
-    "digest": "sha256:fe38db3e5bec8c5780c82f58bc5cbb294f4e04573e664a92e58382641d81f934",
+    "version": "1.0.3",
+    "digest": "sha256:9292437b448897a90c649baca4f0fb37a6242d3fe28cb338eccb8d3299c5f9b7",
     "contract": "2.0",
     "tier": "official",
     "distribution": "public",
