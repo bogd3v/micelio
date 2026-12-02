@@ -1,4 +1,5 @@
 import { IMAGE_FILE } from '../constants'
+import { declarativeSlotOf } from '../slot-svg'
 import { UnpackError } from './error'
 
 // The names a package may hold: which paths are safe (ADR 0009, section 2) and which are on the allowlist (ADR 0008 decision 1)
@@ -21,7 +22,7 @@ const CODE_FILE = /\.(?:vue|[mc]?ts|[mc]?js|jsx|tsx|wasm)$/i
 const CODE_FOLDER = /^(?:slots|templates)(?:\/|$)/i
 
 const ROOT_FILES: readonly string[] = ['theme.json', 'theme.css', 'sections.css', 'fonts.css', 'font-fallbacks.css', 'README.md', 'LICENSE']
-const PACKAGE_FOLDERS: readonly string[] = ['fonts', 'images', 'i18n', 'slots', 'templates']
+const PACKAGE_FOLDERS: readonly string[] = ['fonts', 'images', 'i18n', 'slots', 'slots/ThemeIllustration', 'templates']
 const FONT_PACKAGE_FILE = /^fonts\/[^/]+\.(?:woff2|txt)$/
 const MESSAGES_FILE = /^i18n\/[^/]+\.json$/
 const SLOT_FILE = /^slots\/[^/]+\.(?:vue|css|ts)$/
@@ -86,9 +87,12 @@ export function isCodePath(path: string): boolean {
   return CODE_FOLDER.test(path) || CODE_FILE.test(path)
 }
 
-/** The allowlist of a package (ADR 0008 decision 1, as amended by ADR 0009 section 10); folder names match exactly in lowercase. */
+/**
+ * The allowlist of a package (ADR 0008 decision 1, as amended by ADR 0009 section 10 and, for the declarative slot files of
+ * `slot-svg.ts`, on 2026-12-01); folder names match exactly, in lowercase but for `slots/ThemeIllustration`.
+ */
 export function isAllowedPath(path: string, type: 'file' | 'directory'): boolean {
   if (type === 'directory') return PACKAGE_FOLDERS.includes(path) || path.startsWith('images/')
   return ROOT_FILES.includes(path) || FONT_PACKAGE_FILE.test(path) || MESSAGES_FILE.test(path) || SLOT_FILE.test(path)
-    || TEMPLATE_FILE.test(path) || (path.startsWith('images/') && IMAGE_FILE.test(path))
+    || declarativeSlotOf(path) !== undefined || TEMPLATE_FILE.test(path) || (path.startsWith('images/') && IMAGE_FILE.test(path))
 }

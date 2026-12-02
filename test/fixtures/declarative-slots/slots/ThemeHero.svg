@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="currentColor"/>
+      <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="frame">
+      <rect x="10" y="10" width="380" height="280" rx="12"/>
+    </clipPath>
+    <symbol id="node" viewBox="0 0 10 10">
+      <circle cx="5" cy="5" r="4"/>
+    </symbol>
+  </defs>
+  <!-- the drawing -->
+  <g clip-path="url(#frame)">
+    <rect width="400" height="300" fill="url(#sky)"/>
+    <path d="M20 250 C120 120, 280 120, 380 250" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <use href="#node" x="195" y="135" width="10" height="10" fill="currentColor"/>
+</svg>
