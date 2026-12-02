@@ -1,3 +1,4 @@
+import { declarativeSlotOf, parseSlotSvg } from '../slot-svg'
 import { THEME_JSON } from './constants'
 import { UnpackError } from './error'
 import { checkSvg } from './svg'
@@ -87,17 +88,26 @@ function hasAvifBrand(data: Uint8Array): boolean {
   return brands.some(brand => AVIF_BRANDS.includes(brand))
 }
 
+/** Reads a declarative slot file with its own parser; the failure keeps its line and construct. */
+function checkSlotSvg(path: string, data: Uint8Array): void {
+  const result = parseSlotSvg(data, path)
+  // The message is `<path>:<line>: <reason>`, and the error puts the path in front itself
+  if (!result.ok) throw new UnpackError('svg', `line ${result.failure.message.slice(path.length + 1)}`, path)
+}
+
 /**
  * Checks that a file's bytes are what its extension says: the magic number of a font or image, an inert SVG, valid bounded JSON.
  *
  * @remarks
- * Files with other extensions (CSS, Vue, text) are not inspected here. `theme.json` is also capped at 256 KiB.
+ * Files with other extensions (CSS, Vue, text) are not inspected here. `theme.json` is also capped at 256 KiB. The path picks the
+ * check of an SVG: `parseSlotSvg` for a declarative slot file (ADR 0005, section 4, amendment of 2026-12-01), `checkSvg` for any other.
  *
- * @param path - Package path of the file, checked for its extension.
+ * @param path - Package path of the file, checked for its extension and for being a declarative slot file.
  * @throws `UnpackError` with the rule `magic`, `svg` or `json`.
  */
 export function checkContent(path: string, data: Uint8Array): void {
   const ext = extension(path)
+  if (declarativeSlotOf(path) !== undefined) return checkSlotSvg(path, data)
   if (ext === 'svg') return checkSvg(utf8(data, path, 'svg'), path)
   if (ext === 'json') {
     parseBoundedJson(data, path, path === THEME_JSON)
