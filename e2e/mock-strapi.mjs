@@ -127,6 +127,18 @@ const blockVueEs = {
   body: '## Primeros pasos\n\nLos composables permiten compartir lógica.[@vue-docs]\n\nLos modelos inventan con confianza.[@ji-2023] RAG los conecta con fuentes externas.[@lewis-2020; @vue-docs]\n\n## Más allá\n\nRecuperar primero y generar después.[@karpukhin-2020]',
 }
 
+// The `code` block of the catalogue (bogd3v/micelio-cms#448): a file name, a comment that spans lines, highlighted lines and a caption
+const codeVueEs = {
+  id: 61,
+  __component: 'shared.code',
+  code: '/**\n * Un contador.\n */\nexport function useCounter(start = 0) {\n  const count = ref(start)\n  return { count, label: \'cuenta <b>\' }\n}\n',
+  language: 'typescript',
+  filename: 'composables/useCounter.ts',
+  highlight: [4, 5],
+  caption: 'Un composable que devuelve el estado.',
+  width: 'wide',
+}
+
 const creditSumapaz = {
   id: 1,
   kind: 'photo',
@@ -385,7 +397,7 @@ const publishedArticles = [
     category: categoryVue,
     author,
     seo: null,
-    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs], 'vue-es'),
+    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs, codeVueEs], 'vue-es'),
     references: referencesVueEs,
     coverCredit: creditOwnWork,
     localizations: [{ id: 1, documentId: 'doc-vue', slug: 'understanding-vue-composables', locale: 'en', publishedAt: '2026-02-01T10:00:00.000Z' }],

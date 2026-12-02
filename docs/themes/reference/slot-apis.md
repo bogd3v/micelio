@@ -737,6 +737,7 @@ export interface SubscribeRequest {
 | `NewsletterSection` | interface | The newsletter sign-up form, `section.newsletter`. |
 | `RichTextSection` | interface | A text block written in Markdown, `section.rich-text`. |
 | `ProseSection` | interface | The `prose` block in a page, `shared.rich-text`: the same Markdown as an article's, rendered by the same component. |
+| `CodeSection` | interface | The `code` block in a page, `shared.code`: code with a file name, highlighted lines and a caption, drawn by the same component as an article's. |
 | `GallerySection` | interface | A grid or a masonry of images, `section.gallery`. |
 | `SceneSection` | interface | A 3D model with a poster image, `section.scene`, shown as a background or inline. |
 | `ReusableTarget` | type | The block a reusable block holds, as a reference carries it (ADR 0022, section 1): any page section but a reference, with no `group` key. |
@@ -997,6 +998,28 @@ export interface ProseSection {
   blockId?: string
   /** Sanitized HTML of the Markdown body, with an `id` on every heading */
   html: string
+}
+```
+
+#### `CodeSection`
+
+The `code` block in a page, `shared.code`: code with a file name, highlighted lines and a caption, drawn by the same component as an article's.
+
+```ts
+export interface CodeSection extends BlockOptions<'shared.code'> {
+  __component: 'shared.code'
+  /** The stable id of this block instance, as on any section. */
+  blockId?: string
+  /** Plain text, as the CMS stores it. */
+  code: string
+  /** One of the languages the server's highlighter registers; absent when none is stored. */
+  language?: string
+  filename?: string
+  /** The numbers of the lines to mark, from 1. */
+  highlight?: number[]
+  caption?: string
+  /** The sanitized HTML of each line of `code`, highlighted as `language`. */
+  lines: string[]
 }
 ```
 
@@ -1581,6 +1604,7 @@ export interface StrapiContact {
 | `StrapiQuote` | interface | A quote block of an article, `shared.quote`, rendered as inline Markdown. |
 | `StrapiPlaygroundRuntime` | type | The languages a playground block names: `python`, `sql` or `javascript`. |
 | `StrapiPlayground` | interface | A block of code with its expected output, `shared.playground`. |
+| `StrapiCode` | interface | A block of code with a file name, highlighted lines and a caption, `shared.code`. |
 
 #### `StrapiRichText`
 
@@ -1637,6 +1661,30 @@ export interface StrapiPlayground extends BlockOptions<'shared.playground'> {
   /** Hidden code that runs before `code`; never rendered */
   setup?: string | null
   caption?: string | null
+}
+```
+
+#### `StrapiCode`
+
+A block of code with a file name, highlighted lines and a caption, `shared.code`.
+
+```ts
+export interface StrapiCode extends BlockOptions<'shared.code'> {
+  id: number
+  __component: 'shared.code'
+  /** The stable id of this block instance, opaque and unique in its zone; `null` or absent in content stored before the CMS generated ids. Renderers key by it and fall back to the position. */
+  blockId?: string | null
+  /** Plain text, not Markdown. */
+  code?: string | null
+  /** The language of `code`, one of the languages the server's highlighter registers; with none, or one it does not register, the code is shown as it is. */
+  language?: string | null
+  /** The name of the file the code belongs to, shown above it. */
+  filename?: string | null
+  /** The numbers of the lines to mark, from 1; a number past the last line marks nothing. */
+  highlight?: number[] | null
+  caption?: string | null
+  /** The sanitized HTML of each line of `code`, highlighted as `language`; set on the server. */
+  lines?: string[]
 }
 ```
 

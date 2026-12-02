@@ -6,6 +6,7 @@ import StrapiRichTextBlock from '~/components/strapi/RichTextBlock.vue'
 import StrapiQuoteBlock from '~/components/strapi/QuoteBlock.vue'
 import StrapiMediaBlock from '~/components/strapi/MediaBlock.vue'
 import StrapiPlaygroundBlock from '~/components/strapi/PlaygroundBlock.vue'
+import StrapiCodeBlock from '~/components/strapi/CodeBlock.vue'
 import StrapiSliderBlock from '~/components/strapi/SliderBlock.vue'
 import StrapiProfileBlock from '~/components/strapi/ProfileBlock.vue'
 import StrapiStatementBlock from '~/components/strapi/StatementBlock.vue'
@@ -24,6 +25,7 @@ const componentMap: Readonly<Record<StrapiBlock['__component'], Component>> = {
   'shared.quote': StrapiQuoteBlock,
   'shared.media': StrapiMediaBlock,
   'shared.playground': StrapiPlaygroundBlock,
+  'shared.code': StrapiCodeBlock,
   'shared.slider': StrapiSliderBlock,
   'about.profile': StrapiProfileBlock,
   'about.statement': StrapiStatementBlock,

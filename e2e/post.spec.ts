@@ -159,6 +159,21 @@ test('jumps from a citation to its reference and back without hiding under the h
   expect((await page.locator('#cite-2').boundingBox())!.y).toBeGreaterThanOrEqual(headerBottom)
 })
 
+test('the code block of an article is highlighted on the server, wide, with a copy button once hydrated', async ({ page }) => {
+  await page.goto('/es/blog/guia-vue-composables', { waitUntil: 'networkidle' })
+  const figure = page.locator('figure.myc-code[data-width="wide"]')
+  await expect(figure.locator('.myc-code-filename')).toHaveText('composables/useCounter.ts')
+  await expect(figure.locator('figcaption')).toHaveText('Un composable que devuelve el estado.')
+  await expect(figure.locator('.myc-code-line[data-highlighted]')).toHaveCount(2)
+  await expect(figure.locator('.myc-code-keyword').first()).toBeVisible()
+  await expect(figure.getByRole('button', { name: 'Copiar código' })).toBeVisible()
+  // What the page sent, before any script: the colors are in the HTML
+  const html = await (await page.request.get('/es/blog/guia-vue-composables')).text()
+  expect(html).toContain('<span class="myc-code-keyword">export</span>')
+  expect(html).toContain('<span class="myc-code-function">label</span>: <span class="myc-code-string">')
+  expect(html).not.toContain('hljs')
+})
+
 test('a reference in another language marks its title with that lang', async ({ page }) => {
   await page.goto('/es/blog/guia-vue-composables')
   const title = page.getByRole('region', { name: 'Referencias' }).getByRole('link', { name: 'Survey of Hallucination in Natural Language Generation' })

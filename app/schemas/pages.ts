@@ -21,6 +21,7 @@ import type {
   PostListSection,
   PricingPlan,
   PricingSection,
+  CodeSection,
   ProseSection,
   ReusableSection,
   ReusableTarget,
@@ -34,6 +35,7 @@ import type {
 } from '~/interfaces/page'
 import type { PostTranslation } from '~/interfaces/strapi-post'
 import { BLOCK_OPTIONS } from '~/interfaces/block-options'
+import { CODE_LANGUAGES } from '~/helpers/highlight'
 import { optionResponseShape } from './blockOptions'
 import { iconSymbolsSchema } from './blocks'
 import { postListItemSchema } from './posts'
@@ -307,6 +309,20 @@ const proseSchema = responseSchema<ProseSection>()(
   }).meta({ id: 'ProseSection', description: 'The `prose` block in a page: Markdown, the same as in an article.' }),
 )
 
+const codeSchema = responseSchema<CodeSection>()(
+  z.strictObject({
+    __component: z.literal('shared.code'),
+    ...optionResponseShape('shared.code'),
+    blockId: z.string().optional(),
+    code: z.string(),
+    language: z.enum(CODE_LANGUAGES).optional(),
+    filename: z.string().optional(),
+    highlight: z.array(z.int().min(1)).optional().meta({ description: 'The numbers of the lines to mark, from 1.' }),
+    caption: z.string().optional(),
+    lines: z.array(z.string()).meta({ description: 'The sanitized HTML of each line of `code`, highlighted as `language`.' }),
+  }).meta({ id: 'CodeSection', description: 'The `code` block in a page: code with a file name, highlighted lines and a caption, as in an article.' }),
+)
+
 const gallerySchema = responseSchema<GallerySection>()(
   z.strictObject({
     __component: z.literal('section.gallery'),
@@ -352,6 +368,7 @@ const reusableTargetSchema = responseSchema<ReusableTarget>()(
     newsletterSchema.omit({ group: true }).meta({ id: 'NewsletterTarget' }),
     richTextSchema,
     proseSchema,
+    codeSchema,
     gallerySchema.omit({ group: true }).meta({ id: 'GalleryTarget' }),
     sceneSchema.omit({ group: true }).meta({ id: 'SceneTarget' }),
   ]).meta({ id: 'ReusableTarget', description: 'The block of a reusable block: any section but a reference, with no `group` key.' }),
@@ -367,7 +384,7 @@ const reusableSchema = responseSchema<ReusableSection>()(
   }).meta({ id: 'ReusableSection', description: 'A reference to a reusable block of the page\'s site; the block it points to is what renders.' }),
 )
 
-/** Any section of a page, by `__component`; one schema per member of `PAGE_SECTION_COMPONENTS`, and one for `shared.rich-text` (`prose`). */
+/** Any section of a page, by `__component`; one schema per member of `PAGE_SECTION_COMPONENTS`, and one each for `shared.rich-text` (`prose`) and `shared.code` (`code`). */
 export const pageSectionSchema = responseSchema<PageSection>()(
   z.discriminatedUnion('__component', [
     heroSchema,
@@ -383,6 +400,7 @@ export const pageSectionSchema = responseSchema<PageSection>()(
     newsletterSchema,
     richTextSchema,
     proseSchema,
+    codeSchema,
     reusableSchema,
     gallerySchema,
     sceneSchema,

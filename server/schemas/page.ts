@@ -6,6 +6,8 @@ import { PAGE_SLUG_PATTERN } from '~/constants/pages'
 import { isGlbUrl } from '~/helpers/scene'
 import { optionInputShape } from '~/schemas/blockOptions'
 import { BLOCK_OPTIONS } from '~/interfaces/block-options'
+import { highlightLines } from '~/helpers/code'
+import { CODE_LANGUAGES, highlightCodeLines } from '~/helpers/highlight'
 
 /** Fewest posts a `section.post-list` shows: its `count` is clamped up to this. */
 export const POST_LIST_MIN = 1
@@ -281,6 +283,17 @@ function sectionSchemas(context: PageContext, { media, link }: ReturnType<typeof
       group,
       reusableBlock: optional(z.object({ documentId: text }).transform(({ documentId }) => ({ documentId }))),
     }),
+    'shared.code': z.object({
+      __component: z.literal('shared.code'),
+      ...optionInputShape('shared.code'),
+      blockId: optional(text),
+      // Not trimmed: the first line keeps its indentation. A block with no code is left out
+      code: z.string().refine(code => code.trim() !== ''),
+      language: optional(z.enum(CODE_LANGUAGES)),
+      filename: optional(text),
+      highlight: z.unknown().optional().transform(highlightLines).transform(lines => lines?.length ? lines : undefined),
+      caption: optional(text),
+    }).transform(section => ({ ...section, lines: highlightCodeLines(section.code, section.language) })),
     'section.gallery': z.object({
       __component: z.literal('section.gallery'),
       ...optionInputShape('section.gallery'),

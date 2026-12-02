@@ -18,6 +18,26 @@ export const TS_SAMPLE = `export function slugify(text: string): string {
   return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-')
 }`
 
+/** The code of the specimen's `code` block: a comment that spans lines, a function and a marked line. Sample text, not UI text. */
+export const CODE_BLOCK_SAMPLE = `/**
+ * A slug.
+ */
+export function slugify(text: string): string {
+  return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-')
+}`
+
+/**
+ * The lines of `CODE_BLOCK_SAMPLE` as the server's highlighter writes them (`test/codeBlock.test.ts` compares them): the specimen is built for the browser, which never loads the highlighter.
+ */
+export const CODE_BLOCK_LINES: string[] = [
+  '<span class="myc-code-muted">/**</span>',
+  '<span class="myc-code-muted"> * A slug.</span>',
+  '<span class="myc-code-muted"> */</span>',
+  '<span class="myc-code-keyword">export</span> <span class="myc-code-keyword">function</span> <span class="myc-code-function">slugify</span>(<span class="myc-code-function">text</span>: <span class="myc-code-keyword">string</span>): <span class="myc-code-keyword">string</span> {',
+  '  <span class="myc-code-keyword">return</span> text.<span class="myc-code-function">toLowerCase</span>().<span class="myc-code-function">trim</span>().<span class="myc-code-function">replace</span>(<span class="myc-code-string">/[^a-z0-9]+/g</span>, <span class="myc-code-string">\'-\'</span>)',
+  '}',
+]
+
 const MERMAID_SAMPLE = `flowchart LR
   accTitle: Request flow
   Visitor --> Nitro
@@ -66,6 +86,16 @@ export const PROSE_BLOCKS: StrapiBlock[] = [
     code: 'SELECT name, COUNT(*) AS posts\nFROM articles\nGROUP BY name;',
     expectedOutput: 'name   | posts\n-------+------\nmycelia |     3',
     caption: 'Counting posts per author.',
+  },
+  {
+    id: 7,
+    __component: 'shared.code',
+    code: CODE_BLOCK_SAMPLE,
+    language: 'typescript',
+    filename: 'slugify.ts',
+    highlight: [4, 5],
+    caption: 'A function that makes a slug.',
+    lines: CODE_BLOCK_LINES,
   },
 ]
 

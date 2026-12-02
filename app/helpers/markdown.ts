@@ -4,7 +4,8 @@ import type { TokenizerAndRendererExtension, Tokens } from 'marked'
 import sanitizeHtml from 'sanitize-html'
 import { slugify } from './slugify'
 import type { BlockCitations, CalloutTone, CitationIndex, StrapiBlock, StrapiReference } from '../interfaces'
-import { escapeHtml, renderCodeBlockHtml } from './code'
+import { escapeHtml, highlightLines, renderCodeBlockHtml } from './code'
+import { highlightCodeLines } from './highlight'
 import { parseCalloutMarker, renderCalloutHtml } from './callout'
 import { MERMAID_ELEMENT } from '../islands/constants'
 import { renderMermaidBlockHtml } from './mermaid'
@@ -202,7 +203,7 @@ function blockCitations(index: CitationIndex | undefined, block: StrapiBlock): B
 }
 
 /**
- * The blocks with `html` added to their Markdown: rich text, quotes and the items of the open-source guide.
+ * The blocks with `html` added to their Markdown: rich text, quotes and the items of the open-source guide; and the code blocks, with their highlighted `lines` and a `highlight` reduced to line numbers.
  *
  * @remarks
  * Other blocks pass through unchanged, and the input array is not modified. Citations are numbered only when `index` is given.
@@ -215,6 +216,8 @@ export function renderBlocks(blocks: StrapiBlock[] | null | undefined, renderer:
         return { ...block, html: renderer.renderMarkdown(block.body ?? '', blockCitations(index, block)) }
       case 'shared.quote':
         return { ...block, html: renderer.renderInlineMarkdown(block.body ?? '', blockCitations(index, block)) }
+      case 'shared.code':
+        return { ...block, highlight: highlightLines(block.highlight) ?? null, lines: highlightCodeLines(block.code ?? '', block.language) }
       case 'about.open-source':
         return { ...block, guide: block.guide?.map(item => ({ ...item, html: renderer.renderInlineMarkdown(item.text) })) }
       default:

@@ -191,9 +191,15 @@ describe('hooks.json', () => {
       const [section, list] = entry.split(': ')
       return [section, list!.split(', ')]
     }))
-    expect(raw.attributes['data-section']!.values.filter(id => id !== 'rich-text').sort()).toEqual(Object.keys(variants).sort())
+    expect(raw.attributes['data-section']!.values.filter(id => id !== 'rich-text' && id !== 'code').sort()).toEqual(Object.keys(variants).sort())
     expect(variants['hero']).toEqual(['centered', 'split', 'full-bleed'])
     expect(Object.values(variants).flat()).toHaveLength(30)
+  })
+
+  it('lists the code block of a page in data-section, with no variant of its own', () => {
+    const raw = JSON.parse(readFileSync(join(process.cwd(), 'app/theme/hooks.json'), 'utf8')) as { attributes: Record<string, { values: string[] }> }
+    expect(raw.attributes['data-section']!.values).toContain('code')
+    expect(raw.attributes['data-variant']!.values.filter(entry => entry.startsWith('code:'))).toEqual([])
   })
 
   it('accepts the section hooks in theme CSS', () => {

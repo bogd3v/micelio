@@ -44,6 +44,7 @@ The section types available to editors, with their variants and their required f
 | Post list | cards, list, featured | count | The posts, newest first unless you sort them oldest first or by title; of one category or one tag, or all |
 | Newsletter | inline, card | none | A subscription form; it appears only when the site has the newsletter module on |
 | Rich text | none | body | Text in Markdown |
+| Code | none | code (a block with no code is left out) | Code with an optional file name, language, highlighted lines and caption |
 | Gallery | grid, masonry | images | Several pictures |
 | Scene | background, inline | model, poster, alt text | A 3D model, with a still picture for visitors who cannot see it |
 
@@ -53,6 +54,7 @@ Notes on some of them:
 - **Post list** shows the posts of **one** category or **one** tag, or the latest posts when neither is set. Setting both is refused when you save. The **featured** variant draws the first post larger than the rest; **Show excerpt** off hides the description of each post (a list saved before the option shows it); **Sort** orders the posts newest, oldest or alphabetically by title before the list is cut at **count**. A list with no matching post shows a short sentence ("No articles to show yet."). A page can have at most four post lists that show posts; a fifth one stays empty, with no sentence, and so does a post list that comes from a reusable block.
 - **Scene** needs a model file; saving is refused for a file that is neither `.glb` nor `.gltf`. Use a `.glb` file: the CMS also accepts `.gltf`, but the site leaves out a scene whose model is not `.glb`, poster included. The poster is also what visitors see while the model loads, or when their browser or their settings do not show the model.
 - **Rich text** and the answers of the FAQ are written in Markdown.
+- **Code** is highlighted when the site is built or served, so it needs no script to read. Choose its **language** to get the colors (bash, shell, javascript, typescript, json, yaml, xml (and HTML), css, python, sql, diff, dockerfile, ini (and TOML) or markdown); with none, or a language the site does not know, the code is shown as it is. **Highlight** lists the lines to mark by number, counted from 1. A **copy** button appears once the page has loaded in the browser, and is absent without JavaScript.
 - **FAQ**: an item with **Default open** set shows its answer open when the page loads; the others stay closed (an item saved before the field existed is closed). The page also tells search engines its questions and answers (schema.org `FAQPage` data, one for all the FAQ blocks of the page, with each answer as plain text); nothing has to be filled in for that.
 
 ## 3. Make the page the home page (optional)

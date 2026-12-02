@@ -17,6 +17,7 @@ import SectionCta from '~/components/section/SectionCta.vue'
 import SectionPostList from '~/components/section/SectionPostList.vue'
 import SectionNewsletter from '~/components/section/SectionNewsletter.vue'
 import SectionRichText from '~/components/section/SectionRichText.vue'
+import SectionCode from '~/components/section/SectionCode.vue'
 import SectionGallery from '~/components/section/SectionGallery.vue'
 import SectionScene from '~/components/section/SectionScene.vue'
 
@@ -60,6 +61,7 @@ const componentMap: Readonly<Record<Exclude<PageSection['__component'], 'section
   'section.newsletter': SectionNewsletter,
   'section.rich-text': SectionRichText,
   'shared.rich-text': SectionRichText,
+  'shared.code': SectionCode,
   'section.gallery': SectionGallery,
   'section.scene': SectionScene,
 }

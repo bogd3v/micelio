@@ -36,6 +36,37 @@ test('a page section shows an eyebrow and an anchored heading with its self-link
   await expect(page).toHaveURL(/#what-you-need$/)
 })
 
+test('shows the code block with its file name, a marked line, a caption and the colors of the code roles', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const figure = page.locator('[data-section="prose"] figure.myc-code', { has: page.locator('.myc-code-filename', { hasText: 'slugify.ts' }) }).filter({ has: page.locator('figcaption') })
+  await expect(figure).toHaveCount(1)
+  await expect(figure.locator('figcaption')).toHaveText('A function that makes a slug.')
+  await expect(figure.locator('.myc-code-line[data-highlighted]')).toHaveCount(2)
+  const colors = await figure.evaluate(root => ['keyword', 'string', 'function', 'muted'].map(role => getComputedStyle(root.querySelector(`.myc-code-${role}`)!).color))
+  expect(new Set(colors).size, 'each role has its own color').toBeGreaterThan(2)
+})
+
+test('draws the code in the ink of the code, and a marked line on the surface of the block', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const figure = page.locator('[data-section="prose"] figure.myc-code[data-line-numbers]')
+  await expect(figure).toHaveCount(1)
+  // The themes here give `code-ink` the value of `ink`: a value of its own shows that the text reads the role
+  const colors = await figure.evaluate((root) => {
+    (root as HTMLElement).style.setProperty('--code-ink', 'rgb(1, 2, 3)')
+    return ['.myc-code-line', '.myc-code-text'].map(selector => getComputedStyle(root.querySelector(selector)!).color)
+  })
+  expect(colors).toEqual(['rgb(1, 2, 3)', 'rgb(1, 2, 3)'])
+  // The contract holds the code roles on `surface-sunken` only, so a marked line paints no surface of its own: it has a bar and a bolder number
+  const styles = await figure.evaluate(root => ['.myc-code-line:not([data-highlighted])', '.myc-code-line[data-highlighted]'].map((selector) => {
+    const line = root.querySelector(selector)!
+    return { background: getComputedStyle(line).backgroundColor, bar: getComputedStyle(line).boxShadow !== 'none', number: getComputedStyle(line, '::before').fontWeight }
+  }))
+  expect(styles).toEqual([
+    { background: 'rgba(0, 0, 0, 0)', bar: false, number: '400' },
+    { background: 'rgba(0, 0, 0, 0)', bar: true, number: '700' },
+  ])
+})
+
 test('is not indexable', async ({ page, request }) => {
   const response = await request.get('/_theme')
   expect(response.status()).toBe(200)

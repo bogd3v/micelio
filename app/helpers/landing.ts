@@ -29,7 +29,7 @@ function drawn(section: PageSection): Exclude<PageSection, { __component: 'secti
 /** The title of a section that renders and is worth a navigation entry (the hero opens the page: the brand link goes there). */
 function anchorTitle(position: PageSection, context: LandingContext): string | undefined {
   const section = drawn(position)
-  if (!section || section.__component === 'section.hero' || section.__component === 'section.rich-text' || section.__component === 'shared.rich-text') return undefined
+  if (!section || section.__component === 'section.hero' || section.__component === 'section.rich-text' || section.__component === 'shared.rich-text' || section.__component === 'shared.code') return undefined
   if (section.__component === 'section.post-list' && !section.posts?.length) return undefined
   if (section.__component === 'section.newsletter' && !context.newsletterOn) return undefined
   return section.title?.trim() || undefined
