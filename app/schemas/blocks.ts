@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { SLUG_PATTERN } from '~/constants/slug'
 import type {
   StrapiBlock,
+  StrapiCode,
   StrapiContact,
   StrapiContactLink,
   StrapiFact,
@@ -28,6 +29,7 @@ import type {
 import type { StrapiAbout, StrapiAboutResponse } from '~/interfaces/strapi-about'
 import type { StrapiMediaRef } from '~/interfaces/strapi-post'
 import type { StrapiMetaSocial, StrapiSEO } from '~/interfaces/strapi-seo'
+import { CODE_LANGUAGES } from '~/helpers/highlight'
 import { optionResponseShape } from './blockOptions'
 import { responseSchema } from './response'
 
@@ -278,6 +280,22 @@ const playgroundSchema = responseSchema<StrapiPlayground>()(
   }).meta({ id: 'PlaygroundBlock', description: 'Code with its runtime and expected output; `python`, `sql` and `javascript` can run.' }),
 )
 
+/** A code block (`shared.code`). */
+const codeSchema = responseSchema<StrapiCode>()(
+  z.strictObject({
+    id: z.int(),
+    __component: z.literal('shared.code'),
+    blockId: z.string().nullish(),
+    ...optionResponseShape('shared.code'),
+    code: z.string().nullish(),
+    language: z.enum(CODE_LANGUAGES).nullish().meta({ description: 'One of the languages the server\'s highlighter registers; the list is read from the highlighter.' }),
+    filename: z.string().nullish(),
+    highlight: z.array(z.int().min(1)).nullish().meta({ description: 'The numbers of the lines to mark, from 1.' }),
+    caption: z.string().nullish(),
+    lines: z.array(z.string()).optional().meta({ description: 'The sanitized HTML of each line of `code`, highlighted as `language`; set on the server.' }),
+  }).meta({ id: 'CodeBlock', description: 'Code with a file name, highlighted lines and a caption, highlighted on the server.' }),
+)
+
 /** One slide of a slider. */
 const slideSchema = responseSchema<StrapiSlide>()(
   z.strictObject({ id: z.int().optional(), itemId: z.string().nullish(), file: mediaFileSchema, caption: z.string().nullish(), credit: imageCreditSchema.nullish() }).meta({ id: 'StrapiSlide', description: 'A slide with its own caption and credit.' }),
@@ -300,6 +318,7 @@ export const strapiBlockSchema = responseSchema<StrapiBlock>()(
     quoteSchema,
     mediaBlockSchema,
     playgroundSchema,
+    codeSchema,
     sliderSchema,
     profileSchema,
     statementSchema,

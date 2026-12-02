@@ -8,7 +8,7 @@ import type {
   StrapiStatement,
   StrapiTopics,
 } from './sections'
-import type { StrapiPlayground, StrapiQuote, StrapiRichText } from './text'
+import type { StrapiCode, StrapiPlayground, StrapiQuote, StrapiRichText } from './text'
 
 export * from './media'
 export * from './sections'
@@ -24,6 +24,7 @@ export type StrapiBlock
     | StrapiQuote
     | StrapiMedia
     | StrapiPlayground
+    | StrapiCode
     | StrapiSlider
     | StrapiProfile
     | StrapiStatement

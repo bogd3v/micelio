@@ -71,6 +71,7 @@ export const BLOCK_EXPOSES = {
   'shared.media': ['width', 'ratio'],
   'shared.slider': ['ratio'],
   'shared.playground': ['height'],
+  'shared.code': ['width'],
 } as const satisfies Record<string, readonly BlockOptionName[]>
 
 /**

@@ -7,7 +7,7 @@ import type { PostListItem, PostTranslation } from './strapi-post'
  * The section components a page can render, by their name without the `section.` prefix.
  *
  * @remarks
- * The `prose` block of the catalogue, `shared.rich-text`, is rendered by a page too (`ProseSection`) and is not in this list, since its CMS component is not a `section.*` one. Sections of any other component are left out by the server. A page draft also keeps its Playground blocks, which no page renders (`DraftPlaygroundSection`).
+ * The `prose` and `code` blocks of the catalogue, `shared.rich-text` and `shared.code`, are rendered by a page too (`ProseSection`, `CodeSection`) and are not in this list, since their CMS components are not `section.*` ones. Sections of any other component are left out by the server. A page draft also keeps its Playground blocks, which no page renders (`DraftPlaygroundSection`).
  *
  * @public
  */
@@ -387,6 +387,27 @@ export interface ProseSection {
 }
 
 /**
+ * The `code` block in a page, `shared.code`: code with a file name, highlighted lines and a caption, drawn by the same component as an article's.
+ *
+ * @public
+ */
+export interface CodeSection extends BlockOptions<'shared.code'> {
+  __component: 'shared.code'
+  /** The stable id of this block instance, as on any section. */
+  blockId?: string
+  /** Plain text, as the CMS stores it. */
+  code: string
+  /** One of the languages the server's highlighter registers; absent when none is stored. */
+  language?: string
+  filename?: string
+  /** The numbers of the lines to mark, from 1. */
+  highlight?: number[]
+  caption?: string
+  /** The sanitized HTML of each line of `code`, highlighted as `language`. */
+  lines: string[]
+}
+
+/**
  * A grid or a masonry of images, `section.gallery`.
  *
  * @public
@@ -453,7 +474,7 @@ export interface ReusableSection extends SectionGroupFields {
 export type PageSection
   = | ReusableSection | HeroSection | FeatureGridSection | MediaShowcaseSection | StatsSection | LogoCloudSection
     | TestimonialsSection | PricingSection | FaqSection | CtaSection | PostListSection
-    | NewsletterSection | RichTextSection | ProseSection | GallerySection | SceneSection
+    | NewsletterSection | RichTextSection | ProseSection | CodeSection | GallerySection | SceneSection
 
 /**
  * A page built from sections, as the server returns it after validation.

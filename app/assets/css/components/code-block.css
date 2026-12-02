@@ -99,3 +99,84 @@
         max-width: 100%;
     }
 }
+
+/* What a `code` block adds: the file name, the caption, the colors of the code roles, the marked lines and their numbers */
+.myc-code-filename {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+}
+
+.myc-code-caption {
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+}
+
+/* The server writes the highlighter's scopes as the code roles of ADR 0005; the text with no role, and a line with no highlighting, has the ink of the code */
+.myc-code-line {
+    color: var(--code-ink);
+}
+
+.myc-code-keyword {
+    color: var(--code-keyword);
+}
+
+.myc-code-string {
+    color: var(--code-string);
+}
+
+.myc-code-number {
+    color: var(--code-number);
+}
+
+.myc-code-function {
+    color: var(--code-function);
+}
+
+.myc-code-muted {
+    color: var(--code-muted);
+}
+
+/* A marked line has a bar at its start and a bolder number (below), and no background: the code roles are held to their contrast on
+   `surface-sunken` only (ADR 0005). An inline block makes the bar as tall as the row; the newline after it ends the row */
+.myc-code-line[data-highlighted] {
+    display: inline-block;
+    vertical-align: top;
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* The line numbers of a block that marks lines: drawn and not selectable, so a copy has none */
+.myc-code[data-line-numbers] pre {
+    counter-reset: myc-line;
+}
+
+/* Keeps the numbers clear of the bar of a marked line */
+.myc-code[data-line-numbers] .myc-code-line {
+    padding-inline-start: var(--space-2);
+}
+
+.myc-code[data-line-numbers] .myc-code-line::before {
+    counter-increment: myc-line;
+    content: counter(myc-line);
+    display: inline-block;
+    min-width: 2ch;
+    margin-inline-end: var(--space-4);
+    text-align: end;
+    color: var(--ink-muted);
+    user-select: none;
+}
+
+.myc-code[data-line-numbers] .myc-code-line[data-highlighted]::before {
+    font-weight: 700;
+    color: var(--ink);
+}
+
+/* Width: in an article `wide` breaks out of the text column like a quote or an image, and so does `full`; a page's section carries the width itself */
+@media (min-width: 900px) {
+    .myc-code:is([data-width="wide"], [data-width="full"]) {
+        margin-inline: calc(-1 * var(--space-8));
+    }
+}

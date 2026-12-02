@@ -280,6 +280,18 @@ describe('a grant bound to a reference', () => {
     expect(rendered.length).toBe(6)
   })
 
+  it('writes the lists of the request of a reference as [], and those of any other request with their positions', async () => {
+    const query = { populate: { cover: { fields: ['url', 'mime'] } } }
+    strapiFetch.mockResolvedValueOnce({ data: { documentId: 'page-1' }, meta: referenceMeta })
+    await fetchPreviewDraft(event, 'the-grant', 'page-1', query, { allowSystem: true, measure: 'reference' })
+    strapiFetch.mockResolvedValueOnce({ data: { documentId: 'page-1' }, meta: { actor: 'admin' } })
+    await fetchPreviewDraft(event, 'the-grant', 'page-1', query)
+    expect(strapiFetch.mock.calls.map(([path]) => path)).toEqual([
+      '/api/micelio/preview/draft?populate[cover][fields][]=url&populate[cover][fields][]=mime&documentId=page-1',
+      '/api/micelio/preview/draft?populate%5Bcover%5D%5Bfields%5D%5B0%5D=url&populate%5Bcover%5D%5Bfields%5D%5B1%5D=mime&documentId=page-1',
+    ])
+  })
+
   it('sends the populate that reaches the reusable block only with measure=reference', async () => {
     const handlers = await routes()
     strapiFetch.mockResolvedValueOnce({ data: publishedPage('2026-11-23T08:01:00.000Z'), meta: referenceMeta })

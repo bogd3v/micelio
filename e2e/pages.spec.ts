@@ -99,6 +99,15 @@ test('a reference renders its published target, and nothing for one missing in t
   await expect(page.getByText('Un anuncio')).toHaveCount(0)
 })
 
+test('the code block of a page is highlighted on the server, with its file name, a marked line and a caption', async ({ page }) => {
+  await page.goto('/scene-hero', { waitUntil: 'networkidle' })
+  const figure = page.locator('[data-section="code"] figure.myc-code')
+  await expect(figure.locator('.myc-code-filename')).toHaveText('terminal')
+  await expect(figure.locator('figcaption')).toHaveText('The command that starts the demo.')
+  await expect(figure.locator('.myc-code-line[data-highlighted]')).toHaveCount(1)
+  await expect(figure.locator('.myc-code-muted')).toHaveText('# the site answers on http://localhost:3000')
+})
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 

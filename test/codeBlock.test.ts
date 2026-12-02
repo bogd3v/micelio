@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
+import hljs from 'highlight.js/lib/core'
+import { readFileSync } from 'node:fs'
 import { copyableCode, renderCodeBlockHtml, splitCodeLines } from '~/helpers/code'
+import { CODE_LANGUAGES, highlightCodeLines } from '~/helpers/highlight'
+import { pageSectionSchema } from '~/schemas/pages'
+import { strapiBlockSchema } from '~/schemas/blocks'
+import { CODE_BLOCK_LINES, CODE_BLOCK_SAMPLE } from '../modules/theme/specimen/fixtures'
 
 describe('splitCodeLines', () => {
   it('detects prompt lines and drops the trailing newline', () => {
@@ -43,5 +49,36 @@ describe('renderCodeBlockHtml', () => {
     const html = renderCodeBlockHtml('x', '')
     expect(html).not.toContain('myc-code-lang')
     expect(html).toContain('<code>x</code>')
+  })
+})
+
+// The languages the maintainer chose for the server's highlighter (bogd3v/micelio-cms#448), in the order `shared.code` of micelio-cms and `CODE_LANGUAGES` of micelio-plugin-core store them
+const DECIDED = ['bash', 'shell', 'javascript', 'typescript', 'json', 'yaml', 'xml', 'css', 'python', 'sql', 'diff', 'dockerfile', 'ini', 'markdown']
+
+describe('the languages of a code block', () => {
+  const code = (language: string) => ({ id: 1, __component: 'shared.code', code: 'x', language })
+  const accepted = (language: string) => ({
+    article: strapiBlockSchema.safeParse(code(language)).success,
+    page: pageSectionSchema.safeParse({ __component: 'shared.code', code: 'x', language, lines: ['x'] }).success,
+  })
+
+  it('the language enumeration matches the highlighter\'s languages', () => {
+    // What the highlighter can highlight is what the enumeration lists, in the decided order
+    expect(CODE_LANGUAGES).toEqual(hljs.listLanguages())
+    expect(CODE_LANGUAGES).toEqual(DECIDED)
+    // Each schema takes exactly those, and each one highlights
+    for (const language of hljs.listLanguages()) {
+      expect(accepted(language), language).toEqual({ article: true, page: true })
+      expect(highlightCodeLines('x', language), language).toHaveLength(1)
+    }
+    expect(accepted('cobol')).toEqual({ article: false, page: false })
+    // The OpenAPI document lists the same, in both places a block is described
+    const schemas = JSON.parse(readFileSync(new URL('../docs/openapi.json', import.meta.url), 'utf8')).components.schemas
+    expect(schemas.CodeBlock.properties.language.anyOf[0].enum).toEqual(CODE_LANGUAGES)
+    expect(schemas.CodeSection.properties.language.enum).toEqual(CODE_LANGUAGES)
+  })
+
+  it('the specimen\'s highlighted lines are what the highlighter writes', () => {
+    expect(CODE_BLOCK_LINES).toEqual(highlightCodeLines(CODE_BLOCK_SAMPLE, 'typescript'))
   })
 })

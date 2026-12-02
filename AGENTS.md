@@ -301,5 +301,6 @@ e2e/                     # Playwright end-to-end suites and the mock Strapi
 
 - `@nuxt/image`, `@nuxtjs/i18n`, `@vueuse/nuxt`: images, i18n, VueUse
 - `marked` + `sanitize-html` - Markdown rendering of Strapi rich text, on the server only (`app/helpers/markdown.ts`), always sanitized
+- `highlight.js` - Syntax highlighting of `shared.code` blocks (its core with registered languages), on the server only (`app/helpers/highlight.ts`)
 - `mermaid` - Diagrams, loaded only on articles that have them
 - `nodemailer` - Newsletter email over SMTP

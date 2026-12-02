@@ -93,7 +93,7 @@ export const articleShape: Shape = fields({
   // The draft strip shows when the draft was last edited
   updatedAt: true,
   coverCredit: credit,
-  blocks: each(variants('__component', { ...sharedBlocks, 'shared.playground': fields({ id: true, __component: true, blockId: true, runtime: true, code: true, expectedOutput: true, setup: true, caption: true, ...optionFields('shared.playground') }) })),
+  blocks: each(variants('__component', { ...sharedBlocks, 'shared.code': fields({ id: true, __component: true, blockId: true, code: true, language: true, filename: true, highlight: true, caption: true, lines: true, ...optionFields('shared.code') }), 'shared.playground': fields({ id: true, __component: true, blockId: true, runtime: true, code: true, expectedOutput: true, setup: true, caption: true, ...optionFields('shared.playground') }) })),
   references: each(reference),
   localizations: each(localization),
 })

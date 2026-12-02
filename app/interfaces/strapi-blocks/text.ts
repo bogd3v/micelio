@@ -60,3 +60,29 @@ export interface StrapiPlayground extends BlockOptions<'shared.playground'> {
   setup?: string | null
   caption?: string | null
 }
+
+/**
+ * A block of code with a file name, highlighted lines and a caption, `shared.code`.
+ *
+ * @remarks
+ * Every field is optional and none has a default. The server highlights `code` and sends the result in `lines`; the client never highlights.
+ *
+ * @public
+ */
+export interface StrapiCode extends BlockOptions<'shared.code'> {
+  id: number
+  __component: 'shared.code'
+  /** The stable id of this block instance, opaque and unique in its zone; `null` or absent in content stored before the CMS generated ids. Renderers key by it and fall back to the position. */
+  blockId?: string | null
+  /** Plain text, not Markdown. */
+  code?: string | null
+  /** The language of `code`, one of the languages the server's highlighter registers; with none, or one it does not register, the code is shown as it is. */
+  language?: string | null
+  /** The name of the file the code belongs to, shown above it. */
+  filename?: string | null
+  /** The numbers of the lines to mark, from 1; a number past the last line marks nothing. */
+  highlight?: number[] | null
+  caption?: string | null
+  /** The sanitized HTML of each line of `code`, highlighted as `language`; set on the server. */
+  lines?: string[]
+}

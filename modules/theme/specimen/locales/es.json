@@ -80,7 +80,7 @@
     },
     "prose": {
       "article": "Prosa de artículo y diagramas Mermaid",
-      "note": "La renderizan los mismos bloques que un artículo: títulos, listas, una tabla, avisos, código, dos diagramas Mermaid y una cita.",
+      "note": "La renderizan los mismos bloques que un artículo: títulos, listas, una tabla, avisos, código, un bloque de código con nombre de archivo, una línea marcada y una leyenda, dos diagramas Mermaid y una cita.",
       "callouts": "Avisos",
       "calloutBody": "El cuerpo de un aviso, en un párrafo corto.",
       "customTitle": "Un título propio",

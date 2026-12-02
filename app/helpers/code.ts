@@ -20,6 +20,18 @@ export function copyableCode(lines: CodeLine[]): string {
   return lines.map(line => line.text).join('\n')
 }
 
+/**
+ * The line numbers of a `highlight` field as the CMS stores it (a JSON value): the whole numbers from 1, in the order saved and without repeats.
+ *
+ * @remarks
+ * Anything else in the list is dropped, and a value that is not a list is `undefined`, so a block never fails because of a line it cannot mark. Strapi does not check the shape of a `json` field and the plugin refuses a bad one on save only, so content stored before may hold one.
+ */
+export function highlightLines(value: unknown): number[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const lines = value.filter((line): line is number => Number.isInteger(line) && line >= 1)
+  return [...new Set(lines)]
+}
+
 /** Escapes `&`, `<`, `>`, `"` and `'` so the text can go in HTML text or in a quoted attribute. */
 export function escapeHtml(text: string): string {
   return text

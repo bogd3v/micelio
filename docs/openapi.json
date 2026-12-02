@@ -7211,6 +7211,179 @@
         "additionalProperties": false,
         "description": "A category of the CMS in the requested locale, with its name, description, position, whether the home page highlights it, its pinned color role and the number of its published posts."
       },
+      "CodeBlock": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "__component": {
+            "type": "string",
+            "const": "shared.code"
+          },
+          "blockId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "prose",
+              "wide",
+              "full"
+            ]
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "language": {
+            "description": "One of the languages the server's highlighter registers; the list is read from the highlighter.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "bash",
+                  "shell",
+                  "javascript",
+                  "typescript",
+                  "json",
+                  "yaml",
+                  "xml",
+                  "css",
+                  "python",
+                  "sql",
+                  "diff",
+                  "dockerfile",
+                  "ini",
+                  "markdown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filename": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "highlight": {
+            "description": "The numbers of the lines to mark, from 1.",
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "description": "The sanitized HTML of each line of `code`, highlighted as `language`; set on the server.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "__component"
+        ],
+        "additionalProperties": false,
+        "description": "Code with a file name, highlighted lines and a caption, highlighted on the server."
+      },
+      "CodeSection": {
+        "type": "object",
+        "properties": {
+          "__component": {
+            "type": "string",
+            "const": "shared.code"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "prose",
+              "wide",
+              "full"
+            ]
+          },
+          "blockId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "bash",
+              "shell",
+              "javascript",
+              "typescript",
+              "json",
+              "yaml",
+              "xml",
+              "css",
+              "python",
+              "sql",
+              "diff",
+              "dockerfile",
+              "ini",
+              "markdown"
+            ]
+          },
+          "filename": {
+            "type": "string"
+          },
+          "highlight": {
+            "description": "The numbers of the lines to mark, from 1.",
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "caption": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sanitized HTML of each line of `code`, highlighted as `language`."
+          }
+        },
+        "required": [
+          "__component",
+          "code",
+          "lines"
+        ],
+        "additionalProperties": false,
+        "description": "The `code` block in a page: code with a file name, highlighted lines and a caption, as in an article."
+      },
       "Comment": {
         "type": "object",
         "properties": {
@@ -9355,6 +9528,9 @@
             "$ref": "#/components/schemas/ProseSection"
           },
           {
+            "$ref": "#/components/schemas/CodeSection"
+          },
+          {
             "$ref": "#/components/schemas/ReusableSection"
           },
           {
@@ -10678,6 +10854,9 @@
             "$ref": "#/components/schemas/ProseSection"
           },
           {
+            "$ref": "#/components/schemas/CodeSection"
+          },
+          {
             "$ref": "#/components/schemas/GalleryTarget"
           },
           {
@@ -11601,6 +11780,9 @@
           },
           {
             "$ref": "#/components/schemas/PlaygroundBlock"
+          },
+          {
+            "$ref": "#/components/schemas/CodeBlock"
           },
           {
             "$ref": "#/components/schemas/SliderBlock"

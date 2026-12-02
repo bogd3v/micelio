@@ -16,6 +16,7 @@ Articles and pages have two versions: the **draft**, which you save while you wo
    - **Media**: one image or file, with a caption and a credit.
    - **Quote**: a title and a quoted text.
    - **Slider**: a set of slides.
+   - **Code**: code with an optional file name, language, highlighted lines and caption. The site highlights it; a visitor without JavaScript sees the colors and no copy button.
    - **Playground**: a short code example, with its expected output, a caption and optional setup code. The setup code runs before the example and is not shown to readers.
 7. Add **references** if you cite sources. Each reference has a key, a type, its authors, a year and a title. In the body, write the key as `[@key]` where the citation goes. The CMS refuses to save a body with a `[@key]` that has no reference, and it refuses to save a reference that has no key.
 8. Fill in the **SEO** block if you want to control the search and social description.

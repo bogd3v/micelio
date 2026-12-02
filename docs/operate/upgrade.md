@@ -84,6 +84,9 @@ Pull and start the new frontend image, with the same environment. The frontend h
   and reads the reusable blocks a page references from `GET /api/reusable-blocks`.
   A `micelio-cms` older than 0.10.0 has neither component and answers `400`,
   so every page of the site answers `502`.
+  From the release after 0.10.0, the frontend also asks for the `code` block (`shared.code`), which `micelio-cms` 0.10.0 adds,
+  in the request of every page and of every article and article draft,
+  so with an older CMS every article answers `502` too.
   Upgrade the CMS to 0.10.0 first, then the frontend.
   The read tokens need `plugin::micelio.reusable-block.find`, which `micelio-cms` 0.10.0 grants at boot.
 
