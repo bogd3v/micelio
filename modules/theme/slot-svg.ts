@@ -2,11 +2,12 @@ import { SLOT_NAMES } from './constants'
 
 // The SVG of a declarative slot (ADR 0005, section 4, amendment of 2026-12-01, points 2 and 7): an allowlist of elements and
 // attributes and the parser that applies it, returning a validated tree or one failure that names the file, the line and the
-// construct. `theme:check` and `theme:pack` run it here; the install (#1027) and the render (#1028) import the same lists. It is a
-// second, stricter check beside `registry/svg.ts`, which keeps checking every `.svg` of a package with its own lists: a declarative
-// file passes both. The parser reads untrusted input: it expands no entity, reads no doctype, opens no file and makes no request,
-// bounds the depth and the number of elements, and runs in time linear in the input (every value pattern is a single character
-// class or a sequence without overlapping repetition, and every lookup by an untrusted name goes through a Map or a Set).
+// construct. `theme:check` and `theme:pack` run it, and so does every unpack: `registry/content.ts` reads a declarative file with this
+// parser in place of `registry/svg.ts`, which checks every other `.svg` of a package with its own lists. The render (#1028) imports
+// the same lists. The parser reads untrusted input: it expands no entity, reads no doctype, opens no file and makes no request,
+// bounds the depth, the number of elements and the cost of references, and runs in time linear in the input (every value pattern is
+// a single character class or a sequence without overlapping repetition, and every lookup by an untrusted name goes through a Map or
+// a Set).
 
 /**
  * The largest declarative slot file, in bytes.
@@ -28,6 +29,14 @@ export const MAX_SLOT_SVG_TOTAL_BYTES = 32 * 1024
 export const MAX_SLOT_SVG_DEPTH = 32
 /** The most elements in a file; also the most elements all of its references may point at together. */
 export const MAX_SLOT_SVG_ELEMENTS = 2000
+/**
+ * The most all the references of a file may cost together.
+ *
+ * @remarks
+ * A reference costs the elements of its target times the elements it applies to. The most expensive official drawing, the hero of
+ * `cartel`, costs 26. Recorded in ADR 0005, section 4, point 7.
+ */
+export const MAX_SLOT_SVG_REFERENCE_COST = 10_000
 
 /** The elements a declarative slot may hold: shapes, containers, definitions, gradients, clip paths, masks, patterns and the two labels. */
 export const SLOT_SVG_ELEMENTS: ReadonlySet<string> = new Set([
@@ -182,6 +191,8 @@ interface Reference {
   id: string
   /** Where it is written, for the line of a failure. */
   at: number
+  /** Whether it is the `href` of a `use`, which draws its target in place. */
+  draws: boolean
 }
 
 /** What is known of an element once it is read, for the references. */
@@ -190,6 +201,10 @@ interface Read {
   size: number
   /** Whether its subtree, itself included, carries a reference. */
   refers: boolean
+  /** The references written on the element itself. */
+  own: Reference[]
+  /** Whether an element above it carries a reference, whose paint it inherits. */
+  under: boolean
 }
 
 /**
@@ -208,11 +223,11 @@ function checkAttributes(element: string, attributes: Array<[string, string, num
     if (kind === 'fragment') {
       if (element !== HREF_ELEMENT) throw new Refusal(at, name, `the attribute href is accepted on <${HREF_ELEMENT}> only`)
       if (!FRAGMENT.test(value)) throw new Refusal(at, 'href', 'the attribute href points outside the file; only #id of the same file is accepted')
-      references.push({ id: value.slice(1), at })
+      references.push({ id: value.slice(1), at, draws: true })
     } else if ((kind === 'paint' || kind === 'reference') && value.includes('url(')) {
       const local = LOCAL_URL.exec(value)?.[1]
       if (local === undefined) throw new Refusal(at, 'url()', `the attribute ${name} has a url() that points outside the file; only url(#id) of the same file is accepted`)
-      references.push({ id: local, at })
+      references.push({ id: local, at, draws: false })
     }
     if (kind && !validValue(kind, value)) throw new Refusal(at, name, `the attribute ${name} has a value that is not accepted`)
     values[name] = value
@@ -274,20 +289,50 @@ function readSpecial(source: string, open: number): number {
 }
 
 /**
- * Bounds the references once the whole file is read: each points at an `id` of the file, at an element whose subtree carries no
- * reference (so no chain, no cycle and no element that points at its own ancestor), and all their targets add up to at most
- * `MAX_SLOT_SVG_ELEMENTS` elements.
+ * Bounds the references once the whole file is read.
+ *
+ * @remarks
+ * Each points at an `id` of the file, at an element that holds no reference in its subtree and sits under none that carries one: a
+ * target inherits the paint of the elements above it, so without the second half a pattern could be painted with another one. So
+ * there is no chain and no cycle, and a target costs its own elements only. All the targets add up to at most
+ * `MAX_SLOT_SVG_ELEMENTS` elements, and the costs to at most `MAX_SLOT_SVG_REFERENCE_COST`: a reference costs the elements of its
+ * target times the elements of the subtree it is written on. A `use` counts the elements it draws in that subtree, its own and those
+ * above it, because they inherit the paint too; its own `href` draws the target once, so it is not charged for them.
+ *
+ * @param read - The elements in document order, so the subtree of element `i` is the `size` elements from `i`.
  */
-function checkReferences(references: Reference[], ids: Map<string, number>, read: Read[]): void {
+function checkReferences(ids: Map<string, number>, read: Read[]): void {
   let expansion = 0
-  for (const { id, at } of references) {
-    const target = ids.get(id)
-    const found = target === undefined ? undefined : read[target]
-    if (!found) throw new Refusal(at, 'reference', `a reference points at #${shown(id)}, which is not an id of the file`)
-    if (found.refers) throw new Refusal(at, 'reference', `a reference points at #${shown(id)}, whose element holds a reference itself`)
-    expansion += found.size
+  /** At `i`, the elements that the `use` elements before element `i` draw. */
+  const drawn = [0]
+  for (const { own } of read) {
+    let draws = 0
+    for (const reference of own) {
+      const { size } = targetOf(reference, ids, read)
+      expansion += size
+      if (reference.draws) draws += size
+    }
+    drawn.push((drawn.at(-1) ?? 0) + draws)
   }
   if (expansion > MAX_SLOT_SVG_ELEMENTS) throw new Refusal(0, 'reference', `the references point at more than ${MAX_SLOT_SVG_ELEMENTS} elements in all`)
+  let cost = 0
+  for (const [i, { own, size }] of read.entries()) {
+    const painted = size + (drawn[i + size] ?? 0) - (drawn[i] ?? 0)
+    for (const reference of own) {
+      cost += targetOf(reference, ids, read).size * (reference.draws ? size : painted)
+      if (cost > MAX_SLOT_SVG_REFERENCE_COST) throw new Refusal(reference.at, 'reference', `the references cost more than ${MAX_SLOT_SVG_REFERENCE_COST} elements in all (the elements of each target times the elements it applies to)`)
+    }
+  }
+}
+
+/** The element a reference points at; refuses one that is not in the file, that holds a reference or that sits under one. */
+function targetOf({ id, at }: Reference, ids: Map<string, number>, read: Read[]): Read {
+  const target = ids.get(id)
+  const found = target === undefined ? undefined : read[target]
+  if (!found) throw new Refusal(at, 'reference', `a reference points at #${shown(id)}, which is not an id of the file`)
+  if (found.refers) throw new Refusal(at, 'reference', `a reference points at #${shown(id)}, whose element holds a reference itself`)
+  if (found.under) throw new Refusal(at, 'reference', `a reference points at #${shown(id)}, which sits under an element that carries a reference`)
+  return found
 }
 
 /** Parses a decoded file into a tree; throws a `Refusal` at the first construct it does not accept. */
@@ -301,7 +346,6 @@ function parse(source: string): SlotSvgElement {
   const stack: Array<{ element: SlotSvgElement, read: Read, at: number }> = []
   const read: Read[] = []
   const ids = new Map<string, number>()
-  const references: Reference[] = []
   let root: SlotSvgElement | undefined
   let at = XML_DECLARATION.exec(source)?.[0].length ?? 0
 
@@ -344,14 +388,13 @@ function parse(source: string): SlotSvgElement {
     const tag = readTag(source, nameEnd)
     const { values, references: found } = checkAttributes(name, tag.attributes, stack.length === 0)
     const element: SlotSvgElement = { name, attributes: values, children: [] }
-    const own: Read = { size: 1, refers: found.length > 0 }
+    const own: Read = { size: 1, refers: found.length > 0, own: found, under: parent !== undefined && (parent.read.under || parent.read.own.length > 0) }
     const id = values.id
     if (id !== undefined) {
       if (ids.has(id)) throw new Refusal(open, 'id', `the id ${id} is repeated`)
       ids.set(id, read.length)
     }
     read.push(own)
-    references.push(...found)
     if (parent) parent.element.children.push(element)
     else root = element
     if (!tag.selfClosing) stack.push({ element, read: own, at: open })
@@ -362,7 +405,7 @@ function parse(source: string): SlotSvgElement {
     at = tag.end
   }
   if (stack.length > 0 || !root) throw new Refusal(stack.at(-1)?.at ?? 0, 'root', 'the root <svg> is missing or not closed, so the file is not well-formed')
-  checkReferences(references, ids, read)
+  checkReferences(ids, read)
   return root
 }
 
@@ -385,7 +428,8 @@ function failure(file: string, line: number, construct: string, reason: string):
  * `foreignObject`, `image`, `a`, `text`, SMIL elements, every `on*` attribute, `href` (accepted on `use` only, as `#id`) and `url()`
  * that point outside the file or at an id it does not have, an entity or character reference, an entity declaration, a doctype,
  * CDATA, a processing instruction (an XML declaration at the very start is accepted), a file over `MAX_SLOT_SVG_BYTES`, one that is
- * not strict UTF-8 or not well-formed. Nesting is bounded by `MAX_SLOT_SVG_DEPTH` and elements by `MAX_SLOT_SVG_ELEMENTS`.
+ * not strict UTF-8 or not well-formed. Nesting is bounded by `MAX_SLOT_SVG_DEPTH`, elements by `MAX_SLOT_SVG_ELEMENTS` and what the
+ * references cost by `MAX_SLOT_SVG_REFERENCE_COST`.
  *
  * @param data - The file's bytes.
  * @param file - The path the failure names, as `slots/ThemeHero.svg`.

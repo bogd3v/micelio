@@ -160,6 +160,41 @@ describe('the declarative slot SVG parser', () => {
     expect(refused(`<svg ${NS}><defs>${target}</defs>${'<use href="#a"/>'.repeat(MAX_SLOT_SVG_ELEMENTS / 100 + 1)}</svg>`).construct).toBe('reference')
   })
 
+  it('bounds the cost of references: the size of the target times the elements it applies to', () => {
+    const file = (body: string): string => `<svg ${NS}><defs><pattern id="p">${'<g/>'.repeat(99)}</pattern><rect id="one"/></defs>\n${body}</svg>`
+    const group = `<g fill="url(#p)">${'<g/>'.repeat(99)}</g>`
+    expect(parsed(file(group)).ok).toBe(true)
+    expect(refused(file(`${group}\n<rect fill="url(#one)"/>`))).toMatchObject({
+      line: 3,
+      construct: 'reference',
+      message: 'slots/ThemeHero.svg:3: the references cost more than 10000 elements in all (the elements of each target times the elements it applies to)',
+    })
+    const wide = `<svg ${NS}><defs><pattern id="p">${'<rect/>'.repeat(560)}</pattern></defs><g fill="url(#p)">${'<g/>'.repeat(560)}</g></svg>`
+    expect(Buffer.byteLength(wide)).toBeLessThan(MAX_SLOT_SVG_BYTES)
+    expect(refused(wide).message).toContain('the references cost more than 10000')
+  })
+
+  it('counts what a use draws in the subtree it is written in, for the cost of the paint it inherits', () => {
+    // 72 elements in the pattern, `drawn` in the target: 72 * (1 + drawn) for the fill and `drawn` for the href
+    const file = (drawn: number, body: string): string => `<svg ${NS}><defs><pattern id="p">${'<g/>'.repeat(71)}</pattern><g id="a">${'<g/>'.repeat(drawn - 1)}</g></defs>${body}</svg>`
+    const painted = '<use href="#a" fill="url(#p)"/>'
+    expect(parsed(file(136, painted)).ok).toBe(true)
+    expect(refused(file(137, painted)).message).toContain('the references cost more than 10000')
+    expect(refused(file(136, '<g fill="url(#p)"><use href="#a"/></g>')).message).toContain('the references cost more than 10000')
+    expect(parsed(file(1000, '<use href="#a"/>')).ok).toBe(true)
+  })
+
+  it('refuses a reference to an element under one that carries a reference, whose paint the target inherits', () => {
+    const file = (attribute: string): string => `<svg ${NS}><defs><pattern id="q"><rect/></pattern>\n<g${attribute}><g><pattern id="p"><rect/></pattern></g></g></defs>\n<rect fill="url(#p)"/></svg>`
+    expect(parsed(file('')).ok).toBe(true)
+    expect(refused(file(' fill="url(#q)"'))).toMatchObject({
+      line: 3,
+      construct: 'reference',
+      message: 'slots/ThemeHero.svg:3: a reference points at #p, which sits under an element that carries a reference',
+    })
+    expect(refused(`<svg ${NS}><g fill="url(#p)"><pattern id="p"><rect/></pattern></g></svg>`).message).toContain('sits under an element that carries a reference')
+  })
+
   it('refuses a repeated id and a repeated attribute', () => {
     expect(refused(`<svg ${NS}><g id="a"/><g id="a"/></svg>`).construct).toBe('id')
     expect(refused(`<svg ${NS}><rect width="1" width="2"/></svg>`).construct).toBe('width')
