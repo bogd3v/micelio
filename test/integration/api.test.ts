@@ -1198,9 +1198,9 @@ describe('/api/pages/[slug]', () => {
     expect(pageSchema.parse(page).sections.map(item => item.__component)).toEqual(page.sections.map(item => item.__component))
     const list = section(page, 'section.post-list')
     expect(list.category).toBe('software')
-    expect(list.posts.length).toBeGreaterThan(0)
-    expect(list.posts.length).toBeLessThanOrEqual(3)
-    expect(list.posts.every(post => post.category?.slug === 'software')).toBe(true)
+    expect(list.posts!.length).toBeGreaterThan(0)
+    expect(list.posts!.length).toBeLessThanOrEqual(3)
+    expect(list.posts!.every(post => post.category?.slug === 'software')).toBe(true)
     const articles = mock.requests.find(request => request.path === '/api/articles')!
     expect(articles.query).toMatchObject({
       locale: 'en',
@@ -1215,7 +1215,7 @@ describe('/api/pages/[slug]', () => {
     const lists = page.sections.filter(item => item.__component === 'section.post-list')
     expect(lists).toHaveLength(6)
     expect(mock.requests.filter(request => request.path === '/api/articles')).toHaveLength(4)
-    expect(lists.map(list => list.posts.length > 0)).toEqual([true, true, true, true, false, false])
+    expect(lists.map(list => (list.posts?.length ?? 0) > 0)).toEqual([true, true, true, true, false, false])
   })
 
   it.each([['en', 'showcase', 'muestra'], ['es', 'muestra', 'showcase']])('returns the %s showcase with its 14 sections', async (locale, slug, other) => {

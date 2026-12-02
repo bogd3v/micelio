@@ -279,3 +279,18 @@ describe('the testimonials block', () => {
     expect(css).toContain('[data-section="testimonials"][data-variant="grid"]):not([data-columns="3"])[data-columns] .myc-section-items')
   })
 })
+
+describe('the post-list block', () => {
+  // micelio-plugin-core#264: `columns` joins the options of `post-list`, and the variant `featured` its variants
+  it('exposes columns 2, 3 and 4 and keeps the other options', () => {
+    expect(exposedOptions('section.post-list')).toEqual(['columns', 'density', 'align', 'tone'])
+    expect(optionValues('section.post-list', 'columns')).toEqual(['2', '3', '4'])
+    expect(parseOption('section.post-list', 'columns', 2)).toBe('2')
+    expect(parseOption('section.post-list', 'columns', '6')).toBeUndefined()
+  })
+
+  it('lays the cards and featured variants out with the core columns rule, and leaves the list variant alone', () => {
+    const css = read('app/assets/css/components/section-options.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).toContain('[data-section="post-list"]:not([data-variant="list"]), [data-section="testimonials"]')
+  })
+})

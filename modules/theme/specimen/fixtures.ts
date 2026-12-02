@@ -305,7 +305,7 @@ export const PAGE_SECTIONS: SpecimenPageSection[] = [
   ...entries('pricing', ['cards', 'table'], pricing),
   ...entries('faq', ['list', 'two-columns'], faq),
   ...entries('cta', ['banner', 'card'], cta),
-  ...entries('post-list', ['cards', 'list'], postList),
+  ...entries('post-list', ['cards', 'list', 'featured'], postList),
   ...entries('newsletter', ['inline', 'card'], newsletter),
   { kind: 'rich-text', variant: '', section: richText },
   ...entries('gallery', ['grid', 'masonry'], gallery),

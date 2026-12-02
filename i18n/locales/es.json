@@ -827,6 +827,7 @@
     "recommended": "Recomendado",
     "video": "Tu navegador no puede reproducir este video.",
     "rating": "{rating} de {max}",
+    "postListEmpty": "Aún no hay artículos que mostrar.",
     "pricing": {
       "caption": "Planes y precios",
       "plan": "Plan",

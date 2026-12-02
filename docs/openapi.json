@@ -9630,6 +9630,14 @@
             "type": "string",
             "const": "section.post-list"
           },
+          "columns": {
+            "type": "string",
+            "enum": [
+              "2",
+              "3",
+              "4"
+            ]
+          },
           "density": {
             "type": "string",
             "enum": [
@@ -9670,11 +9678,25 @@
             "type": "string",
             "enum": [
               "cards",
-              "list"
+              "list",
+              "featured"
             ]
           },
           "title": {
             "type": "string"
+          },
+          "showExcerpt": {
+            "description": "Show the description of each post; `false` hides it. Absent for a list stored before the field existed, which shows it.",
+            "type": "boolean"
+          },
+          "sort": {
+            "description": "The order of the posts; absent means `newest`.",
+            "type": "string",
+            "enum": [
+              "newest",
+              "oldest",
+              "alphabetical"
+            ]
           },
           "category": {
             "description": "Category slug the list is filtered by; never sent together with `tag`.",
@@ -9689,21 +9711,20 @@
             "maximum": 12
           },
           "posts": {
+            "description": "The published posts in the order of `sort`, resolved on the server for the first four post lists of a page. Empty when the CMS has no article for the list; absent for the other lists (past the fourth, or the block of a reference) and for one whose fetch failed (they render nothing).",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PostListItem"
-            },
-            "description": "The newest published posts, resolved on the server for the first four post lists of a page; empty for the others."
+            }
           }
         },
         "required": [
           "__component",
           "variant",
-          "count",
-          "posts"
+          "count"
         ],
         "additionalProperties": false,
-        "description": "A list of the newest published posts, optionally filtered by a category or a tag."
+        "description": "A list of published posts, optionally filtered by a category or a tag, newest first unless `sort` says otherwise."
       },
       "PostListTarget": {
         "type": "object",
@@ -9711,6 +9732,14 @@
           "__component": {
             "type": "string",
             "const": "section.post-list"
+          },
+          "columns": {
+            "type": "string",
+            "enum": [
+              "2",
+              "3",
+              "4"
+            ]
           },
           "density": {
             "type": "string",
@@ -9749,11 +9778,25 @@
             "type": "string",
             "enum": [
               "cards",
-              "list"
+              "list",
+              "featured"
             ]
           },
           "title": {
             "type": "string"
+          },
+          "showExcerpt": {
+            "description": "Show the description of each post; `false` hides it. Absent for a list stored before the field existed, which shows it.",
+            "type": "boolean"
+          },
+          "sort": {
+            "description": "The order of the posts; absent means `newest`.",
+            "type": "string",
+            "enum": [
+              "newest",
+              "oldest",
+              "alphabetical"
+            ]
           },
           "category": {
             "description": "Category slug the list is filtered by; never sent together with `tag`.",
@@ -9768,18 +9811,17 @@
             "maximum": 12
           },
           "posts": {
+            "description": "The published posts in the order of `sort`, resolved on the server for the first four post lists of a page. Empty when the CMS has no article for the list; absent for the other lists (past the fourth, or the block of a reference) and for one whose fetch failed (they render nothing).",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PostListItem"
-            },
-            "description": "The newest published posts, resolved on the server for the first four post lists of a page; empty for the others."
+            }
           }
         },
         "required": [
           "__component",
           "variant",
-          "count",
-          "posts"
+          "count"
         ],
         "additionalProperties": false
       },

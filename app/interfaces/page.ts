@@ -317,23 +317,29 @@ export interface CtaSection extends SectionBase<'cta'>, SectionGroupFields, Sect
 }
 
 /**
- * A list of the newest published posts, optionally filtered by a category or a tag, `section.post-list`.
+ * A list of published posts, optionally filtered by a category or a tag, `section.post-list`.
  *
  * @remarks
- * The server fills `posts` for the first four post lists of a page; the others render with none.
+ * The server fills `posts` for the first four post lists of a page. `posts` is `[]` when the CMS answered with no article (the
+ * list renders a sentence of the core) and absent for a list the server did not resolve or whose fetch failed (it renders nothing).
  *
  * @public
  */
 export interface PostListSection extends SectionBase<'post-list'>, SectionGroupFields, SectionHeadFields, BlockOptions<'section.post-list'> {
-  variant: 'cards' | 'list'
+  /** `featured` draws the first entry larger than the rest. */
+  variant: 'cards' | 'list' | 'featured'
   title?: string
+  /** Show each post's description; `false` hides it. An absent value shows it, as lists stored before the field did. */
+  showExcerpt?: boolean
+  /** The order of the posts: `newest` (the default when absent), `oldest`, or `alphabetical` by title. */
+  sort?: 'newest' | 'oldest' | 'alphabetical'
   /** Category or tag slug the list is filtered by; never both */
   category?: string
   tag?: string
   /** Number of posts to show, from 1 to 12; the CMS default is 3. */
   count: number
-  /** Resolved on the server, newest first; empty when there are none */
-  posts: PostListItem[]
+  /** Resolved on the server in the order of `sort`; empty when the CMS has none, absent when the list was not resolved */
+  posts?: PostListItem[]
 }
 
 /**

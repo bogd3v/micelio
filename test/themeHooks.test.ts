@@ -193,7 +193,7 @@ describe('hooks.json', () => {
     }))
     expect(raw.attributes['data-section']!.values.filter(id => id !== 'rich-text').sort()).toEqual(Object.keys(variants).sort())
     expect(variants['hero']).toEqual(['centered', 'split', 'full-bleed'])
-    expect(Object.values(variants).flat()).toHaveLength(29)
+    expect(Object.values(variants).flat()).toHaveLength(30)
   })
 
   it('accepts the section hooks in theme CSS', () => {

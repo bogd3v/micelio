@@ -3,17 +3,27 @@ import { parsePage } from '../schemas/page'
 import { ARTICLE_HAS_SLUG, PAGE_POPULATE, POST_CARD_POPULATE } from '../lib/constants'
 import { publicPostCard } from '../lib/publicShapes'
 import { resolveReusableTargets } from './reusableTargets'
-import type { Page, PostListItem, PostListSection, RawStrapiArticle, StrapiPaginatedResponse } from '~/interfaces'
+import type { Page, PostListItem, PostListSection, RawStrapiArticle, ReusableSection, StrapiPaginatedResponse } from '~/interfaces'
 
-/** The newest published posts of a `post-list` section; none (or a Strapi failure) gives an empty list. */
-async function postsOf(section: PostListSection, locale: string | undefined): Promise<PostListItem[]> {
+/** The Strapi `sort` of each order a post list offers; `newest` is the order of a list that names none. */
+const POST_LIST_SORT = {
+  newest: 'publishedAt:desc',
+  oldest: 'publishedAt:asc',
+  alphabetical: 'title:asc',
+} as const
+
+/**
+ * The published posts of a `post-list` section in the order of its `sort` (Strapi sorts before it cuts at `count`).
+ * `[]` is the CMS's answer that no article matches; `undefined` is a Strapi failure, which is not the same answer.
+ */
+async function postsOf(section: PostListSection, locale: string | undefined): Promise<PostListItem[] | undefined> {
   const filters: Record<string, unknown> = { ...ARTICLE_HAS_SLUG }
   if (section.category) filters.category = { slug: { $eq: section.category } }
   if (section.tag) filters.tags = { slug: { $eq: section.tag } }
   const query = qs.stringify({
     populate: POST_CARD_POPULATE,
     locale,
-    sort: 'publishedAt:desc',
+    sort: POST_LIST_SORT[section.sort ?? 'newest'],
     pagination: { page: 1, pageSize: section.count },
     filters,
   }, { skipNulls: true })
@@ -23,21 +33,41 @@ async function postsOf(section: PostListSection, locale: string | undefined): Pr
     return (response.data ?? []).slice(0, section.count).map(publicPostCard)
   } catch (error: unknown) {
     logError('cms.page-post-list', 'Fetching the post list of a page failed', { error })
-    return []
+    return undefined
   }
+}
+
+/** A list the server did not resolve: it has no `posts`, so it is not taken for a list the CMS answered with no article. */
+function withoutPosts(list: PostListSection): PostListSection {
+  const unresolved: PostListSection = { ...list }
+  delete unresolved.posts
+  return unresolved
 }
 
 /** Post lists resolved per page; the others render with no posts, so one page cannot fan out into many Strapi calls */
 const MAX_POST_LISTS = 4
 
-/** Fills the posts of the first `MAX_POST_LISTS` `post-list` sections, in parallel. */
+/**
+ * Fills the posts of the first `MAX_POST_LISTS` `post-list` sections, in parallel.
+ *
+ * @remarks
+ * `posts` is `[]` when the CMS answered with no article. A list past the limit, one whose fetch failed, or one a reference
+ * draws (its `block`, which is not resolved) has no `posts` key at all, so the renderer can tell it from a real empty answer
+ * and draws nothing for it.
+ */
 export function resolvePostLists<T extends { __component: string }>(sections: T[], locale: string | undefined): Promise<Array<T | PostListSection>> {
   let lists = 0
   return Promise.all(sections.map(async (section) => {
+    if (section.__component === 'section.reusable') {
+      const { block } = section as unknown as ReusableSection
+      return block?.__component === 'section.post-list' ? { ...section, block: withoutPosts(block) } : section
+    }
     if (section.__component !== 'section.post-list') return section
     const list = section as unknown as PostListSection
     lists += 1
-    return lists > MAX_POST_LISTS ? section : { ...list, posts: await postsOf(list, locale) }
+    if (lists > MAX_POST_LISTS) return withoutPosts(list)
+    const posts = await postsOf(list, locale)
+    return posts ? { ...list, posts } : withoutPosts(list)
   }))
 }
 

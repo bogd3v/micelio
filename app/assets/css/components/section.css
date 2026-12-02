@@ -283,6 +283,11 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 }
 
+/* The first entry of the featured variant takes the whole row; its card is the featured card */
+[data-section="post-list"][data-variant="featured"] .myc-section-item:first-child {
+    grid-column: 1 / -1;
+}
+
 [data-section="post-list"][data-variant="list"] .myc-section-items {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
