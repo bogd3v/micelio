@@ -1,12 +1,13 @@
 import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { contractProblems } from './contract'
 import { checkCss, checkThemeCss } from './css-rules'
 import { buildTokensCss } from './tokens.mjs'
 import { CONTRACT_ADDITIONS, CONTRACT_VERSION, SLOT_NAMES } from './constants'
 import { contractUsageProblems, formatContractVersion } from './version'
-import { readThemeFile } from './files'
+import { readThemeBytes, readThemeFile } from './files'
 import { slotProblems } from './island'
+import { declarativeSlotOf, declarativeSlotProblems } from './slot-svg'
 import type { ContractAddition, Hooks, InstalledTheme } from './types'
 
 // ADR 0005, section 6: every installed theme is validated before the build, and a failure names the theme and the problem
@@ -20,7 +21,26 @@ function generatedRolesProblems(theme: InstalledTheme, hooks: Hooks): string[] {
   }
 }
 
-/** What the package itself must hold: referenced fonts, slot files that are slots, and CSS that follows the rules. */
+/** The declarative slots of a theme (ADR 0005, section 4, amendment of 2026-12-01), checked by `slot-svg.ts` from the files under `slots/`. */
+function slotFileProblems(dir: string): string[] {
+  const problems: string[] = []
+  const files: Array<{ path: string, data: Uint8Array }> = []
+  const entries = readdirSync(join(dir, 'slots'), { withFileTypes: true, recursive: true })
+  for (const entry of entries.filter(found => !found.isDirectory())) {
+    const file = join(entry.parentPath, entry.name)
+    const path = relative(dir, file).split(sep).join('/')
+    if (declarativeSlotOf(path) === undefined) {
+      files.push({ path, data: new Uint8Array() })
+      continue
+    }
+    const read = readThemeBytes(dir, file)
+    if ('problem' in read) problems.push(read.problem)
+    else files.push({ path, data: read.data })
+  }
+  return [...problems, ...declarativeSlotProblems(files)]
+}
+
+/** What the package itself must hold: referenced fonts, slot files that are slots, declarative slots that pass their check, and CSS that follows the rules. */
 function packageProblems(theme: InstalledTheme, hooks: Hooks): string[] {
   const { manifest, dir } = theme
   const problems: string[] = []
@@ -42,6 +62,7 @@ function packageProblems(theme: InstalledTheme, hooks: Hooks): string[] {
         problems.push(...('problem' in source ? [source.problem] : slotProblems(source.text, `slots/${file}`, Boolean(options[name]?.island))))
       }
     }
+    problems.push(...slotFileProblems(dir))
   }
   problems.push(...checkThemeCss({ themeId: manifest.id, themeDir: dir, hooks }))
   problems.push(...generatedRolesProblems(theme, hooks))
