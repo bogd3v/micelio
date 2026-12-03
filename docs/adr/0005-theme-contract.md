@@ -161,6 +161,8 @@ themes/bogota/
 
   **Follow-up issues:** the implementation, tracked in #1024, starting with #1026 (the check and its lists).
 
+  **Amendment (2026-12-03, bogd3v/micelio#1028): what is `aria-hidden` in `ThemeEmptyState`.** The amendment of 2026-12-01 above puts `aria-hidden` on the wrapper of a declarative slot, and the content of `ThemeEmptyState` inside that wrapper, which would hide the core's text and its control from assistive technology. In `ThemeEmptyState` only the drawing is `aria-hidden`; the core's text and its control stay exposed. The other slots do not change.
+
 ### 5. Customization levels: roles, layout variants, hooks and slots
 
 The goal is that two themes on the same content look like two different sites, not one site in two palettes. A theme changes the site through four levels, in this order of preference:

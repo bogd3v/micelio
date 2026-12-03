@@ -17,6 +17,8 @@ import type { InstallOptions, InstallSource, LoadedEntry, RuntimeData } from '..
 import { buildPackage } from '../modules/theme/registry/build'
 import { MAX_SLOT_SVG_DEPTH, declarativeSlotOf, parseSlotSvg } from '../modules/theme/slot-svg'
 import { discoverThemes } from '../modules/theme/themes'
+import type { SlotSvgElement } from '../modules/theme/types'
+import { themeDataOf } from '../server/lib/themeData'
 
 // The install of a theme that fills its slots with files (bogd3v/micelio#1027; ADR 0005, section 4, amendment of 2026-12-01, point 4):
 // it is data, and its entry holds the tree of each drawing, never the file
@@ -125,6 +127,17 @@ describe('installing a theme with declarative slots', () => {
     }
   })
 
+  it('gives the page the drawings of a package installed on a server', async () => {
+    const store = scratch()
+    const { digest } = await installTheme(packageOf(themeWith()), options(store))
+    const entry = (await loadEntry(store, digest))!
+    const data = themeDataOf(parseRuntime(entry.files.get('runtime.json')!, digest))
+    expect(data).toMatchObject({ id: 'declarative-slots', digest })
+    const { 'slots/ThemeMark.svg': _mark, 'slots/ThemeIllustration/1.svg': _first, 'slots/ThemeIllustration/2.svg': _second, ...drawings } = treesOf(FIXTURE)
+    expect(Object.keys(data.declarativeSlots!).sort()).toEqual(['ThemeDivider', 'ThemeEmptyState', 'ThemeHero', 'ThemeProgressMarker', 'ThemeSupportArt'])
+    expect(Object.assign({}, ...Object.values(data.declarativeSlots!))).toEqual(drawings)
+  })
+
   it('does not use an entry whose stored tree was changed on disk', async () => {
     const store = scratch()
     const source = packageOf(themeWith())
@@ -190,5 +203,60 @@ describe('the drawings parseRuntime reads', () => {
       ['a child that is not an element', { ThemeHero: { [HERO]: { ...hero, children: [null] } } }],
     ]
     for (const [name, slots] of refused) expect(() => parse(slots), name).toThrow(/^runtime\.json: declarativeSlots/)
+  })
+  /** Reads the fixture's `runtime.json` with other drawings in it. */
+  async function reader(): Promise<(declarativeSlots: unknown) => RuntimeData> {
+    const compiled = await compileTheme({ theme: discoverThemes([themeWith()])[0]!, packageDigest: `sha256:${'a'.repeat(64)}`, code: false, coreBuild: 'declarative' })
+    const runtime = JSON.parse(compiled.files.get('runtime.json')!.toString()) as RuntimeData
+    return declarativeSlots => parseRuntime(Buffer.from(JSON.stringify({ ...runtime, declarativeSlots })), compiled.digest)
+  }
+
+  it('refuses a stored drawing that the lists refuse, and one stored under another slot', async () => {
+    const parse = await reader()
+    const element = (name: string, attributes: Record<string, string> = {}, children: SlotSvgElement['children'] = []): SlotSvgElement => ({ name, attributes, children })
+    const svg = (...children: SlotSvgElement['children']): SlotSvgElement => element('svg', { viewBox: '0 0 1 1' }, children)
+    const SECRET = 'hostile-value'
+    const refused: Array<[string, SlotSvgElement]> = [
+      ['an element that is not listed', svg(element('script', {}, [SECRET]))],
+      ['a name that is markup', svg(element(`g><script>${SECRET}</script><g`))],
+      ['an attribute that is not listed', svg(element('rect', { onclick: SECRET }))],
+      ['a key of the renderer', svg(element('rect', { innerHTML: SECRET }))],
+      ['an attribute name that is two', svg(element('rect', { 'x="1" y': '1' }))],
+      ['a value of another shape', svg(element('rect', { fill: `url(https://example.com/${SECRET})` }))],
+      ['a value that ends its attribute', svg(element('rect', { 'aria-label': `"'/><script>${SECRET}</script>` }))],
+      ['a value that adds an attribute', svg(element('rect', { 'aria-label': `"' class='${SECRET}` }))],
+      ['a reference that leaves the file', svg(element('use', { href: `https://example.com/#${SECRET}` }))],
+      ['a reference to an id it does not have', svg(element('use', { href: `#${SECRET}` }))],
+      ['a reference to an element that holds one', svg(element('g', { id: 'a', fill: 'url(#b)' }), element('linearGradient', { id: 'b' }), element('use', { href: '#a' }))],
+      ['an id twice', svg(element('g', { id: 'a' }), element('g', { id: 'a' }))],
+      ['text outside title and desc', svg(SECRET)],
+      ['text that is markup', svg(element('title', {}, [`</title><script>${SECRET}</script><title>`]))],
+      ['a root that is not svg', element('g')],
+      ['a second svg', svg(svg())],
+      ['more elements than a file may hold', svg(...Array.from({ length: 2000 }, () => element('g')))],
+    ]
+    for (const [name, tree] of refused) {
+      expect(() => parse({ ThemeHero: { [HERO]: tree } }), name).toThrow(/^runtime\.json: declarativeSlots/)
+      expect(() => parse({ ThemeHero: { [HERO]: tree } }), name).not.toThrow(SECRET)
+    }
+    const drawing = svg(element('path', { d: 'M0 0' }))
+    expect(parse({ ThemeHero: { [HERO]: drawing } }).declarativeSlots).toEqual({ ThemeHero: { [HERO]: drawing } })
+    for (const [slot, path] of [['ThemeDivider', HERO], ['ThemeMark', 'slots/ThemeIllustration/1.svg'], ['ThemeIllustration', 'slots/ThemeIllustration.svg'], ['ThemeHero', `slots/${SECRET}.svg`]] as const) {
+      expect(() => parse({ [slot]: { [path]: drawing } }), slot).toThrow(/^runtime\.json: declarativeSlots/)
+      expect(() => parse({ [slot]: { [path]: drawing } }), slot).not.toThrow(SECRET)
+    }
+  })
+
+  it('accepts every tree the parser returns: both quotes, a byte order mark, an XML declaration, and text a comment splits', async () => {
+    const parse = await reader()
+    const sources = [
+      `\uFEFF<?xml version="1.0"?>\r\n<svg ${NS}\r\n  aria-label='a "b"' aria-description="it's">\r\n<title>One<!--x-->two<!--x--> three > 2 \uFFFD</title><g></g><g/></svg>`,
+      `<svg ${NS}><desc>${'a<!--x-->'.repeat(800)}</desc></svg>`,
+    ]
+    for (const source of sources) {
+      const result = parseSlotSvg(Buffer.from(source), HERO)
+      const stored = { ThemeHero: { [HERO]: result.ok && result.tree } }
+      expect(parse(stored).declarativeSlots).toEqual(stored)
+    }
   })
 })

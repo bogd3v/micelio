@@ -1,5 +1,8 @@
 import type { RuntimeData } from '../../modules/theme/install/types'
-import type { ThemeData, ThemeMessages } from '~/interfaces/theme'
+import type { DrawnSlot, ThemeData, ThemeMessages } from '~/interfaces/theme'
+
+/** The slots whose drawings go to the page. */
+const DRAWN_SLOTS: readonly DrawnSlot[] = ['ThemeHero', 'ThemeDivider', 'ThemeEmptyState', 'ThemeProgressMarker', 'ThemeSupportArt']
 
 function freeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) for (const child of Object.values(value)) freeze(child)
@@ -11,11 +14,13 @@ function freeze<T>(value: T): T {
  *
  * @param runtime - The parsed `runtime.json` of the active entry.
  * @param sections - Whether the entry holds a `sections.css`.
- * @param defaultSlots - Whether the page renders the core's default slots whatever the id: the preview of a theme the image was not built with (ADR 0019, amendment of 2026-11-25).
+ * @param defaultSlots - Whether the page skips the slot components of the build whatever the id, and renders the theme's drawings and the core's defaults: the preview of a theme the image was not built with (ADR 0019, amendment of 2026-11-25).
  */
 export function themeDataOf(runtime: RuntimeData, sections = false, defaultSlots = false): ThemeData {
   const { id, digest, modes, images, layout, mermaid } = runtime
-  return freeze(structuredClone({ id, digest, modes, images, layout, mermaid, sections, ...(defaultSlots && { defaultSlots }) }))
+  const drawn = DRAWN_SLOTS.filter(slot => runtime.declarativeSlots[slot])
+  const declarativeSlots = Object.fromEntries(drawn.map(slot => [slot, runtime.declarativeSlots[slot]]))
+  return freeze(structuredClone({ id, digest, modes, images, layout, mermaid, sections, ...(drawn.length > 0 && { declarativeSlots }), ...(defaultSlots && { defaultSlots }) }))
 }
 
 /**

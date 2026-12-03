@@ -44,7 +44,7 @@ export function sendThemeNotInstalled(event: H3Event): Promise<void> {
  * Pins this request, and only this one, to a previewed theme, as `pinRequestToTheme` pins a request to the active one: the render, the payload and `render:html` read it.
  *
  * @remarks
- * A theme the image was not built with renders the core's default slots (`ThemeData.defaultSlots`), whatever its id.
+ * A theme the image was not built with renders its drawings, and the core's default for every other slot (`ThemeData.defaultSlots`), whatever its id.
  */
 export function pinRequestToPreviewTheme(event: H3Event, found: PreviewedTheme): void {
   let view = views.get(found)

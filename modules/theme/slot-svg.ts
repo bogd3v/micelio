@@ -1,10 +1,13 @@
+import { isDeepStrictEqual } from 'node:util'
 import { SLOT_NAMES } from './constants'
+import type { SlotSvgElement } from './types'
 
 // The SVG of a declarative slot (ADR 0005, section 4, amendment of 2026-12-01, points 2 and 7): an allowlist of elements and
 // attributes and the parser that applies it, returning a validated tree or one failure that names the file, the line and the
 // construct. `theme:check` and `theme:pack` run it, and so does every unpack: `registry/content.ts` reads a declarative file with this
-// parser in place of `registry/svg.ts`, which checks every other `.svg` of a package with its own lists. The render (#1028) imports
-// the same lists. The parser reads untrusted input: it expands no entity, reads no doctype, opens no file and makes no request,
+// parser in place of `registry/svg.ts`, which checks every other `.svg` of a package with its own lists. `parseRuntime` holds the tree
+// stored in an entry to the same parser (`isSlotSvgTree`) each time the entry loads, before a page renders it
+// (`app/theme/drawing.ts`). The parser reads untrusted input: it expands no entity, reads no doctype, opens no file and makes no request,
 // bounds the depth, the number of elements and the cost of references, and runs in time linear in the input (every value pattern is
 // a single character class or a sequence without overlapping repetition, and every lookup by an untrusted name goes through a Map or
 // a Set).
@@ -89,14 +92,6 @@ const HEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 const COLOR_FUNCTION = /^(?:rgba?|hsla?)\([0-9.,% \t]+\)$/
 const COLOR_NAME = /^[a-zA-Z]{3,20}$/
 const TRANSFORMS = new Set(['matrix', 'translate', 'scale', 'rotate', 'skewX', 'skewY'])
-
-/** A validated element: a name of `SLOT_SVG_ELEMENTS`, attributes of `SLOT_SVG_ATTRIBUTES` (or `aria-*`) with checked values, and its children. */
-export interface SlotSvgElement {
-  name: string
-  attributes: Record<string, string>
-  /** Elements, or text inside `title` and `desc` only. */
-  children: Array<SlotSvgElement | string>
-}
 
 /** Why a file was refused: the file, the line (from 1) and the construct, and one line of English that names all three. */
 export interface SlotSvgFailure {
@@ -448,6 +443,30 @@ export function parseSlotSvg(data: Uint8Array, file: string): SlotSvgResult {
     if (!(error instanceof Refusal)) throw error
     return failure(file, lineOf(source, error.at), error.construct, error.message)
   }
+}
+
+/** The source of a tree: no space or byte more than the file it came from had, so the size cap holds it too. */
+function sourceOf({ name, attributes, children }: SlotSvgElement): string {
+  // A value the parser read holds one of the two quotes at most
+  const values = Object.entries(attributes).map(([key, value]) => (value.includes('"') ? ` ${key}='${value}'` : ` ${key}="${value}"`)).join('')
+  if (children.length === 0) return `<${name}${values}/>`
+  // Two texts in a row were split by a comment, which the tree does not keep
+  const inner = children.map((child, i) => (typeof child !== 'string' ? sourceOf(child) : typeof children[i - 1] === 'string' ? `<!-- -->${child}` : child)).join('')
+  return `<${name}${values}>${inner}</${name}>`
+}
+
+/**
+ * Whether a tree is one `parseSlotSvg` returns: every element, attribute, value and reference is on the lists, within the limits.
+ *
+ * @remarks
+ * The tree is written as a file and parsed again, so a stored tree is held to the parser itself and not to a second set of rules; a
+ * name or a value that would read as other markup gives another tree, which is refused.
+ *
+ * @param tree - A tree with the shape of `SlotSvgElement`, nested `MAX_SLOT_SVG_DEPTH` deep at most: `parseRuntime` checks both first.
+ */
+export function isSlotSvgTree(tree: SlotSvgElement): boolean {
+  const result = parseSlotSvg(new TextEncoder().encode(sourceOf(tree)), '')
+  return result.ok && isDeepStrictEqual(result.tree, tree)
 }
 
 /** `slots/<Name>.svg` for every slot but `ThemeIllustration`, which is a folder. */

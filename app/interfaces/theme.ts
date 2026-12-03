@@ -1,4 +1,5 @@
 import type { AccentColors } from './site'
+import type { SlotSvgElement } from '../../modules/theme/types'
 
 /**
  * A mode id declared by the active theme (`light` | `dark` in the starter).
@@ -20,6 +21,9 @@ export interface ThemeModeDefinition {
   name?: string
 }
 
+/** A slot whose drawing a page renders; `ThemeMark` and `ThemeIllustration` render the core default for now (bogd3v/micelio#1029). */
+export type DrawnSlot = 'ThemeHero' | 'ThemeDivider' | 'ThemeEmptyState' | 'ThemeProgressMarker' | 'ThemeSupportArt'
+
 /**
  * What a page needs of the active theme, sent to the client in the payload (ADR 0009, section 6).
  *
@@ -40,7 +44,13 @@ export interface ThemeData {
   /** Whether the entry ships `sections.css`, which the page sections link (`/_t/<digest>/sections.css`). */
   sections: boolean
   /**
-   * Whether every slot renders the core's default in `app/theme/defaults/`, even when a theme of the build has the same id: set only for the preview of a theme the image was not built with (ADR 0019, amendment of 2026-11-25).
+   * The slots the theme fills with files (ADR 0005, section 4, amendment of 2026-12-01): for each, its drawings by package path (`slots/ThemeHero.compact.svg`). A `ThemeProgressMarker` drawn by its CSS alone has none.
+   *
+   * @defaultValue no slot is drawn
+   */
+  declarativeSlots?: Partial<Record<DrawnSlot, Record<string, SlotSvgElement>>>
+  /**
+   * Whether every slot skips the component of the build, even when a theme of the build has the same id, and renders the theme's drawing or the core's default in `app/theme/defaults/`: set only for the preview of a theme the image was not built with (ADR 0019, amendment of 2026-11-25).
    *
    * @defaultValue false
    */

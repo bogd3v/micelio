@@ -1,7 +1,6 @@
-import type { ContrastRule, ContrastTable, Hooks, LayoutRegion, ModeDefinition, ModePalette, SlotName, SlotOptions, ThemeManifest } from '../types'
+import type { ContrastRule, ContrastTable, Hooks, LayoutRegion, ModeDefinition, ModePalette, SlotName, SlotOptions, SlotSvgElement, ThemeManifest } from '../types'
 import type { ThemeDisplay } from '../display-family'
 import type { ThemePin } from '../registry/types'
-import type { SlotSvgElement } from '../slot-svg'
 
 /** What went wrong, for a caller to branch on. */
 export type InstallRule

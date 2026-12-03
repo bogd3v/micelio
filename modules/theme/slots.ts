@@ -25,7 +25,7 @@ export interface SlotTheme {
  * The core default (`app/theme/defaults/`) and the build's theme's own component are imported statically, so they are
  * bundled; every other theme's own component is a dynamic import, its own chunk. The defaults are a few lines each, and
  * loading them on demand made rolldown split the shared vendor chunk, which cost more than bundling them. A theme without
- * its own component is not listed and gets the default. Theme ids are
+ * its own component is not listed: it gets its drawing, if its entry has one, or the default. Theme ids are
  * written only after they match `THEME_ID`, and slot names come from `SLOT_NAMES`, so no other value reaches the code.
  *
  * @throws `Error` when `name` is not a slot or a theme id is not valid.
@@ -54,14 +54,14 @@ export function slotModule(name: string, buildTheme: string, themes: readonly Sl
   ].join('\n')
 }
 
-// ADR 0005, section 4: a theme's slots/<Name>.vue, else the core default in app/theme/defaults/
+// ADR 0005, section 4: a theme's slots/<Name>.vue, else its drawing (slots/<Name>.svg, from its entry), else the core default in app/theme/defaults/
 // Slots are plain components for now: `island` is recorded in the theme's `runtime.json` and enforced by the theme validator (#237, PR 7)
 /**
  * Registers the component of each slot, `app/theme/slots/<Name>.ts`, which renders the active theme's at runtime.
  *
  * @remarks
  * Every theme of the build (`themes/`, the lock's, `MICELIO_THEME_DIRS`) has its slots compiled in, chosen by the active
- * theme's id (`defineSlot`); a theme without its own component renders the core default. The server's theme switch
+ * theme's id (`defineSlot`); a theme without its own component renders its drawing or the core default. The server's theme switch
  * activates the id of a compiled-in code theme only at the package digest the image was built with and refuses any other
  * pin with that id (`server/lib/themeSwitch/switch.ts`, `local` and `resolve`; ADR 0009, amendment of 2026-10-30), so
  * choosing by id renders a code theme's slots only for that package. The build's theme's slots stay bundled; the others

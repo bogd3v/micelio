@@ -74,6 +74,7 @@
 
 .myc-hero-art-compact {
     position: relative;
+    display: block;
     flex: none;
     overflow: hidden;
     width: 390px;

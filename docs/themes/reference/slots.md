@@ -2,7 +2,7 @@
 
 # Slots
 
-Vue components for what CSS cannot express. The list is closed. A theme ships one as `slots/<Name>.vue`; without the file, the core default in `app/theme/defaults/` renders. A slot is static by default and has no `<style>` block; declare `"island": true` under `slots` in `theme.json` when it needs JavaScript ([ADR 0005](../../adr/0005-theme-contract.md), section 12). Every slot may be an island. Guide: [../creating-a-theme.md](../creating-a-theme.md).
+Vue components for what CSS cannot express. The list is closed. A theme ships one as `slots/<Name>.vue`, or fills it with SVG files that the core renders inside a wrapper (a declarative slot: [ADR 0005](../../adr/0005-theme-contract.md), section 4, amendment of 2026-12-01; the wrapper is `data-slot` in [hooks](hooks.md)); with neither, the core default in `app/theme/defaults/` renders. A slot component is static by default and has no `<style>` block; declare `"island": true` under `slots` in `theme.json` when it needs JavaScript ([ADR 0005](../../adr/0005-theme-contract.md), section 12). Every slot may be an island. Guide: [../creating-a-theme.md](../creating-a-theme.md).
 
 ## `ThemeMark`
 
@@ -57,7 +57,7 @@ Illustration of a category on the topic cards of the home guide and of topic blo
 
 ## `ThemeProgressMarker`
 
-Marker that travels along the reading-progress bar of an article, inside `myc-progress`; the slot renders its own `myc-progress-track` lane.
+Marker that travels along the reading-progress bar of an article, inside `myc-progress`. A component renders its own `myc-progress-track` lane; around a declarative marker the core renders it.
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
