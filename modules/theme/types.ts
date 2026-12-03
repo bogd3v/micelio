@@ -162,3 +162,11 @@ export interface ModePalette {
   /** The theme omits `link-soft`, so the core default (a mix of `link` into `surface`) applies and follows `link`. */
   'linkSoftIsDefault': boolean
 }
+
+/** A validated element of a declarative slot: a name of `SLOT_SVG_ELEMENTS`, attributes of `SLOT_SVG_ATTRIBUTES` (`slot-svg.ts`, or `aria-*`) with checked values, and its children. */
+export interface SlotSvgElement {
+  name: string
+  attributes: Record<string, string>
+  /** Elements, or text inside `title` and `desc` only. */
+  children: Array<SlotSvgElement | string>
+}

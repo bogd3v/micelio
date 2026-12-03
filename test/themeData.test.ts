@@ -12,13 +12,26 @@ const RUNTIME = {
   palette: { modes: {}, rules: [] },
   messages: { en: { hero: { t: 0 } } },
   fonts: [],
+  declarativeSlots: {
+    ThemeHero: { 'slots/ThemeHero.svg': { name: 'svg', attributes: {}, children: [] } },
+    ThemeProgressMarker: {},
+    ThemeMark: { 'slots/ThemeMark.svg': { name: 'svg', attributes: {}, children: [] } },
+    ThemeIllustration: { 'slots/ThemeIllustration/1.svg': { name: 'svg', attributes: {}, children: [] } },
+  },
 } as unknown as RuntimeData
 
 describe('themeDataOf', () => {
   it('keeps what a page needs and leaves the palette, the messages and the fonts on the server', () => {
     const data = themeDataOf(RUNTIME)
-    expect(Object.keys(data).sort()).toEqual(['digest', 'id', 'images', 'layout', 'mermaid', 'modes', 'sections'])
+    expect(Object.keys(data).sort()).toEqual(['declarativeSlots', 'digest', 'id', 'images', 'layout', 'mermaid', 'modes', 'sections'])
     expect(data.modes).toEqual(RUNTIME.modes)
+  })
+
+  it('gives the page the drawings of the slots it renders, and not those of the mark and the illustrations', () => {
+    const { ThemeHero, ThemeProgressMarker } = RUNTIME.declarativeSlots
+    expect(themeDataOf(RUNTIME).declarativeSlots).toEqual({ ThemeHero, ThemeProgressMarker })
+    const { ThemeMark } = RUNTIME.declarativeSlots
+    for (const declarativeSlots of [{}, { ThemeMark }]) expect(themeDataOf({ ...RUNTIME, declarativeSlots })).not.toHaveProperty('declarativeSlots')
   })
 
   it('says whether the entry has section styles', () => {

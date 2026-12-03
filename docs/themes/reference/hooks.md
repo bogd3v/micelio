@@ -22,6 +22,9 @@ Public styling hooks of contract v2.5, from `app/theme/hooks.json`. A theme's `t
 | `data-tone` | Contract 2.1. The root of a block that exposes the tone option (hero, feature-grid, media-showcase, stats, logo-cloud, testimonials, pricing, faq, cta, post-list, newsletter, rich-text, gallery, scene; a scene only in its `inline` variant): the surface it sits on, `surface`, `surface-raised` or `accent-soft`. From contract 2.5 also the .myc-group of a band of page sections: the group's surface, which wins over a member's own (a member writes none). | `default`, `raised`, `accent` |
 | `data-ratio` | Contract 2.1. The root of a block that exposes the ratio option (media-showcase, media, slider): the aspect ratio of its media, as `width:height`; `auto` reserves no space and leaves the shape to the file. A slider keeps its own 16:10 for `16:9` and `auto`, because its slides are stacked. | `16:9`, `4:3`, `1:1`, `auto` |
 | `data-height` | Contract 2.1. The root of a block that exposes the height option (hero, scene, playground): how tall it is. Only a playground has a core look for it: `l` is 40rem at least and `full` one viewport, and `s` is as tall as its code, like `m`. On a hero and a scene the attribute is written and the core renders the block's own look, whatever the value. | `s`, `m`, `l`, `full` |
+| `data-slot` | Contract 2.6. The wrapper the core puts around a declarative slot (a slot the theme fills with SVG files): the slot it holds. A `span` with `display: contents` unless the caller's class or the theme's CSS says otherwise, and in ThemeSupportArt an `svg` nested in the cup's. | `ThemeHero`, `ThemeDivider`, `ThemeEmptyState`, `ThemeProgressMarker`, `ThemeSupportArt` |
+| `data-compact` | Contract 2.6. The wrapper of a declarative ThemeHero, where the page asks for the compact form. | present, with no value |
+| `data-placement` | Contract 2.6. The wrapper of a declarative ThemeDivider: where it renders. | `footer` |
 
 ## Block options
 
@@ -61,7 +64,8 @@ A block lists the values it offers when they are fewer than the option's.
 | `myc-strip-actions` | Actions at the end of the strip. |  | every variant |
 | `myc-progress` | Reading progress bar of the header on articles. |  | every variant |
 | `myc-progress-bar` | Filled part of the progress bar. |  | every variant |
-| `myc-progress-track` | Lane a ThemeProgressMarker travels along (the slot renders it); moved by the --myc-read custom property of .myc-progress. |  | every variant |
+| `myc-progress-track` | Lane a ThemeProgressMarker travels along; moved by the --myc-read custom property of .myc-progress. The core renders it around a declarative marker; a slot component renders its own. |  | every variant |
+| `myc-progress-marker` | Contract 2.6. The empty element the core puts in the lane for a theme that draws its ThemeProgressMarker with slots/ThemeProgressMarker.css alone. |  | every variant |
 | `myc-hud` | Place line of the header strip; rendered only when the theme has theme.hud messages. |  | every variant |
 
 ## Classes of `home`

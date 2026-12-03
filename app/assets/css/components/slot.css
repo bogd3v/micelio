@@ -1,0 +1,4 @@
+/* The wrapper of a declarative slot (app/theme/drawing.ts): no box of its own unless the caller's class or the theme gives it one */
+span[data-slot] {
+    display: contents;
+}

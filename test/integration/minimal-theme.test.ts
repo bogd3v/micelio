@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createServer } from 'node:net'
 import type { AddressInfo } from 'node:net'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { fetch, setup, useTestContext } from '@nuxt/test-utils/e2e'
 import { parseHooks } from '../../modules/theme/hooks'
 import { installIsolated } from '../../modules/theme/install/isolated'
@@ -18,7 +18,7 @@ process.env.NUXT_PUBLIC_STRAPI_URL = mock.url
 process.env.NUXT_PUBLIC_SITE_URL = 'https://minimal.test'
 process.env.NUXT_STRAPI_API_TOKEN = 'test-api-token'
 process.env.NUXT_SITE_CACHE_SECONDS = '0'
-process.env.MICELIO_THEME_DIRS = 'test/fixtures/themes'
+process.env.MICELIO_THEME_DIRS = ['test/fixtures/themes', 'test/fixtures/declarative-slots'].join(delimiter)
 process.env.NUXT_PUBLIC_THEME = 'minimal'
 const ADMIN_ORIGIN = 'https://cms.minimal.test'
 process.env.NUXT_PREVIEW_ADMIN_ORIGIN = ADMIN_ORIGIN
@@ -167,6 +167,37 @@ describe('NUXT_PUBLIC_THEME at runtime, on the one build', () => {
     expect(dataOnly.page).not.toContain(digestOf('minimal'))
     expect(dataOnly.page).toContain(`href="/_t/${digestOf('data-only')}/theme.css"`)
     expect(dataOnly.served).toEqual({ 'minimal': 404, 'data-only': 200 })
+  })
+
+  it('shows the hero, the divider and the empty state of a data-only theme the build was not made for', async () => {
+    const server = await startServer({ NUXT_PUBLIC_THEME: 'declarative-slots' })
+    // The page as a visitor sees it, and the state the client hydrates from
+    const read = async (path: string): Promise<{ markup: string, payload: string }> => {
+      const html = await (await globalThis.fetch(`${server.origin}${path}`)).text()
+      const payload = JSON.stringify(JSON.parse(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html)![1]!))
+      return { markup: html.replaceAll(/<script[\s\S]*?<\/script>/g, ''), payload }
+    }
+    const DIVIDER = /<span data-slot="ThemeDivider" data-placement="footer" aria-hidden="true"><svg [^>]*viewBox="0 0 120 8"/
+    try {
+      const home = await read('/')
+      expect(home.markup).toContain(digestOf('declarative-slots'))
+      expect(home.markup).toMatch(/<span class="myc-hero-art" data-slot="ThemeHero" aria-hidden="true"><svg [^>]*viewBox="0 0 400 300"/)
+      expect(home.markup).toMatch(/<span class="myc-hero-art-compact" data-slot="ThemeHero" data-compact aria-hidden="true"><svg [^>]*viewBox="0 0 200 80"/)
+      expect(home.markup).not.toContain('<div class="myc-hero-art')
+      expect(home.markup).toMatch(DIVIDER)
+      // Each tree travels once, and the slots that still render the core default send none
+      for (const path of ['slots/ThemeHero.svg', 'M20 250 C120 120, 280 120, 380 250']) expect(home.payload.split(path), path).toHaveLength(2)
+      for (const slot of ['ThemeMark', 'ThemeIllustration']) expect(home.payload).not.toContain(slot)
+
+      const article = await read('/blog/understanding-vue-composables')
+      expect(article.markup).toMatch(DIVIDER)
+      expect(article.markup).toMatch(/<div class="myc-progress-track"><span data-slot="ThemeProgressMarker" aria-hidden="true"><svg /)
+
+      const empty = await read('/blog?category=garden')
+      expect(empty.markup).toMatch(/<span class="myc-latest-empty myc-blog-empty" data-slot="ThemeEmptyState"><svg [^>]*viewBox="0 0 100 100"[^>]* aria-hidden="true"[\s\S]*?<\/svg>(?:<!--\[-->)*<h2 class="myc-latest-empty-title"/)
+    } finally {
+      await server.stop()
+    }
   })
 
   it('uses the build\'s theme when the variable is blank', async () => {

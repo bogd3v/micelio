@@ -8,6 +8,7 @@
 @import "./base/focus.css" layer(myc.base);
 
 @import "./components/icon.css" layer(myc.components);
+@import "./components/slot.css" layer(myc.components);
 @import "./components/button.css" layer(myc.components);
 @import "./components/tag.css" layer(myc.components);
 @import "./components/icon-button.css" layer(myc.components);

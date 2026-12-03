@@ -49,7 +49,7 @@ export interface SwitchDeps {
 /** A theme a preview grant names (ADR 0019, amendment of 2026-11-25), found in a store, for one draft response. */
 export interface PreviewedTheme {
   theme: BuiltInTheme
-  /** Whether it is a theme of the built-in store at that version: the image was built with it, so its own slots are compiled in. Any other renders the core's default slots. */
+  /** Whether it is a theme of the built-in store at that version: the image was built with it, so its own slot components are compiled in. Any other renders its drawings, and the core's default for every other slot. */
   builtIn: boolean
   /** Whether activating it needs an image built with it: a code theme the image was not built with (ADR 0009, section 4), which only the preview renders, from its data. */
   rebuildToActivate: boolean
