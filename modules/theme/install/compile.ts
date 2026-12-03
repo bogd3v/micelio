@@ -10,7 +10,8 @@ import { buildSegmentedCss } from '../modes'
 import { buildContrastTable, buildPalette } from '../palette'
 import { gzipDeterministic } from '../registry/gzip'
 import { buildTokensCss } from '../tokens.mjs'
-import type { InstalledTheme, LayoutRegion } from '../types'
+import { declarativeSlotOf, parseSlotSvg } from '../slot-svg'
+import type { InstalledTheme, LayoutRegion, SlotName } from '../types'
 import { formatContractVersion, parseContractVersion } from '../version'
 import { COMPILED_DIGEST, ENTRY_FILES, MAX_COMPILED_CSS_BYTES, MAX_MESSAGES_BYTES, PRECOMPRESSED, SERVE_PREFIX } from './constants'
 import { InstallError } from './error'
@@ -36,7 +37,7 @@ export interface CompileInput {
   theme: InstalledTheme
   /** The digest of the package (or file tree) the theme was read from. */
   packageDigest: string
-  /** Whether the theme ships code; a code theme's `slots/*.css` join the theme stylesheet. */
+  /** Whether the theme ships code, as `runtime.json` says it. */
   code: boolean
   coreBuild: string
   /** The core's CSS of each layout variant; the stylesheet gets the ones the theme's `layout` chooses. */
@@ -83,10 +84,10 @@ function assetFiles(theme: InstalledTheme, folder: 'fonts' | 'images', pattern: 
 }
 
 /** The entry stylesheet: each part in its named layer, in the order the Nuxt build imports them (ADR 0005, section 3). */
-function themeEntry(theme: InstalledTheme, code: boolean, variants: string[]): string {
+function themeEntry(theme: InstalledTheme, variants: string[]): string {
   const has = (file: string): boolean => existsSync(join(theme.dir, file))
   const slotsDir = join(theme.dir, 'slots')
-  const slotFiles = code && existsSync(slotsDir) ? readdirSync(slotsDir).filter(file => file.endsWith('.css')).sort().map(file => `slots/${file}`) : []
+  const slotFiles = existsSync(slotsDir) ? readdirSync(slotsDir).filter(file => file.endsWith('.css')).sort().map(file => `slots/${file}`) : []
   const layer = (file: string, name: string): string => `@import ${JSON.stringify(`./${file}`)} layer(${name});`
   return [
     ...['fonts.css', 'font-fallbacks.css'].filter(has).map(file => layer(file, 'myc.settings')),
@@ -172,6 +173,23 @@ function themeMessages(theme: InstalledTheme): RuntimeData['messages'] {
   return messages
 }
 
+/** The slots the theme fills with files: the validated tree of each drawing, never its source. */
+function declarativeSlots(theme: InstalledTheme): RuntimeData['declarativeSlots'] {
+  const slots: RuntimeData['declarativeSlots'] = {}
+  if (!existsSync(join(theme.dir, 'slots'))) return slots
+  const paths = walk(join(theme.dir, 'slots')).map(path => `slots/${path}`)
+  for (const path of paths) {
+    const slot = declarativeSlotOf(path) as SlotName | undefined
+    if (slot === undefined) continue
+    const result = parseSlotSvg(readFileSync(join(theme.dir, path)), path)
+    if (!result.ok) throw new Error(result.failure.message)
+    slots[slot] = { ...slots[slot], [path]: result.tree }
+  }
+  // The one slot CSS alone can fill; beside a component the same file is the component's
+  if (paths.includes('slots/ThemeProgressMarker.css') && !paths.includes('slots/ThemeProgressMarker.vue')) slots.ThemeProgressMarker ??= {}
+  return slots
+}
+
 /** Adds `<path>.gz` and `<path>.br` for each text file; gzip has no timestamp and brotli fixed parameters, so the bytes are stable. */
 function precompressed(files: Map<string, Buffer>): Map<string, Buffer> {
   const all = new Map(files)
@@ -189,10 +207,10 @@ function precompressed(files: Map<string, Buffer>): Map<string, Buffer> {
  * @remarks
  * Nothing from the theme is executed or imported: its CSS is parsed, its messages compiled to an AST and its fonts and images copied
  * as bytes. The result depends only on the theme's bytes, the core build and the compiler (`compileKey`), so compiling twice gives
- * the same bytes. The `url()` of the theme's CSS are rewritten under `/_t/<digest>/` on the parsed tree, and one that is left over
- * fails the compile.
+ * the same bytes. A declarative slot file is stored as the tree its parser returns. The `url()` of the theme's CSS are rewritten under
+ * `/_t/<digest>/` on the parsed tree, and one that is left over fails the compile.
  *
- * @throws `InstallError` with the rule `css`, `url`, `messages` or `assets` naming what failed.
+ * @throws `InstallError` with the rule `css`, `url`, `messages`, `assets` or `validation` naming what failed.
  */
 export async function compileTheme({ theme, packageDigest, code, coreBuild, layoutCss = {} }: CompileInput): Promise<CompiledTheme> {
   const subject = { id: theme.id, version: theme.manifest.version, digest: packageDigest }
@@ -225,7 +243,7 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
       throw new InstallError(message.startsWith('url(') ? 'url' : 'css', subject, `${name}: ${message.replaceAll(dir, '.')}`, { cause: error })
     }
   }
-  files.set(ENTRY_FILES.theme, await stylesheet(themeEntry(theme, code, variants), ENTRY_FILES.theme))
+  files.set(ENTRY_FILES.theme, await stylesheet(themeEntry(theme, variants), ENTRY_FILES.theme))
   if (existsSync(join(dir, 'sections.css'))) files.set(ENTRY_FILES.sections, await stylesheet('@import "./sections.css" layer(myc.theme);', ENTRY_FILES.sections))
   let messages: RuntimeData['messages']
   try {
@@ -237,6 +255,12 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
     for (const [path, data] of [...assetFiles(theme, 'fonts', FONT_ASSET_FILE, warnings), ...assetFiles(theme, 'images', IMAGE_FILE, warnings)]) files.set(path, data)
   } catch (error) {
     throw new InstallError('assets', subject, (error as Error).message, { cause: error })
+  }
+  let drawings: RuntimeData['declarativeSlots']
+  try {
+    drawings = declarativeSlots(theme)
+  } catch (error) {
+    throw new InstallError('validation', subject, (error as Error).message, { cause: error })
   }
   const { manifest } = theme
   const palette = buildPalette(manifest)
@@ -254,6 +278,7 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
     images: Object.fromEntries(Object.entries(manifest.images ?? {}).map(([role, file]) => [role, `${base}/images/${file}`])),
     layout: { ...DEFAULT_LAYOUT, ...manifest.layout },
     slots: manifest.slots ?? {},
+    declarativeSlots: drawings,
     mermaid: manifest.mermaid ?? {},
     display: themeDisplay(manifest),
     palette: { modes: palette.modes, rules: palette.rules },

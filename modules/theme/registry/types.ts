@@ -22,7 +22,7 @@ export interface PackageManifest {
   version: string
   contract: Pick<ContractUsage, 'declared' | 'used'>
   license: string
-  /** Whether the package ships `slots/` or `templates/` (ADR 0009, section 4). */
+  /** Whether the package ships code (a slot component or `templates/`; SVG and CSS files in `slots/` are not code) (ADR 0009, section 4). */
   code: boolean
   files: PackageFile[]
   /** Sum of the file sizes. */
@@ -43,7 +43,7 @@ export interface UnpackOptions {
 export interface UnpackedTheme {
   /** The files by path, as unpacked from the one buffer that was verified. */
   files: Map<string, Uint8Array>
-  /** Decided from the files, never from the manifest: `slots/`, `templates/` or a code file anywhere. */
+  /** Decided from the files, never from the manifest: `templates/`, a file in `slots/` that is not a declarative slot file, or a code file anywhere (`isCodePath`). */
   code: boolean
   /** `sha256:<hex>` of the `.tgz` bytes. */
   digest: string
@@ -73,7 +73,7 @@ export interface LockEntry extends Omit<ThemePin, 'id'> {
   distribution: ThemeDistribution
   /** Where the entry was resolved (`MICELIO_THEME_REGISTRY` at that time), so a lock keeps its meaning when the variable changes; `null` for a file. */
   registry: string | null
-  /** Whether the package ships `slots/` or `templates/`, which only an image built with it can run (ADR 0009, section 4). */
+  /** Whether the package ships code (a slot component or `templates/`; SVG and CSS files in `slots/` are not code), which only an image built with it can run (ADR 0009, section 4). */
   code: boolean
 }
 
@@ -107,7 +107,7 @@ export interface IndexVersion {
   distribution: Exclude<ThemeDistribution, 'file'>
   /** `yanked` stays pullable for locks that pin it and is never resolved for a new range. */
   status: 'published' | 'yanked' | 'incompatible'
-  /** Whether the package ships `slots/` or `templates/`. */
+  /** Whether the package ships code (a slot component or `templates/`; SVG and CSS files in `slots/` are not code). */
   code: boolean
   /** The `sha256:` digest of the admission report attached to the package artifact as a referrer. */
   report?: string | undefined

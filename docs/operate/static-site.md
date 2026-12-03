@@ -154,7 +154,7 @@ with the code of the server's theme switch, so the checks are the same:
    It then unpacks the package with the safe unpack, validates it,
    and compiles it in a child process (`installTheme()`).
    `MICELIO_THEME_INSTALL=false` turns the download off.
-4. A theme that ships code (`slots/` or `templates/`) is used
+4. A theme that ships code (a slot component or `templates/`) is used
    only when the image was built with that exact package.
    The builder image holds the themes of `themes.lock.json` and `themes/`;
    another code theme needs another image.

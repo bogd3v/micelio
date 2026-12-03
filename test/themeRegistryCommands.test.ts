@@ -30,7 +30,7 @@ afterEach(async () => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-/** A theme package for `id@version`; `slots/` makes it a code package. */
+/** A theme package for `id@version`; a slot component makes it a code package. */
 function theme(id: string, version: string, fields: Record<string, unknown> = {}, files: Record<string, string> = {}): Buffer {
   return packageOf({ 'theme.json': JSON.stringify({ id, name: id, version, contract: 2, ...fields }), 'theme.css': `.${id}{}`, ...files })
 }

@@ -52,7 +52,7 @@ export type ThemeMessages = Record<string, unknown>
 
 /**
  * Why a switch did not happen, for a reader to branch on: `pin` (the pin in the site settings is not valid), `unknown` (the image has no such theme),
- * `code` (a theme with slots the image was not built with), `off` (the theme is not in the store and installing is off),
+ * `code` (a theme that ships code the image was not built with), `off` (the theme is not in the store and installing is off),
  * `tier` (its tier is not installed here), `limit` (the install rate, the backoff or the size of the store), `registry`, `install` and `integrity`.
  */
 export type ThemeSwitchRule = 'pin' | 'unknown' | 'code' | 'off' | 'tier' | 'limit' | 'registry' | 'install' | 'integrity'
@@ -117,7 +117,7 @@ export interface CatalogueInstalledTheme {
   packageDigest: string
   /** The contract the theme declares, as `major.minor`. */
   contract: string
-  /** Whether the theme ships slots, which only an image built with it runs (ADR 0009, section 4). */
+  /** Whether the theme ships code (a slot component or `templates/`), which only an image built with it runs (ADR 0009, section 4). */
   code: boolean
   /** `built-in`: compiled into the image; `deployment`: installed into `MICELIO_THEME_STORE`. */
   store: 'built-in' | 'deployment'

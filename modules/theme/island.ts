@@ -3,14 +3,14 @@ import type * as CompilerSfc from '@vue/compiler-sfc'
 
 let compilerSfc: typeof CompilerSfc | undefined
 
-/** `@vue/compiler-sfc`, loaded on the first slot checked: a data-only theme has no slots, so the installer never loads it. */
+/** `@vue/compiler-sfc`, loaded on the first slot component checked: a data-only theme has no slot component, so the installer never loads it. */
 function sfc(): typeof CompilerSfc {
   compilerSfc ??= createRequire(import.meta.url)('@vue/compiler-sfc') as typeof CompilerSfc
   return compilerSfc
 }
 
 // ADR 0005, section 12: a slot that is not declared an island ships no interactivity, and no slot ships <style>.
-// A contract lint over the slot's own file (slots are operator-trusted code; the CSP is the boundary).
+// A contract lint over the slot's own file (slot components are operator-trusted code; the CSP is the boundary).
 // The slot still hydrates like any component: lazy hydration is a later step.
 
 /** Calls that make a component interactive or schedule work on the client. */

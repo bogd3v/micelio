@@ -16,7 +16,7 @@ export const CSS_TARGETS: Record<string, [major: number, minor?: number]> = {
 export const STORE_VERSION = 1
 
 /** Version of the theme compiler: raise it whenever the same theme would compile to different bytes. Part of the compile key. */
-export const COMPILER_VERSION = 1
+export const COMPILER_VERSION = 2
 
 /** The folder of the store a layout version uses, under the store root. */
 export const STORE_DIR = `v${STORE_VERSION}`

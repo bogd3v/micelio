@@ -49,8 +49,17 @@ describe('what is accepted', () => {
     expect(result.digest).toMatch(/^sha256:[0-9a-f]{64}$/)
   })
 
-  it.each(['slots/ThemeMark.vue', 'slots/a.css', 'slots/helper.ts', 'templates/page.html'])('says %s makes a code package', (path) => {
+  it.each(['slots/ThemeMark.vue', 'slots/helper.ts', 'templates/page.html'])('says %s makes a code package', (path) => {
     expect(unpackTheme(packageOf({ [path]: 'x' })).code).toBe(true)
+  })
+
+  it('says a package whose slots/ holds only drawings, stylesheets and their folders is data', () => {
+    const folder = (name: string): RawEntry => ({ name, type: '5', mode: 0o755 })
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    const declarative: RawEntry[] = [folder('slots/'), { name: 'slots/a.css', data: 'x' }, { name: 'slots/ThemeHero.svg', data: svg }, { name: 'slots/ThemeHero.compact.svg', data: svg }, folder('slots/ThemeIllustration/'), { name: 'slots/ThemeIllustration/1.svg', data: svg }]
+    expect(unpackTheme(pack(declarative)).code).toBe(false)
+    expect(unpackTheme(pack([...declarative, folder('templates/')])).code).toBe(true)
+    expect(unpackTheme(pack([...declarative, { name: 'slots/ThemeMark.vue', data: 'x' }])).code).toBe(true)
   })
 
   it('accepts directory entries of the allowed folders', () => {
@@ -84,6 +93,13 @@ describe('the allowlist', () => {
   it('decides code from the path, in any case', () => {
     for (const path of ['SLOTS/x.VUE', 'slots/x.Ts', 'Templates/a', 'a/b.MJS', 'x.WASM', 'a.cjs', 'a.mts', 'a.cts', 'a.jsx', 'a.tsx', 'images/a.JS']) expect(isCodePath(path)).toBe(true)
     for (const path of ['theme.css', 'images/a.png', 'fonts/a.woff2', 'i18n/en.json']) expect(isCodePath(path)).toBe(false)
+  })
+
+  it('decides that a file in slots/ is code unless it is a declarative slot file', () => {
+    for (const path of ['slots/a.css', 'slots/ThemeHero.svg', 'slots/ThemeHero.compact.svg', 'slots/ThemeIllustration/2.svg']) expect(isCodePath(path), path).toBe(false)
+    for (const path of ['slots', 'slots/notes.txt', 'slots/a.CSS', 'Slots/a.css', 'slots/sub/a.css', 'slots/ThemeFoo.svg', 'slots/ThemeIllustration/01.svg', 'slots/ThemeIllustration.svg', 'templates/a.css', 'templates/ThemeHero.svg']) expect(isCodePath(path), path).toBe(true)
+    for (const path of ['slots', 'slots/ThemeIllustration']) expect(isCodePath(path, 'directory'), path).toBe(false)
+    for (const path of ['Slots', 'slots/ThemeHero', 'slots/a.css', 'templates']) expect(isCodePath(path, 'directory'), path).toBe(true)
   })
 
   it('matches folder names in lowercase only', () => {
