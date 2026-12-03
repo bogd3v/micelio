@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { LAYOUT_REGIONS, SLOT_NAMES, THEME_ID, THEME_VERSION, VERSION_MAX_LENGTH } from '../constants'
 import { THEME_DIGEST } from '../registry/constants'
+import { MAX_SLOT_SVG_DEPTH } from '../slot-svg'
 import { COMPILED_DIGEST } from './constants'
 import type { RuntimeData } from './types'
 
@@ -9,6 +10,7 @@ import type { RuntimeData } from './types'
 const IDENT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const FONT_FILE_NAME = /^[\w.-]{1,100}\.woff2$/
 const IMAGE_PATH = /^[\w.-]{1,100}(?:\/[\w.-]{1,100}){0,7}$/
+const DRAWING_PATH = /^slots\/[A-Za-z]{1,40}(?:\.compact|\/\d{1,3})?\.svg$/
 const COLOR = /^#[0-9a-f]{6}$/
 const CHANNEL = z.number().min(0).max(1)
 /** The name of a role or token (`modules/theme/contract.ts`); a declared rule may name any token. */
@@ -57,6 +59,15 @@ function messageTree(value: unknown, depth: number, budget: { nodes: number }): 
   return null
 }
 
+const Drawing = z.strictObject({ name: z.string(), attributes: z.record(z.string(), z.string()), children: z.array(z.unknown()) })
+
+/** Whether a stored drawing has the shape of `SlotSvgElement`, nested within `MAX_SLOT_SVG_DEPTH`; its names and values are not read here. */
+function isDrawing(value: unknown, depth = 1): boolean {
+  if (depth > MAX_SLOT_SVG_DEPTH) return false
+  const element = Drawing.safeParse(value)
+  return element.success && element.data.children.every(child => typeof child === 'string' || isDrawing(child, depth + 1))
+}
+
 const Messages = z.record(z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/), z.unknown().superRefine((value, ctx) => {
   const problem = messageTree(value, 0, { nodes: 0 })
   if (problem) ctx.addIssue({ code: 'custom', message: `messages ${problem}` })
@@ -86,6 +97,7 @@ function schema(): z.ZodType<RuntimeData> {
     images: z.strictObject({ favicon: z.string().optional(), ogImage: z.string().optional(), profile: z.string().optional() }),
     layout: z.strictObject(Object.fromEntries(LAYOUT_REGIONS.map(region => [region, z.string().regex(IDENT)]))),
     slots: z.strictObject(Object.fromEntries(SLOT_NAMES.map(name => [name, z.strictObject({ island: z.boolean().optional() }).optional()]))),
+    declarativeSlots: z.strictObject(Object.fromEntries(SLOT_NAMES.map(name => [name, z.record(z.string().regex(DRAWING_PATH), z.unknown().refine(value => isDrawing(value), 'is not a drawing')).optional()]))),
     mermaid: z.record(z.string().max(64), TEXT),
     display: z.strictObject({ family: TEXT, file: z.string().regex(FONT_FILE_NAME).optional(), sharedWithSans: z.boolean(), display: TEXT, sans: TEXT }),
     palette: z.strictObject({
@@ -112,7 +124,9 @@ function schema(): z.ZodType<RuntimeData> {
  * @remarks
  * Ids and modes are held to the grammar of the contract, font and image URLs to the entry's own `/_t/<digest>/` folders, text
  * to short strings with no control characters or tags, and the message trees to the AST node types of the message compiler with
- * no prototype keys and a size cap. The entry's own digest must match the one it was loaded under.
+ * no prototype keys and a size cap. The drawings of the declarative slots are held to the shape of a tree only: whoever renders one
+ * checks it against the lists of `slot-svg.ts` first (ADR 0005, section 4, amendment of 2026-12-01, point 4). The entry's own digest
+ * must match the one it was loaded under.
  *
  * @param expectedDigest - The entry digest the file was loaded under.
  * @throws `Error` naming the first problem, without a path or the offending value.

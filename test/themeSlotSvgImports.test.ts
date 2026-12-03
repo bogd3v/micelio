@@ -35,6 +35,10 @@ describe('the declarative slot SVG module', () => {
     }
   })
 
+  it('the install worker reaches the declarative slot SVG module', () => {
+    expect([...reach(join(ROOT, 'modules/theme/install/worker.ts'))]).toContain(MODULE)
+  })
+
   it('reads the forms of import the scripts use, and drops type-only ones', () => {
     expect(runtimeSpecifiers(`import { a } from './a'\nimport type { B } from './b'\nexport { c } from './c'\nimport './d'`)).toEqual(['./a', './c', './d'])
   })

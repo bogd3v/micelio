@@ -71,7 +71,7 @@ describe('the declarative slot SVG parser', () => {
   it.each([
     'ThemeMark.svg', 'ThemeHero.svg', 'ThemeHero.compact.svg', 'ThemeDivider.svg', 'ThemeEmptyState.svg', 'ThemeIllustration/1.svg',
     'ThemeIllustration/2.svg', 'ThemeProgressMarker.svg', 'ThemeSupportArt.svg',
-  ])('accepts the fixture\'s slots/%s, which the package SVG check also accepts', (file) => {
+  ])('accepts the fixture\'s slots/%s, and so does the content check of the unpack', (file) => {
     const data = readFileSync(join(FIXTURE, 'slots', file))
     expect(parseSlotSvg(data, `slots/${file}`)).toMatchObject({ ok: true })
     expect(() => checkContent(`slots/${file}`, data)).not.toThrow()

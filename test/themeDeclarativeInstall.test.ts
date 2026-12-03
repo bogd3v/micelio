@@ -1,0 +1,194 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { createHash } from 'node:crypto'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { brotliDecompressSync, gunzipSync } from 'node:zlib'
+import { CONTRACT_VERSION } from '../modules/theme/constants'
+import { loadHooks } from '../modules/theme/hooks'
+import { compileKey, compileTheme } from '../modules/theme/install/compile'
+import { COMPILER_VERSION, STORE_VERSION } from '../modules/theme/install/constants'
+import { installedEntry, installTheme } from '../modules/theme/install/install'
+import { installIsolated } from '../modules/theme/install/isolated'
+import { LIGHTNINGCSS_TARGETS } from '../modules/theme/install/key'
+import { parseRuntime } from '../modules/theme/install/runtime'
+import { loadEntry } from '../modules/theme/install/store'
+import type { InstallOptions, InstallSource, LoadedEntry, RuntimeData } from '../modules/theme/install/types'
+import { buildPackage } from '../modules/theme/registry/build'
+import { MAX_SLOT_SVG_DEPTH, declarativeSlotOf, parseSlotSvg } from '../modules/theme/slot-svg'
+import { discoverThemes } from '../modules/theme/themes'
+
+// The install of a theme that fills its slots with files (bogd3v/micelio#1027; ADR 0005, section 4, amendment of 2026-12-01, point 4):
+// it is data, and its entry holds the tree of each drawing, never the file
+
+const ROOT = process.cwd()
+const FIXTURE = join(ROOT, 'test/fixtures/declarative-slots')
+const HOOKS = loadHooks(join(ROOT, 'app'))
+const NS = 'xmlns="http://www.w3.org/2000/svg"'
+const HERO = 'slots/ThemeHero.svg'
+const temporary: string[] = []
+
+function scratch(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'micelio-declarative-'))
+  temporary.push(dir)
+  return dir
+}
+
+/** A copy of the fixture with files written over it. */
+function themeWith(files: Record<string, string> = {}): string {
+  const dir = join(scratch(), 'declarative-slots')
+  cpSync(FIXTURE, dir, { recursive: true })
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    writeFileSync(join(dir, path), text)
+  }
+  return dir
+}
+
+function packageOf(dir: string): Extract<InstallSource, { kind: 'package' }> {
+  const built = buildPackage(discoverThemes([dir])[0]!, HOOKS)
+  return { kind: 'package', data: built.tgz, pin: { id: built.manifest.id, version: built.manifest.version, digest: built.digest } }
+}
+
+/** The options of a server install: no `allowCode`. */
+function options(storeDir: string): InstallOptions {
+  return { storeDir, hooks: HOOKS, coreBuild: 'declarative' }
+}
+
+/** Each drawing of a theme folder by package path, with the tree its parser returns. */
+function treesOf(dir: string): Record<string, unknown> {
+  const paths = readdirSync(join(dir, 'slots'), { recursive: true, encoding: 'utf8' }).map(path => `slots/${path}`).filter(path => declarativeSlotOf(path) !== undefined)
+  return Object.fromEntries(paths.map((path) => {
+    const result = parseSlotSvg(readFileSync(join(dir, path)), path)
+    if (!result.ok) throw new Error(result.failure.message)
+    return [path, result.tree]
+  }))
+}
+
+function runtimeOf(entry: LoadedEntry): RuntimeData {
+  return JSON.parse(entry.files.get('runtime.json')!.toString()) as RuntimeData
+}
+
+/** The bytes of an entry file, without its compression. */
+function plain(path: string, data: Buffer): Buffer {
+  return path.endsWith('.gz') ? gunzipSync(data) : path.endsWith('.br') ? brotliDecompressSync(data) : data
+}
+
+async function compiledSlots(dir: string): Promise<RuntimeData['declarativeSlots']> {
+  const compiled = await compileTheme({ theme: discoverThemes([dir])[0]!, packageDigest: `sha256:${'a'.repeat(64)}`, code: false, coreBuild: 'declarative' })
+  const runtime = parseRuntime(compiled.files.get('runtime.json')!, compiled.digest)
+  expect(runtime).toHaveProperty('declarativeSlots')
+  return runtime.declarativeSlots
+}
+
+afterEach(() => {
+  for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+describe('installing a theme with declarative slots', () => {
+  it('installs a package with declarative slots as data-only and stores the tree of each file in runtime.json, which the entry\'s manifest lists', async () => {
+    const store = scratch()
+    const result = await installIsolated(packageOf(themeWith({ 'slots/hero.css': '.drawn-hero { color: red }' })), options(store))
+    expect(result.manifest.code).toBe(false)
+    const entry = (await loadEntry(store, result.digest))!
+    const bytes = entry.files.get('runtime.json')!
+    expect(entry.manifest.files['runtime.json']).toEqual({ size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') })
+    const runtime = runtimeOf(entry)
+    expect(runtime.code).toBe(false)
+    expect(Object.keys(runtime.declarativeSlots).sort()).toEqual(['ThemeDivider', 'ThemeEmptyState', 'ThemeHero', 'ThemeIllustration', 'ThemeMark', 'ThemeProgressMarker', 'ThemeSupportArt'])
+    const expected = treesOf(FIXTURE)
+    expect(Object.keys(expected)).toHaveLength(9)
+    for (const [slot, drawings] of Object.entries(runtime.declarativeSlots)) expect(Object.keys(drawings).every(path => declarativeSlotOf(path) === slot), slot).toBe(true)
+    expect(Object.assign({}, ...Object.values(runtime.declarativeSlots))).toEqual(expected)
+    expect(parseRuntime(bytes, result.digest).declarativeSlots).toEqual(runtime.declarativeSlots)
+    expect(entry.files.get('theme.css')!.toString()).toMatch(/@layer myc\.theme\{[^@]*\.drawn-hero\{color:red\}/)
+  }, 60_000)
+
+  it('stores the tree and never the bytes of the file', async () => {
+    const store = scratch()
+    const source = `\uFEFF<svg ${NS} viewBox="0 0 10 10">\n  <!--> a note: an HTML parser ends the comment at its first > <script>alert(1)</script> -->\n  <rect width="10" height="10"/>\n</svg>\n`
+    const dir = themeWith({ [HERO]: source })
+    const result = await installTheme(packageOf(dir), options(store))
+    const entry = (await loadEntry(store, result.digest))!
+    expect(runtimeOf(entry).declarativeSlots.ThemeHero?.[HERO]).toEqual({
+      name: 'svg',
+      attributes: { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 10 10' },
+      children: [{ name: 'rect', attributes: { width: '10', height: '10' }, children: [] }],
+    })
+    const sources = Object.keys(treesOf(dir)).map(path => readFileSync(join(dir, path)))
+    for (const [path, data] of entry.files) {
+      const bytes = plain(path, data)
+      expect(path).not.toMatch(/^slots/)
+      expect(bytes.includes('\uFEFF'), path).toBe(false)
+      expect(bytes.includes('a note'), path).toBe(false)
+      expect(sources.some(drawing => bytes.includes(drawing)), path).toBe(false)
+    }
+  })
+
+  it('does not use an entry whose stored tree was changed on disk', async () => {
+    const store = scratch()
+    const source = packageOf(themeWith())
+    const { digest } = await installTheme(source, options(store))
+    expect(runtimeOf((await installedEntry(store, source.pin, 'declarative'))!).declarativeSlots.ThemeHero?.[HERO]?.name).toBe('svg')
+    const file = join(store, 'v1/entries', digest, 'runtime.json')
+    const runtime = JSON.parse(readFileSync(file, 'utf8')) as RuntimeData
+    runtime.declarativeSlots.ThemeHero![HERO]!.children = [{ name: 'script', attributes: {}, children: ['alert(1)'] }]
+    writeFileSync(file, JSON.stringify(runtime))
+    await expect(loadEntry(store, digest)).rejects.toMatchObject({ rule: 'integrity', detail: 'runtime.json does not match its manifest' })
+    expect(await installedEntry(store, source.pin, 'declarative')).toBeNull()
+  })
+
+  it('leaves no entry when one drawing of a folder fails, and names the file, the line and the construct', async () => {
+    const store = scratch()
+    const dir = themeWith({ 'slots/ThemeIllustration/2.svg': `<svg ${NS}>\n<script/>\n</svg>` })
+    const reason = 'slots/ThemeIllustration/2.svg:2: the element <script> is not on the list of a declarative slot'
+    await expect(installTheme({ kind: 'folder', dir }, options(store))).rejects.toMatchObject({ rule: 'validation', detail: reason })
+    expect(existsSync(join(store, 'v1/entries'))).toBe(false)
+    // The compiler does not rely on the validator having run
+    await expect(compiledSlots(dir)).rejects.toMatchObject({ rule: 'validation', detail: reason })
+  })
+
+  it('names a ThemeProgressMarker drawn by its CSS alone as declarative, with no drawing, and not one that has a component', async () => {
+    const dir = themeWith({ 'slots/ThemeProgressMarker.css': '.marker { color: red }', 'slots/ThemeMark.css': '.mark { color: red }' })
+    expect(Object.keys((await compiledSlots(dir)).ThemeProgressMarker ?? {})).toEqual(['slots/ThemeProgressMarker.svg'])
+    rmSync(join(dir, 'slots/ThemeProgressMarker.svg'))
+    rmSync(join(dir, 'slots/ThemeMark.svg'))
+    const slots = await compiledSlots(dir)
+    expect(slots.ThemeProgressMarker).toEqual({})
+    expect(slots.ThemeMark).toBeUndefined()
+    writeFileSync(join(dir, 'slots/ThemeProgressMarker.vue'), '<template><div /></template>')
+    expect((await compiledSlots(dir)).ThemeProgressMarker).toBeUndefined()
+  })
+
+  it('compiles again an entry made before the trees were stored: the compile key is another', () => {
+    const version = (name: string): string => (JSON.parse(readFileSync(join(ROOT, 'node_modules', name, 'package.json'), 'utf8')) as { version: string }).version
+    const keyOf = (compiler: number): string => createHash('sha256').update(JSON.stringify({
+      compiler, store: STORE_VERSION, core: 'declarative', contract: CONTRACT_VERSION, lightningcss: version('lightningcss'), messageCompiler: version('@intlify/message-compiler'), targets: LIGHTNINGCSS_TARGETS,
+    })).digest('hex')
+    expect(compileKey('declarative')).toBe(keyOf(COMPILER_VERSION))
+    expect(compileKey('declarative')).not.toBe(keyOf(1))
+  })
+})
+
+describe('the drawings parseRuntime reads', () => {
+  it('accepts a drawing nested as deep as the parser allows, and refuses what is not a tree of elements', async () => {
+    const dir = themeWith({ [HERO]: `<svg ${NS}>${'<g>'.repeat(MAX_SLOT_SVG_DEPTH - 1)}${'</g>'.repeat(MAX_SLOT_SVG_DEPTH - 1)}</svg>` })
+    const compiled = await compileTheme({ theme: discoverThemes([dir])[0]!, packageDigest: `sha256:${'a'.repeat(64)}`, code: false, coreBuild: 'declarative' })
+    const runtime = JSON.parse(compiled.files.get('runtime.json')!.toString()) as RuntimeData
+    const parse = (declarativeSlots: unknown): RuntimeData => parseRuntime(Buffer.from(JSON.stringify({ ...runtime, declarativeSlots })), compiled.digest)
+    expect(runtime).toHaveProperty('declarativeSlots')
+    const hero = runtime.declarativeSlots.ThemeHero![HERO]!
+    expect(parse(runtime.declarativeSlots).declarativeSlots).toEqual(runtime.declarativeSlots)
+    const refused: Array<[string, unknown]> = [
+      ['no list of slots', undefined],
+      ['a slot that is not one', { ThemeFoo: {} }],
+      ['a path that is not a drawing', { ThemeHero: { '../ThemeHero.svg': hero } }],
+      ['markup instead of a tree', { ThemeHero: { [HERO]: '<svg/>' } }],
+      ['an element one level deeper', { ThemeHero: { [HERO]: { name: 'svg', attributes: {}, children: [hero] } } }],
+      ['an extra field', { ThemeHero: { [HERO]: { ...hero, innerHTML: 'x' } } }],
+      ['a value that is not text', { ThemeHero: { [HERO]: { ...hero, attributes: { width: 1 } } } }],
+      ['a child that is not an element', { ThemeHero: { [HERO]: { ...hero, children: [null] } } }],
+    ]
+    for (const [name, slots] of refused) expect(() => parse(slots), name).toThrow(/^runtime\.json: declarativeSlots/)
+  })
+})

@@ -19,7 +19,7 @@ const Version = z.object({
   tier: z.enum(['official', 'verified', 'community']).describe('Who stands behind the version (ADR 0008, decision 7); the publish workflow writes only `official`.'),
   distribution: z.enum(['public', 'licensed']),
   status: z.enum(['published', 'yanked', 'incompatible']).describe('`yanked` stays pullable for locks that pin it and is never resolved for a new range.'),
-  code: z.boolean().describe('Whether the package ships `slots/` or `templates/`, which only an image built with it can run (ADR 0009, section 4).'),
+  code: z.boolean().describe('Whether the package ships code (a slot component or `templates/`; SVG and CSS files in `slots/` are not code), which only an image built with it can run (ADR 0009, section 4).'),
   report: z.string().max(512).optional().describe('The `sha256:` digest of the admission report attached to the package artifact as a referrer.'),
   yank: z.object({ reason: z.string().min(1).max(500), at: z.iso.datetime() }).optional().describe('Why and when the version was yanked; present only with status `yanked`.'),
   incompatible: z.object({

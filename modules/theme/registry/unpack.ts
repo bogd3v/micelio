@@ -68,7 +68,7 @@ export function unpackOwnTheme(data: Uint8Array, options: Partial<UnpackOptions>
   let code = false
   let size = 0
   for (const entry of readTar(gunzipBounded(data, MAX_TAR_BYTES))) {
-    code ||= isCodePath(entry.path)
+    code ||= isCodePath(entry.path, entry.type)
     if (!isAllowedPath(entry.path, entry.type)) throw new UnpackError('allowlist', 'is not a file a theme package may hold', entry.path)
     if (entry.type === 'directory') continue
     checkContent(entry.path, entry.data)

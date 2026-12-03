@@ -101,12 +101,12 @@ export async function installTheme(source: InstallSource, options: InstallOption
       }
       if (!files.includes(THEME_JSON)) throw new InstallError('source', {}, 'the folder has no theme.json')
       packageDigest = `sha256:${sha256(files.map(path => `${path}\0${sha256(readFileSync(join(dir, path)))}\n`).join(''))}`
-      code = files.some(isCodePath)
+      code = files.some(path => isCodePath(path))
     }
     const manifest = readManifest(dir)
     const theme: InstalledTheme = { id: String(manifest.id), dir, manifest }
     const subject = { id: theme.id, version: manifest.version, digest: packageDigest }
-    if (code && !options.allowCode) throw new InstallError('code', subject, 'the theme ships code (slots/ or templates/), which only an image built with it can run')
+    if (code && !options.allowCode) throw new InstallError('code', subject, 'the theme ships code (a slot component or templates/), which only an image built with it can run')
     // The build checks (contract, hooks, package) always; contrast and budgets are admission checks, which the image's own build does not make
     const report = options.buildChecksOnly ? undefined : checkTheme(theme, options.hooks)
     const problems = report ? report.errors.map(issue => issue.message) : themeProblems(theme, options.hooks)

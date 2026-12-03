@@ -18,8 +18,12 @@ const SEGMENT = /^[A-Za-z0-9._-]+$/
 const WINDOWS_DEVICE = /^(?:con|prn|aux|nul|com\d|lpt\d)$/i
 /** A file that makes a package a code theme wherever it is, in any case (ADR 0009, section 2). */
 const CODE_FILE = /\.(?:vue|[mc]?ts|[mc]?js|jsx|tsx|wasm)$/i
-/** Folders whose entries make a package a code theme, matched in any case. */
+/** Folders whose entries make a package a code theme, matched in any case; what `slots/` may hold without it is `isDeclarativePath`. */
 const CODE_FOLDER = /^(?:slots|templates)(?:\/|$)/i
+/** The folders of the declarative slot files. */
+const DECLARATIVE_FOLDERS: readonly string[] = ['slots', 'slots/ThemeIllustration']
+/** A stylesheet of a slot, which the install compiles into the theme's. */
+const SLOT_CSS = /^slots\/[^/]+\.css$/
 
 const ROOT_FILES: readonly string[] = ['theme.json', 'theme.css', 'sections.css', 'fonts.css', 'font-fallbacks.css', 'README.md', 'LICENSE']
 const PACKAGE_FOLDERS: readonly string[] = ['fonts', 'images', 'i18n', 'slots', 'slots/ThemeIllustration', 'templates']
@@ -77,14 +81,20 @@ export function pathProblem(path: string): UnpackError | null {
   return null
 }
 
+/** Whether an entry under `slots/` is data: a drawing of `slot-svg.ts`, a stylesheet, or one of the two folders that hold them. */
+function isDeclarativePath(path: string, type: 'file' | 'directory'): boolean {
+  return type === 'directory' ? DECLARATIVE_FOLDERS.includes(path) : SLOT_CSS.test(path) || declarativeSlotOf(path) !== undefined
+}
+
 /**
- * Whether an entry makes its package a code theme: anything in `slots/` or `templates/`, or a code file anywhere, in any case.
+ * Whether an entry makes its package a code theme: anything in `templates/`, anything in `slots/` but the declarative slot files
+ * (`slots/*.css` and the drawings of `declarativeSlotOf`), or a code file anywhere, in any case.
  *
  * @remarks
- * ADR 0009, section 2: decided from the unpacked entries, never from the manifest.
+ * ADR 0009, section 2, and sections 3 and 4 as amended on 2026-12-01: decided from the unpacked entries, never from the manifest.
  */
-export function isCodePath(path: string): boolean {
-  return CODE_FOLDER.test(path) || CODE_FILE.test(path)
+export function isCodePath(path: string, type: 'file' | 'directory' = 'file'): boolean {
+  return CODE_FILE.test(path) || (CODE_FOLDER.test(path) && !isDeclarativePath(path, type))
 }
 
 /**

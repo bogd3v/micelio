@@ -271,7 +271,7 @@ describe('a theme from the registry', () => {
   it('refuses a package that ships code even when the index says it does not', async () => {
     const fake = await registry()
     const withCode = packaged('sneaky', (dir) => {
-      // A slots/ folder makes the package a code theme, whatever the index lists
+      // Slot components make the package a code theme, whatever the index lists
       cpSync(join(ROOT, 'themes/starter/slots'), join(dir, 'slots'), { recursive: true })
     })
     publishAll(fake, [withCode])
@@ -281,6 +281,55 @@ describe('a theme from the registry', () => {
     expect(r.themeSwitch.active()).toBe(before)
     expect(r.themeSwitch.status().error?.rule).toBe('code')
     expect(existsSync(join(r.deployment, 'v1/entries'))).toBe(false)
+  })
+
+  /** A packed copy of the starter whose slots are the declarative files of the fixture. */
+  function withDrawings(version: string): ReturnType<typeof packaged> {
+    return packaged('drawn', dir => cpSync(join(ROOT, 'test/fixtures/declarative-slots/slots'), join(dir, 'slots'), { recursive: true }), version)
+  }
+
+  it('activates a package with declarative slots, and refuses it with a one-line reason when its hero holds script, foreignObject, an on* attribute or an external href', async () => {
+    const fake = await registry()
+    const refused: Array<[construct: string, reason: string]> = [
+      ['<script>alert(1)</script>', 'the element <script> is not on the list of a declarative slot'],
+      ['<foreignObject/>', 'the element <foreignObject> is not on the list of a declarative slot'],
+      ['<rect onclick="alert(1)"/>', 'the attribute onclick is not on the list of a declarative slot'],
+      ['<use href="https://example.com/a.svg#x"/>', 'the attribute href points outside the file; only #id of the same file is accepted'],
+    ]
+    const clean = withDrawings('1.0.0')
+    const hostile = refused.map(([construct], i) => repacked(withDrawings(`1.0.${i + 1}`), files => files.set('slots/ThemeHero.svg', Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg">\n${construct}\n</svg>`))))
+    publishAll(fake, [clean, ...hostile])
+    const r = await rig({ registry: fake })
+    await observed(r, { themeId: 'drawn', themeVersion: '1.0.0', themeDigest: clean.pin.digest })
+    expect(r.themeSwitch.status().error).toBeNull()
+    const active = r.themeSwitch.active()
+    expect(active.runtime).toMatchObject({ id: 'drawn', code: false, declarativeSlots: { ThemeHero: { 'slots/ThemeHero.svg': { name: 'svg' } } } })
+    for (const [i, { pin }] of hostile.entries()) {
+      await observed(r, { themeId: 'drawn', themeVersion: pin.version, themeDigest: pin.digest })
+      const { message } = r.themeSwitch.status().error!
+      expect(message).toContain(`svg: slots/ThemeHero.svg: line 2: ${refused[i]![1]}`)
+      expect(message).not.toContain('\n')
+      expect(r.themeSwitch.active()).toBe(active)
+    }
+    expect(readdirSync(join(r.deployment, 'v1/entries'))).toEqual([active.runtime.digest])
+  })
+
+  it('refuses as code a package with slots/ThemeHero.vue, slots/helper.ts or templates/page.html beside its declarative slots, and activates it without that file', async () => {
+    const fake = await registry()
+    const clean = withDrawings('1.0.0')
+    const withCode = ['slots/ThemeHero.vue', 'slots/helper.ts', 'templates/page.html'].map((path, i) => repacked(withDrawings(`1.0.${i + 1}`), files => files.set(path, Buffer.from('x'))))
+    publishAll(fake, [clean, ...withCode])
+    const r = await rig({ registry: fake })
+    const before = r.themeSwitch.active()
+    for (const { pin } of withCode) {
+      await observed(r, { themeId: 'drawn', themeVersion: pin.version, themeDigest: pin.digest })
+      expect(r.themeSwitch.active()).toBe(before)
+      expect(r.themeSwitch.status().error).toMatchObject({ rule: 'code', message: 'the theme ships code (a slot component or templates/), which only an image built with it can run' })
+    }
+    expect(existsSync(join(r.deployment, 'v1/entries'))).toBe(false)
+    await observed(r, { themeId: 'drawn', themeVersion: '1.0.0', themeDigest: clean.pin.digest })
+    expect(r.themeSwitch.status().error).toBeNull()
+    expect(r.themeSwitch.active().runtime.id).toBe('drawn')
   })
 
   it('refuses a theme that fails the contract checks and leaves nothing in the store', async () => {

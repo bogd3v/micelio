@@ -64,7 +64,7 @@
                 },
                 "code": {
                   "type": "boolean",
-                  "description": "Whether the package ships `slots/` or `templates/`, which only an image built with it can run (ADR 0009, section 4)."
+                  "description": "Whether the package ships code (a slot component or `templates/`; SVG and CSS files in `slots/` are not code), which only an image built with it can run (ADR 0009, section 4)."
                 },
                 "report": {
                   "description": "The `sha256:` digest of the admission report attached to the package artifact as a referrer.",

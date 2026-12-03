@@ -179,7 +179,7 @@ calm@1.2.0 is pushed and attested but not in the index: its request to the index
 
 Run `Sign index` with those inputs: it prepares the change from the current index and still needs the approval of `theme-index`. Approve the pending request before starting the next publish, or start publishes one at a time; a version cannot be double-listed (`addVersion` refuses it) and a yank cannot be cancelled into silence either: a cancelled `Sign index` run is shown as cancelled and is started again with the same inputs. We chose the check over a job that lists every unlisted version because a registry has no list of themes (a new theme has no repository in the index to scan), so such a job would heal only some cases and add a second path that signs; the re-run is the path that already exists and is tested. A cancelled run of `theme-publish.yml` itself (its group is per theme) pushed nothing: start it again.
 
-Each entry says whether the version has `code` (`slots/` or `templates/`), which is how the theme picker and a server tell what an image can activate (ADR 0009, section 4).
+Each entry says whether the version has `code` (a slot component or `templates/`; declarative slot files and `slots/*.css` are not code), which is how the theme picker and a server tell what an image can activate (ADR 0009, section 4).
 
 ## 9. Yank
 

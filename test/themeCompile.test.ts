@@ -69,13 +69,13 @@ describe('compileTheme', () => {
     expect(compiledDigest(`sha256:${'b'.repeat(64)}`, compileKey('one'))).not.toBe(a.digest)
   })
 
-  it('puts the tokens in settings, the mode switch in components and the theme in its own layer, and adds slot CSS only for a code theme', async () => {
+  it('puts the tokens in settings, the mode switch in components and the theme in its own layer, and adds slot CSS for a code theme and for a data-only one', async () => {
     const dir = join(ROOT, 'themes/starter')
     const theme = discoverThemes([dir])[0]!
     const css = async (code: boolean): Promise<string> => (await compileTheme({ theme, packageDigest: PACKAGE, code, coreBuild: 'x' })).files.get('theme.css')!.toString()
     const slot = readFileSync(join(dir, 'slots/mark.css'), 'utf8').match(/\.[a-z-]+/)![0]
     expect(await css(true)).toContain(slot)
-    expect(await css(false)).not.toContain(slot)
+    expect(await css(false)).toContain(slot)
     const plain = await css(false)
     expect(plain.indexOf('@layer myc.settings')).toBeLessThan(plain.indexOf('@layer myc.components'))
     expect(plain.indexOf('@layer myc.components')).toBeLessThan(plain.indexOf('@layer myc.theme'))

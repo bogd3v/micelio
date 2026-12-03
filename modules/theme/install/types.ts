@@ -1,6 +1,7 @@
 import type { ContrastRule, ContrastTable, Hooks, LayoutRegion, ModeDefinition, ModePalette, SlotName, SlotOptions, ThemeManifest } from '../types'
 import type { ThemeDisplay } from '../display-family'
 import type { ThemePin } from '../registry/types'
+import type { SlotSvgElement } from '../slot-svg'
 
 /** What went wrong, for a caller to branch on. */
 export type InstallRule
@@ -24,7 +25,7 @@ export interface InstallOptions {
   /** Identifies the core build in the compile key; a core upgrade gives new digests. */
   coreBuild: string
   /**
-   * Whether a code theme (one with `slots/` or `templates/`) may be installed: the image build does, a server never.
+   * Whether a code theme (one with a slot component or `templates/`, `isCodePath`) may be installed: the image build does, a server never.
    *
    * @defaultValue false
    */
@@ -119,6 +120,11 @@ export interface RuntimeData {
   images: Partial<Record<'favicon' | 'ogImage' | 'profile', string>>
   layout: Record<LayoutRegion, string>
   slots: Partial<Record<SlotName, SlotOptions>>
+  /**
+   * The slots the theme fills with files instead of a component (ADR 0005, section 4, amendment of 2026-12-01): for each, the tree
+   * `parseSlotSvg` returned for every drawing, by package path (`slots/ThemeHero.compact.svg`). A `ThemeProgressMarker` drawn by its CSS alone has none.
+   */
+  declarativeSlots: Partial<Record<SlotName, Record<string, SlotSvgElement>>>
   mermaid: NonNullable<ThemeManifest['mermaid']>
   display: ThemeDisplay
   palette: { modes: Record<string, ModePalette>, rules: ContrastRule[] }

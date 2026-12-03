@@ -22,7 +22,7 @@ Micelio is pre-1.0 and not stable. The registry (`ghcr.io/bogd3v/micelio-themes`
 }
 ```
 
-`registry` is where the entry was resolved, so the lock keeps its meaning when `MICELIO_THEME_REGISTRY` changes. `code` says whether the package has `slots/` or `templates/`: only an image built with the theme can run those. `distribution` is `public` (the registry) or `file` (a local package). Never edit the file by hand: use the commands.
+`registry` is where the entry was resolved, so the lock keeps its meaning when `MICELIO_THEME_REGISTRY` changes. `code` says whether the package has a slot component or `templates/` (SVG and CSS files in `slots/` are not code): only an image built with the theme can run those. `distribution` is `public` (the registry) or `file` (a local package). Never edit the file by hand: use the commands.
 
 ## Commands
 
@@ -88,7 +88,7 @@ The `Dockerfile` runs `npm run theme:pull -- --frozen` before `npm run build`. A
 2. In the site settings of the CMS (default language) the theme field names `themeId`, the exact `themeVersion` and the `themeDigest` of its package. Only the CMS admin role (Super Admin) can change it; the API token of the frontend cannot ([docs/security.md](../security.md)). The picker is a `micelio-cms` change (micelio-cms#97).
 3. The server reads the settings within a minute (`NUXT_SITE_CACHE_SECONDS`), resolves the pin in the background and switches when the new theme is complete. Pages keep the current theme until then; nothing waits for the registry.
 
-What the server does with the pin, in order: it checks its grammar; uses a theme built into the image or already in the store; and otherwise, if `MICELIO_THEME_INSTALL` is on, downloads it from `MICELIO_THEME_REGISTRY` and checks the index, the tier (`MICELIO_THEME_TIERS`, default `official,verified`), the attestation and the digest, unpacks it with the safe unpack, validates the contract and the contrast and budget checks, and compiles it in a child process. A code theme (one with `slots/` or `templates/`) activates only on an image built with that exact package. At most 6 installs an hour; a pin that failed waits a minute, then two, up to an hour; the store holds at most 50 entries and 256 MiB.
+What the server does with the pin, in order: it checks its grammar; uses a theme built into the image or already in the store; and otherwise, if `MICELIO_THEME_INSTALL` is on, downloads it from `MICELIO_THEME_REGISTRY` and checks the index, the tier (`MICELIO_THEME_TIERS`, default `official,verified`), the attestation and the digest, unpacks it with the safe unpack, validates the contract and the contrast and budget checks, and compiles it in a child process. A code theme (one with a slot component or `templates/`) activates only on an image built with that exact package. At most 6 installs an hour; a pin that failed waits a minute, then two, up to an hour; the store holds at most 50 entries and 256 MiB.
 
 **Static and landing sites** have no server to switch.
 They read the same settings when they are generated, resolve them with the same checks

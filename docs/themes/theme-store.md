@@ -8,7 +8,7 @@ How a theme becomes something a site can serve without a build. Explanation and 
 
 1. **Pin** (package only): `themeId`, `themeVersion` and `themeDigest` are checked against their grammar before anything else.
 2. **Unpack** (package only): the safe unpack of `modules/theme/registry/unpack.ts` against the pinned digest; the files are written to a private `0700` folder inside the store and the package must be the id and version the pin names.
-3. **Code**: a theme with `slots/` or `templates/` is refused unless the caller sets `allowCode` (the image build does, a server never).
+3. **Code**: a theme with `templates/`, or with a file in `slots/` that is not a declarative slot file (the SVG files of [ADR 0005](../adr/0005-theme-contract.md), section 4, amendment of 2026-12-01, and `slots/*.css`), is refused unless the caller sets `allowCode` (the image build does, a server never).
 4. **Validate**: the contract validator and the error-level checks of `theme:check` (public hooks only, no remote `url()`, contrast matrix, static budgets). Any problem is listed in the error.
 5. **Compile**: see below.
 6. **Write**: the entry is built in a staging folder and renamed into place under a lock, so an interrupted install leaves nothing a reader can see.
@@ -17,7 +17,7 @@ Nothing from a theme is executed, imported or evaluated at any step. A source is
 
 ## Reading an entry back
 
-`loadEntry()` and, for a server plugin that Nitro does not wait for, `loadEntrySync()` verify an entry against its manifest and return its bytes. `parseRuntime()` (`install/runtime.ts`) then reads `runtime.json` with a schema that re-derives every value that can reach HTML, a header or a path: ids and modes in the grammar of the contract, font and image URLs under the entry's own `/_t/<digest>/` folders, short text with no control characters or tags, palette colors as `#rrggbb`, contrast colors as four channels in 0..1, and message trees of the message compiler's node types with no prototype keys and a size cap. It never echoes the offending value.
+`loadEntry()` and, for a server plugin that Nitro does not wait for, `loadEntrySync()` verify an entry against its manifest and return its bytes. `parseRuntime()` (`install/runtime.ts`) then reads `runtime.json` with a schema that re-derives every value that can reach HTML, a header or a path: ids and modes in the grammar of the contract, font and image URLs under the entry's own `/_t/<digest>/` folders, short text with no control characters or tags, palette colors as `#rrggbb`, contrast colors as four channels in 0..1, message trees of the message compiler's node types with no prototype keys and a size cap, and the drawings of declarative slots as trees of elements (their names and values are checked against the lists of `modules/theme/slot-svg.ts` by the render, #1028). It never echoes the offending value.
 
 `InstallOptions.buildChecksOnly` is for the image's own build: it runs the contract, hook and package checks of the Nuxt build and skips the admission checks of `theme:check` (contrast and static budgets), which a build never made for a theme the operator installed by hand. A server install never sets it.
 
@@ -67,9 +67,9 @@ The worker is `worker.ts` next to it, loaded through jiti in tests and dev. A pr
 
 | File | Content |
 | --- | --- |
-| `theme.css` | `fonts.css`, `font-fallbacks.css` and the role tokens in `myc.settings`; the mode switch in `myc.components`; the CSS of the layout variants the theme chose (header and footer in `myc.layout`; home, postList and article in `myc.pages`); `theme.css` (and, for a code theme, `slots/*.css`) in `myc.theme`. Minified and lowered with the core's browser targets |
+| `theme.css` | `fonts.css`, `font-fallbacks.css` and the role tokens in `myc.settings`; the mode switch in `myc.components`; the CSS of the layout variants the theme chose (header and footer in `myc.layout`; home, postList and article in `myc.pages`); `theme.css` and `slots/*.css` in `myc.theme`. Minified and lowered with the core's browser targets |
 | `sections.css` | The theme's `sections.css` in `myc.theme`, kept apart as in the build |
-| `runtime.json` | Id, version, both digests, contract, `code`, modes, fonts and preloads with their URLs, images, layout, slots, display-family data, the palette and contrast rules, the contrast matrix of `theme:check` (its rules and every role's color per mode, for `GET /_micelio/contrast`), and the `theme.*` messages compiled to the AST |
+| `runtime.json` | Id, version, both digests, contract, `code`, modes, fonts and preloads with their URLs, images, layout, the slots' options, the declarative slots (`declarativeSlots`: for each, the validated tree of every drawing by its package path, never the file; empty for a `ThemeProgressMarker` that is only CSS), display-family data, the palette and contrast rules, the contrast matrix of `theme:check` (its rules and every role's color per mode, for `GET /_micelio/contrast`), and the `theme.*` messages compiled to the AST |
 | `fonts/`, `images/` | The files `fonts/` (woff, woff2, license texts) and `images/` allow |
 | `*.gz`, `*.br` | A gzip and a brotli copy of each `.css`, `.json`, `.svg` and `.txt` file |
 | `manifest.json` | The size and sha256 of every other file, the package digest, the compile key and whether the entry came from a package or a folder |
