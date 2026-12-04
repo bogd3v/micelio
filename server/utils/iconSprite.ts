@@ -1,5 +1,6 @@
 import { readGlyph } from '@micelio/icons'
-import { ICON_NAME, iconRequestsIn, iconSprite, iconSymbol, iconSymbolId, resolveIcon } from '~/helpers/icons'
+import { ICON_NAME } from '~/constants/icons'
+import { iconRequestsIn, iconSprite, iconSymbol, iconSymbolId, resolveIcon } from '~/helpers/icons'
 import type { IconSources } from '~/helpers/icons'
 import type { IconRequest } from '~/interfaces/icons'
 import type { H3Event } from 'h3'

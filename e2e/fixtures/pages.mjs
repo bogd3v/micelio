@@ -6,8 +6,9 @@ function media(id, name, extra = {}) {
   return { id, documentId: `media-${id}`, url: `/uploads/${name}`, alternativeText: name, width: 1200, height: 630, mime: 'image/png', ...extra }
 }
 
-function link(label, url) {
-  return { id: 1, label, url }
+// As Strapi answers a link: the fields nobody filled are null and `iconPosition` has its stored default
+function link(label, url, extra = {}) {
+  return { id: 1, label, url, icon: null, iconPosition: 'start', external: null, download: null, ...extra }
 }
 
 // `landing` is the page of a site with no blog (MOCK_NO_ARTICLES=1): its links go to the privacy page instead of the blog
@@ -444,11 +445,52 @@ const postListOptions = {
   localizations: [],
 }
 
+// The fields a link has beside its label and address (micelio-cms#462): an icon before the label, after it and alone, `external` and `download`.
+// English only, as the pages above: one more page in Spanish changes what the static search of that language finds
+const linkFields = {
+  id: 10,
+  documentId: 'page-link-fields',
+  title: 'Link fields',
+  slug: 'link-fields',
+  locale: 'en',
+  seo: null,
+  sections: [
+    {
+      id: 1,
+      __component: 'section.hero',
+      variant: 'centered',
+      title: 'Links with icons',
+      text: null,
+      primaryLink: link('Read the notes', '/privacy', { icon: 'leaf' }),
+      secondaryLink: link('Micelio', 'https://github.com/bogd3v/micelio', { icon: 'brand-github', iconPosition: 'end', external: true }),
+      media: null,
+    },
+    {
+      id: 2,
+      __component: 'section.pricing',
+      variant: 'cards',
+      title: 'Seed boxes',
+      text: null,
+      plans: [{ id: 1, name: 'Gardener', price: '$12', period: null, features: '8 seed packs', recommended: true, link: link('Choose', '/', { icon: 'shopping-cart', iconPosition: 'only' }) }],
+    },
+    {
+      id: 3,
+      __component: 'section.cta',
+      variant: 'card',
+      title: 'A file',
+      text: null,
+      primaryLink: link('Download robots.txt', '/robots.txt', { download: true }),
+      secondaryLink: null,
+    },
+  ],
+  localizations: [],
+}
+
 // The ids the CMS gives every block and repeatable item (./ids.mjs): the zone of a page is named by its locale and slug
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its

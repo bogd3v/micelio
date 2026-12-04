@@ -50,7 +50,10 @@ The section types available to editors, with their variants and their required f
 
 Notes on some of them:
 
-- **Links** have a label and an address. Hero, Media showcase, Pricing and Call to action have them.
+- **Links** have a label and an address. Hero, Media showcase, Pricing and Call to action have them. Four fields are optional:
+  - **Icon** is drawn next to the label, in the color of the text. **Icon position** puts it before the label (`start`), after it (`end`) or shows it alone (`only`); alone, the label is still read aloud by a screen reader, so write it as you would for a link with text. Icons are drawn in outline: **Icon style** of the section does not change them yet.
+  - **External** marks a link to another site: the browser does not tell that site where the visitor comes from. The link opens in the same tab.
+  - **Download** makes the browser save the file instead of opening it. It works for a file on the same address as the site; for a file on another address the browser decides. The address is used as you wrote it in every language, with no `/es` added.
 - **Post list** shows the posts of **one** category or **one** tag, or the latest posts when neither is set. Setting both is refused when you save. The **featured** variant draws the first post larger than the rest; **Show excerpt** off hides the description of each post (a list saved before the option shows it); **Sort** orders the posts newest, oldest or alphabetically by title before the list is cut at **count**. A list with no matching post shows a short sentence ("No articles to show yet."). A page can have at most four post lists that show posts; a fifth one stays empty, with no sentence, and so does a post list that comes from a reusable block.
 - **Scene** needs a model file; saving is refused for a file that is neither `.glb` nor `.gltf`. Use a `.glb` file: the CMS also accepts `.gltf`, but the site leaves out a scene whose model is not `.glb`, poster included. The poster is also what visitors see while the model loads, or when their browser or their settings do not show the model.
 - **Rich text** and the answers of the FAQ are written in Markdown.
@@ -70,7 +73,7 @@ Without a home page, `/` shows the blog. The home page can be changed at any tim
 
 In a **dynamic** or **static** site, the header lists Home, Blog and About only. A page of your own is not in the header: link to it from another page, from a section link, or from a rich text block.
 
-In a **landing** site (a static site with a landing profile, see [Hosting a static or landing site](../operate/static-site.md)), the navigation lists an anchor for every section of the home page that has a title. Give each section a clear title, because the title is the name of its link. The links of the hero and the call to action sections come after them.
+In a **landing** site (a static site with a landing profile, see [Hosting a static or landing site](../operate/static-site.md)), the navigation lists an anchor for every section of the home page that has a title. Give each section a clear title, because the title is the name of its link. The links of the hero and the call to action sections come after them, except those with **Download** on, which stay in their section only.
 
 ## 5. Translate the page
 

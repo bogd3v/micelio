@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 // ADR 0021, section 3: the icons of a page are one sprite in its HTML, so a static page (which runs no Vue) draws them with JavaScript off
-// and the browser never asks for an icon file. /_theme/icons is the one page of this build with icons (MICELIO_SPECIMEN=1, scripts/test-static.mjs)
+// and the browser never asks for an icon file. /_theme/icons is the page of this build with every icon of the sample (MICELIO_SPECIMEN=1, scripts/test-static.mjs)
 test('a static page inlines the sprite and requests no icon file', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()
@@ -37,4 +37,18 @@ test('a static page inlines the sprite and requests no icon file', async ({ brow
 test('a static page with no icon has no sprite', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#myc-icons')).toHaveCount(0)
+})
+
+// `/link-fields` has icons too, those of the links of its sections (bogd3v/micelio-cms#462): one before the label, one after it and one alone
+test('a static page draws the icons of its links, with JavaScript off', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto('/link-fields')
+  const ids = await page.locator('svg#myc-icons > symbol').evaluateAll(symbols => symbols.map(symbol => symbol.id))
+  expect(ids.sort()).toEqual(['myc-i-brand-github', 'myc-i-leaf', 'myc-i-shopping-cart'])
+  const alone = page.locator('[data-section="pricing"]').getByRole('link', { name: 'Choose', exact: true })
+  await expect(alone).toHaveText('')
+  expect((await alone.locator('svg').boundingBox())?.width).toBeGreaterThan(8)
+  await expect(page.locator('[data-section="cta"]').getByRole('link', { name: 'Download robots.txt' })).toHaveAttribute('download', '')
+  await context.close()
 })

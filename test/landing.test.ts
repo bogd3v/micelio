@@ -101,6 +101,19 @@ describe('landingLinks', () => {
   })
 })
 
+describe('a download on a landing', () => {
+  it('leaves a download out of the navigation in every locale, and keeps the other links, one to the same address too', () => {
+    const sections: PageSection[] = [
+      { __component: 'section.hero', variant: 'centered', title: 'Welcome', primaryLink: { label: 'Catalogue', url: '/files/catalogue.pdf', download: true }, secondaryLink: { label: 'Prices', url: '/prices', download: false } },
+      { __component: 'section.cta', variant: 'banner', title: 'Go', primaryLink: { label: 'Read it', url: '/files/catalogue.pdf' } },
+      { __component: 'section.reusable', reusableBlock: { documentId: 'reusable-a' }, block: { __component: 'section.cta', variant: 'card', title: 'Save', primaryLink: { label: 'Price list', url: '/files/prices.pdf', download: true } } },
+    ]
+    const actions = (prefix: string): string[][] => landingLinks(sections, prefix || '/', context, { prefix, localize: path => `${prefix}${path}` }).filter(link => link.action).map(link => [link.label, link.to])
+    expect(actions('')).toEqual([['Prices', '/prices'], ['Read it', '/files/catalogue.pdf']])
+    expect(actions('/es')).toEqual([['Prices', '/es/prices'], ['Read it', '/es/files/catalogue.pdf']])
+  })
+})
+
 describe('headerLinks', () => {
   const links: Array<{ id: string, anchor?: boolean, action?: boolean }> = [
     ...Array.from({ length: 6 }, (_, index) => ({ id: `a${index}`, anchor: true })),

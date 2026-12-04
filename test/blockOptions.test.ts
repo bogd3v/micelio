@@ -17,7 +17,7 @@ const image = { url: '/uploads/a.png', width: 800, height: 600, mime: 'image/png
 
 describe('the vocabulary', () => {
   // The copy of contract/options.ts of micelio-plugin-core (docs/blocks.md there): names, values, order and defaults
-  it('is the plugin\'s: nine names, their values in order and their defaults', () => {
+  it('is the plugin\'s: ten names, their values in order and their defaults', () => {
     expect(Object.fromEntries(BLOCK_OPTION_NAMES.map(name => [name, [BLOCK_OPTIONS[name].values, BLOCK_OPTIONS[name].default]]))).toEqual({
       layout: [['centered', 'split', 'stacked'], 'centered'],
       width: [['prose', 'wide', 'full'], 'prose'],
@@ -28,6 +28,7 @@ describe('the vocabulary', () => {
       ratio: [['16:9', '4:3', '1:1', 'auto'], '16:9'],
       height: [['s', 'm', 'l', 'full'], 'm'],
       iconStyle: [['outline', 'filled'], 'outline'],
+      iconPosition: [['start', 'end', 'only'], 'start'],
     })
   })
 
