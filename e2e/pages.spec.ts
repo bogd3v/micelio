@@ -121,6 +121,30 @@ test.describe('without JavaScript', () => {
   })
 })
 
+test('/link-fields draws the links of its sections with their icon, external and download', async ({ page, request }) => {
+  await page.goto('/link-fields', { waitUntil: 'networkidle' })
+  const hero = page.locator('[data-section="hero"] .myc-section-actions')
+  await expect(hero.getByRole('link', { name: 'Read the notes', exact: true }).locator('use')).toHaveAttribute('href', '#myc-i-leaf')
+  const external = hero.getByRole('link', { name: 'Micelio', exact: true })
+  await expect(external).toHaveAttribute('rel', 'noopener noreferrer')
+  expect(await external.getAttribute('target')).toBeNull()
+  // The icon alone: the label is the name the link has, and the glyph is drawn
+  const alone = page.locator('[data-section="pricing"]').getByRole('link', { name: 'Choose', exact: true })
+  await expect(alone).toHaveText('')
+  expect((await alone.locator('svg').boundingBox())?.width).toBeGreaterThan(8)
+  // A click downloads the file and the page stays
+  const started = page.waitForEvent('download')
+  await page.locator('[data-section="cta"]').getByRole('link', { name: 'Download robots.txt' }).click()
+  expect(new URL((await started).url()).pathname).toBe('/robots.txt')
+  await expect(page).toHaveURL(/\/link-fields$/)
+
+  // The sprite holds the icons of the links and no other, and a page the browser renders by itself gets the same from the API
+  const ids = ['myc-i-brand-github', 'myc-i-leaf', 'myc-i-shopping-cart']
+  expect((await page.locator('svg#myc-icons > symbol').evaluateAll(symbols => symbols.map(symbol => symbol.id))).sort()).toEqual(ids)
+  const body = await (await request.get('/api/pages/link-fields?locale=en')).json() as { iconSymbols?: Record<string, string> }
+  expect(Object.keys(body.iconSymbols ?? {}).sort()).toEqual(ids)
+})
+
 test('/showcase emits one FAQPage JSON-LD with the questions of its FAQ block, in Spanish too', async ({ request }) => {
   for (const [path, first] of [['/showcase', 'Do I need a garden?'], ['/es/muestra', '¿Necesito un jardín?']] as const) {
     const html = await (await request.get(path)).text()

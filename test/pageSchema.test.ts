@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PAGE_SECTION_COMPONENTS } from '../app/interfaces'
+import { pageSectionSchema } from '../app/schemas/pages'
 import { pageParamsSchema, parsePage, parseSection } from '../server/schemas/page'
 
 const render = (markdown: string): string => `<p>${markdown}</p>`
@@ -133,6 +134,18 @@ describe('parseSection', () => {
     }
     // A percent-encoded backslash stays a path on the site in browsers
     expect(parseSection(section('section.cta', { primaryLink: { label: 'L', url: '/%5Cevil.test' } }), context)).toMatchObject({ primaryLink: { url: '/%5Cevil.test' } })
+  })
+
+  it('keeps the icon, its position, external and download of a link, and drops an invalid one alone', () => {
+    const parse = (extra: Record<string, unknown>): unknown =>
+      JSON.parse(JSON.stringify((parseSection(section('section.cta', { primaryLink: { ...link, ...extra } }), context) as { primaryLink?: unknown }).primaryLink))
+    const fields = { icon: 'map-pin', iconPosition: 'only', external: true, download: true }
+    expect(parse({ ...fields, target: '_blank' })).toEqual({ label: 'Read', url: '/blog', ...fields })
+    // As Strapi sends a link saved without them
+    expect(parse({ icon: null, iconPosition: null, external: null, download: null })).toEqual({ label: 'Read', url: '/blog' })
+    expect(parse({ icon: '../../etc/passwd', iconPosition: 'above', external: 'yes', download: 1 })).toEqual({ label: 'Read', url: '/blog' })
+    const sent = parseSection(section('section.cta', { primaryLink: { ...link, ...fields } }), context)
+    expect(pageSectionSchema.safeParse(JSON.parse(JSON.stringify(sent))).success).toBe(true)
   })
 
   it('accepts media from site paths and trusted origins only', () => {

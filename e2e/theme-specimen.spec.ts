@@ -121,6 +121,19 @@ test('draws its icons from one inline sprite, with no icon request', async ({ pa
   expect(response?.headers()['content-security-policy']).not.toMatch(/icon/i)
 })
 
+test('shows the links of a call to action with an icon before, after and instead of the label, and a download', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const group = page.locator('.myc-specimen-group[data-section="page-cta"]')
+  const banner = group.locator('[data-variant="banner"]')
+  await expect(banner.getByRole('link', { name: 'Read the guide', exact: true }).locator('use')).toHaveAttribute('href', '#myc-i-leaf')
+  const external = banner.getByRole('link', { name: 'Micelio', exact: true })
+  await expect(external.locator('use')).toHaveAttribute('href', '#myc-i-heart')
+  await expect(external).toHaveAttribute('rel', 'noopener noreferrer')
+  const card = group.locator('[data-variant="card"]')
+  await expect(card.getByRole('link', { name: 'Write to us', exact: true }).getByRole('img', { name: 'Write to us' })).toBeVisible()
+  await expect(card.getByRole('link', { name: 'Download robots.txt' })).toHaveAttribute('download', '')
+})
+
 // Groups and reusable blocks (ADR 0022): the bands of the myc-group hook and a reference drawn as its target
 test('shows a group in myc-group with its data-tone', async ({ page }) => {
   await page.goto('/_theme', { waitUntil: 'networkidle' })

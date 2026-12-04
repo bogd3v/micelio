@@ -190,7 +190,7 @@ function media(name: string, extra: Partial<PageMedia> = {}): PageMedia {
 const icon = (name: string): PageMedia => media(name, { width: 64, height: 64 })
 const logo = (name: string): PageMedia => media(name, { width: 120, height: 40 })
 const avatar = (name: string): PageMedia => media(name, { width: 96, height: 96 })
-const link = (label: string, url: string): PageLink => ({ label, url })
+const link = (label: string, url: string, extra: Partial<PageLink> = {}): PageLink => ({ label, url, ...extra })
 
 const SECTION_LEAD = 'A short introduction that shows how the text of a section wraps and which measure it takes.'
 
@@ -273,8 +273,16 @@ const cta = (variant: CtaSection['variant']): CtaSection => ({
   variant,
   title: 'Start this weekend',
   text: 'One pot, one plant.',
-  primaryLink: link('Read the guide', '/blog'),
-  secondaryLink: link('Micelio', 'https://github.com/bogd3v/micelio'),
+  // Names the icons group (`SpecimenIcons.vue`) draws too. The banner has an icon before the label and one after it, the card an icon alone and a download
+  ...(variant === 'banner'
+    ? {
+        primaryLink: link('Read the guide', '/blog', { icon: 'leaf' }),
+        secondaryLink: link('Micelio', 'https://github.com/bogd3v/micelio', { icon: 'heart', iconPosition: 'end', external: true }),
+      }
+    : {
+        primaryLink: link('Write to us', 'mailto:garden@example.com', { icon: 'mail', iconPosition: 'only' }),
+        secondaryLink: link('Download robots.txt', '/robots.txt', { download: true }),
+      }),
 })
 const postList = (variant: PostListSection['variant']): PostListSection => ({ __component: 'section.post-list', variant, title: 'From the garden', count: 3, posts: POSTS.slice(0, 3) })
 const newsletter = (variant: NewsletterSection['variant']): NewsletterSection => ({

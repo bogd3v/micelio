@@ -773,6 +773,14 @@ export interface PageLink {
   label: string
   /** An http(s) or `mailto:` URL, or a path on the site. */
   url: string
+  /** A name of the icon catalogue (ADR 0021), decorative beside the label. */
+  icon?: string
+  /** Where the icon sits; `start` when absent. With `only` it stands alone and the label is its accessible name. */
+  iconPosition?: BlockOptionValue<'iconPosition'>
+  /** The link leaves the site: the core writes `rel="noopener noreferrer"`. */
+  external?: boolean
+  /** The link downloads a file: the core writes the `download` attribute. */
+  download?: boolean
 }
 ```
 

@@ -61,7 +61,14 @@ export const pageMediaSchema = responseSchema<PageMedia>()(
 
 /** A link of a page section. */
 export const pageLinkSchema = responseSchema<PageLink>()(
-  z.strictObject({ label: z.string(), url: z.string().meta({ description: 'An http(s) or `mailto:` URL, or a path on the site.' }) }).meta({ id: 'PageLink', description: 'A link of a page section, to another page or to an external address.' }),
+  z.strictObject({
+    label: z.string(),
+    url: z.string().meta({ description: 'An http(s) or `mailto:` URL, or a path on the site.' }),
+    icon: z.string().optional().meta({ description: 'A name of the icon catalogue.' }),
+    iconPosition: z.enum(BLOCK_OPTIONS.iconPosition.values).optional().meta({ description: 'Where the icon sits: `start` when absent, `end`, or `only`, the icon alone with the label as its accessible name.' }),
+    external: z.boolean().optional().meta({ description: 'The link leaves the site: rendered with `rel="noopener noreferrer"`.' }),
+    download: z.boolean().optional().meta({ description: 'The link downloads a file: rendered with the `download` attribute.' }),
+  }).meta({ id: 'PageLink', description: 'A link of a page section, to another page or to an external address.' }),
 )
 
 /** The search and share metadata of a page. */

@@ -55,18 +55,19 @@ export function sectionAnchors(sections: readonly PageSection[], context: Landin
   return anchors
 }
 
+/** The links of the hero and call to action sections that lead to a place: a download is a file to save, and stays in its section. */
 function actionLinks(sections: readonly PageSection[]): PageLink[] {
   return sections.flatMap((position) => {
     const section = drawn(position)
     if (section?.__component === 'section.hero') return [section.primaryLink, section.secondaryLink]
     if (section?.__component === 'section.cta') return [section.primaryLink]
     return []
-  }).filter((link): link is PageLink => Boolean(link))
+  }).filter((link): link is PageLink => Boolean(link) && !link?.download)
 }
 
 /**
  * The navigation of a landing: anchors to the titled sections of the home page (`homePath` + `#id`), then the links of its hero
- * and call to action sections, once each; a reference counts as the target it draws. A link the section renderer would reject, or one to a blog the build does not have, is left out.
+ * and call to action sections, once each; a reference counts as the target it draws. A link the section renderer would reject, a download, or a link to a blog the build does not have, is left out.
  */
 export function landingLinks(
   sections: readonly PageSection[],

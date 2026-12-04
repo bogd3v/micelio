@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { Locale } from '~/interfaces/locale'
 import type { DraftPage, DraftPageSection, DraftPlaygroundSection, Page, PageSection, PageSeo, PostListSection, ReusableTarget } from '~/interfaces'
 
+import { ICON_NAME } from '~/constants/icons'
 import { PAGE_SLUG_PATTERN } from '~/constants/pages'
 import { isGlbUrl } from '~/helpers/scene'
 import { optionInputShape } from '~/schemas/blockOptions'
@@ -88,7 +89,15 @@ function sharedSchemas(context: PageContext) {
     mime: optional(z.string()),
   })
 
-  const link = z.object({ label: text, url: linkUrl })
+  // The icon and the three fields beside it are optional: a value the contract does not know drops itself alone and the link stays
+  const link = z.object({
+    label: text,
+    url: linkUrl,
+    icon: optional(text.regex(ICON_NAME)),
+    iconPosition: optional(z.enum(BLOCK_OPTIONS.iconPosition.values)),
+    external: optional(z.boolean()),
+    download: optional(z.boolean()),
+  })
 
   const seo = z.object({
     metaTitle: text,

@@ -1,9 +1,7 @@
 // Icons (ADR 0021): a name resolves to a glyph, and the glyphs a page uses become one inline sprite.
 // Pure: the files are read by the caller (server/utils/iconSprite.ts), which hands over the lookups.
+import { ICON_NAME } from '../constants/icons'
 import type { IconRequest, IconStyle } from '~/interfaces/icons'
-
-/** What a name of the catalogue looks like: lower-case words and digits joined by hyphens. Anything else is never looked up. */
-export const ICON_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** Where a lookup finds a glyph: an SVG text, or nothing. */
 type GlyphLookup = (name: string, style: IconStyle) => string | undefined | Promise<string | undefined>
