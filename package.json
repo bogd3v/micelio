@@ -58,7 +58,7 @@
     "perf": "node scripts/perf/measure.mjs --serve"
   },
   "dependencies": {
-    "@intlify/message-compiler": "^11.4.16",
+    "@intlify/message-compiler": "^11.4.26",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "@micelio/icons": "0.1.1",
     "@nuxt/image": "^2.2.1",
