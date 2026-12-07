@@ -157,6 +157,13 @@ describe('the remembered pins', () => {
     expect(await readPins(store)).toEqual({ active: null, lastGood: pin(2) })
     writeFileSync(join(store, 'v1', STATE_FILE), '{"active":')
     expect(await readPins(store)).toEqual({ active: null, lastGood: null })
+    // The site's list is there only when one was saved, an empty one included, and one bad pin drops it whole
+    await writePins(store, { active: pin(1), lastGood: null, installed: [pin(3), pin(4)] })
+    expect(await readPins(store)).toStrictEqual({ active: pin(1), lastGood: null, installed: [pin(3), pin(4)] })
+    await writePins(store, { active: null, lastGood: null, installed: [] })
+    expect(await readPins(store)).toStrictEqual({ active: null, lastGood: null, installed: [] })
+    writeFileSync(join(store, 'v1', STATE_FILE), JSON.stringify({ active: pin(1), lastGood: null, installed: [pin(3), { ...pin(4), version: '1.x' }] }))
+    expect(await readPins(store)).toStrictEqual({ active: pin(1), lastGood: null })
   })
 })
 
@@ -199,6 +206,37 @@ describe('pruneDeploymentStore', () => {
     expect(readdirSync(join(store, 'v1/entries'))).toHaveLength(1)
     // The last good theme's entry is gone (it was compiled for an older core) but its package is kept to compile it again
     expect(readdirSync(join(store, 'v1/packages')).sort()).toEqual([current.pin.digest.slice(7), old.pin.digest.slice(7)].sort())
+  })
+})
+
+describe('pruneDeploymentStore with the site\'s list', () => {
+  it('deletes the files of a pin that left the list, and keeps those of the pins still listed', async () => {
+    const { builtInStore, HOOKS, packaged } = await import('./fixtures/themeSwitch')
+    const { installTheme } = await import('../modules/theme/install/install')
+    const { pruneDeploymentStore } = await import('../server/lib/themeSwitch/prune')
+    const { readdirSync } = await import('node:fs')
+    const builtIn = await builtInStore()
+    const store = scratch()
+    const [active, lastGood, listed, upgrading, left] = ['active', 'good', 'listed', 'upgrading', 'left'].map(id => packaged(id)) as [ReturnType<typeof packaged>, ReturnType<typeof packaged>, ReturnType<typeof packaged>, ReturnType<typeof packaged>, ReturnType<typeof packaged>]
+    const entries = new Map<string, string>()
+    for (const [pkg, coreBuild] of [[active, 'switch'], [lastGood, 'switch'], [listed, 'switch'], [upgrading, 'older'], [left, 'switch']] as const) {
+      entries.set(pkg.pin.id, (await installTheme({ kind: 'package', ...pkg }, { storeDir: store, hooks: HOOKS, coreBuild, layoutCss: {} })).digest)
+    }
+    const hexOf = (packages: Array<typeof active>): string[] => packages.map(({ pin: { digest } }) => digest.slice(7)).sort()
+    const entriesOf = (...ids: string[]): string[] => ids.map(id => entries.get(id)!).sort()
+    await writePins(store, { active: active.pin, lastGood: lastGood.pin, installed: [listed.pin, upgrading.pin] })
+    // The entry of another core build goes too, as before; its package stays, to compile it again
+    expect(await pruneDeploymentStore(store, builtIn)).toEqual({ entries: expect.arrayContaining(entriesOf('left', 'upgrading')) as string[], packages: [left.pin.digest] })
+    expect(readdirSync(join(store, 'v1/entries')).sort()).toEqual(entriesOf('active', 'good', 'listed'))
+    expect(readdirSync(join(store, 'v1/packages')).sort()).toEqual(hexOf([active, lastGood, listed, upgrading]))
+    // No list removes no entry of this core build; an empty one leaves only the active and the last good theme
+    await writePins(store, { active: active.pin, lastGood: lastGood.pin })
+    await pruneDeploymentStore(store, builtIn)
+    expect(readdirSync(join(store, 'v1/entries')).sort()).toEqual(entriesOf('active', 'good', 'listed'))
+    await writePins(store, { active: active.pin, lastGood: lastGood.pin, installed: [] })
+    await pruneDeploymentStore(store, builtIn)
+    expect(readdirSync(join(store, 'v1/entries')).sort()).toEqual(entriesOf('active', 'good'))
+    expect(readdirSync(join(store, 'v1/packages')).sort()).toEqual(hexOf([active, lastGood]))
   })
 })
 

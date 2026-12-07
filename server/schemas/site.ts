@@ -49,8 +49,9 @@ const slug = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const FEDIVERSE_USERNAME = /^[a-z0-9_]+$/
 const accentOverride = z.object({ mode: slug, color: z.string().regex(/^#[\da-f]{6}$/i) })
 
-/** Strapi sends null for what was never set; each field drops itself when invalid. */
+/** Strapi sends null for what was never set; each field drops itself when invalid, but the list of installed themes, which the theme switch refuses whole and out loud. */
 const theme = z.object({
+  installed: z.unknown().optional(),
   themeId: lenient(slug.nullish().transform(value => value ?? undefined)),
   // Not checked beyond their size here: the server checks the pin's grammar before it uses it (ADR 0009, section 2), and an invalid one is logged and ignored
   themeVersion: lenient(z.string().max(128).nullish().transform(value => value ?? undefined)),
@@ -106,7 +107,15 @@ export const siteSettingsSchema = z.object({
   homePage: lenient(homePage.nullish().transform(value => value ?? undefined)),
   // The CMS's `fediverse` component, flattened to the one field the frontend reads
   fediverse: lenient(z.object({ username: lenient(z.string().regex(FEDIVERSE_USERNAME).max(30)) }).nullish()),
-}).transform(({ fediverse, ...settings }) => ({ ...settings, ...(fediverse?.username && { fediverseUsername: fediverse.username }) }))
+}).transform(({ fediverse, theme, ...settings }) => {
+  const { installed, ...named } = theme ?? {}
+  return {
+    ...settings,
+    ...(theme && { theme: named }),
+    ...(fediverse?.username && { fediverseUsername: fediverse.username }),
+    ...(installed !== undefined && { installedThemes: installed }),
+  }
+})
 
 /** The site settings from a CMS body, or null when the body is not an object. */
 export function parseSiteSettings(data: unknown): ParsedSiteSettings | null {

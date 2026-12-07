@@ -87,18 +87,32 @@ export interface ThemeIdentity {
 /** The last switch that did not happen. */
 export interface ThemeSwitchFailure {
   rule: ThemeSwitchRule
-  /** One line; it holds no URL and no file path. */
+  /** One line; it holds no URL and no file system path. */
   message: string
   /** ISO time. */
   at: string
   requested: RequestedTheme | null
 }
 
+/** A pin of the site's list of installed themes (`site.theme.installed`) and what the server has of it (ADR 0009, amendment of 2026-12-01, point 4). */
+export interface ListedTheme {
+  id: string
+  version: string
+  /** `sha256:` of the package, the value the pin holds. */
+  digest: string
+  /** `installed`: in a store, ready to activate; `installing`: being installed or waiting for its turn; `failed`: not installed, and `reason` says why. */
+  state: 'installed' | 'installing' | 'failed'
+  /** One line; it holds no URL and no file system path. `null` unless `failed`. */
+  reason: string | null
+  /** Whether the server tries the failure again on its own. */
+  retryable: boolean
+}
+
 /**
  * What `GET /api/theme/status` answers (ADR 0009, section 6): the theme the server renders and the one the site settings ask for.
  *
  * @remarks
- * The CMS reads it to show the editor whether a change took effect and why not. It holds nothing secret: the ids and digests are in every page.
+ * The CMS reads it to show the editor whether a change took effect and why not. It holds nothing secret: the ids and digests name public packages.
  */
 export interface ThemeStatus {
   active: ThemeIdentity
@@ -108,6 +122,8 @@ export interface ThemeStatus {
   lastGood: ThemeIdentity | null
   /** Why the last attempt failed, until a later one succeeds. The active theme is the last good one meanwhile. */
   error: ThemeSwitchFailure | null
+  /** The site's list of installed themes, in its order; empty when the site has none. */
+  pins: ListedTheme[]
   available: {
     /** Themes compiled into the image. A code theme activates only from here, at the digest the image was built with. */
     builtIn: Array<{ id: string, version?: string, code: boolean }>

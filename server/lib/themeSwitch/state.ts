@@ -4,6 +4,7 @@ import { STORE_DIR } from '../../../modules/theme/install/constants'
 import { pinProblem } from '../../../modules/theme/registry/pin'
 import type { ThemePin } from '../../../modules/theme/registry/types'
 import { STATE_FILE } from './constants'
+import { readPinList } from './pinList'
 import type { PersistedPins } from './types'
 
 function pinOf(value: unknown): ThemePin | null {
@@ -14,16 +15,19 @@ function pinOf(value: unknown): ThemePin | null {
 }
 
 /**
- * The pins the deployment store remembers: the active and the last good theme, each `null` when none was saved or what was saved is not a valid pin.
+ * The pins the deployment store remembers: the active and the last good theme, each `null` when none was saved or what was saved is not a valid pin,
+ * and the site's list of installed themes, absent when none was saved or the saved one breaks a rule of `readPinList`.
  *
  * @remarks
- * Boot compiles these again for the new core build and activates the active one before the first request, so a restart does not show the default theme.
+ * Boot compiles the active and last good themes again for the new core build and activates the active one before the first request, so a restart does not show the default theme;
+ * the listed ones are compiled again in the background. `theme:prune`, which does not read the CMS, reads the list here.
  * A missing, unreadable or malformed file is not an error: the site starts on the default theme and the site settings decide.
  */
 export async function readPins(storeDir: string): Promise<PersistedPins> {
   try {
-    const raw = JSON.parse(await readFile(join(storeDir, STORE_DIR, STATE_FILE), 'utf8')) as { active?: unknown, lastGood?: unknown }
-    return { active: pinOf(raw.active), lastGood: pinOf(raw.lastGood) }
+    const raw = JSON.parse(await readFile(join(storeDir, STORE_DIR, STATE_FILE), 'utf8')) as { active?: unknown, lastGood?: unknown, installed?: unknown }
+    const installed = readPinList(raw.installed)
+    return { active: pinOf(raw.active), lastGood: pinOf(raw.lastGood), ...('pins' in installed && { installed: installed.pins }) }
   } catch {
     // No state yet, or one cut short: the same as none
     return { active: null, lastGood: null }

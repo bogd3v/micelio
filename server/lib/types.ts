@@ -30,6 +30,8 @@ export interface ParsedSiteSettings extends SiteSettings {
   securityContact?: string
   /** The `username` of the CMS's `fediverse` component, the `@user` of the site actor's handle. */
   fediverseUsername?: string
+  /** The `installed` list of the CMS's `theme` component, as it came: the theme switch checks its grammar and logs the rule a bad one breaks. */
+  installedThemes?: unknown
 }
 
 declare module 'h3' {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { InstallError } from '../modules/theme/install/error'
 import { installTheme } from '../modules/theme/install/install'
 import { createRegistry } from '../modules/theme/registry/client'
 import { RegistryError } from '../modules/theme/registry/error'
@@ -11,6 +12,7 @@ import { PREVIOUS_SERVED_MS } from '../server/lib/themeSwitch/constants'
 import { digestOf, startRegistry, stubVerifier, TEST_IDENTITY } from './fixtures/registry'
 import type { FakeRegistry } from './fixtures/registry'
 import { noise } from './fixtures/tar'
+import type { ThemePin } from '../modules/theme/registry/types'
 import { cleanup, installFor, packaged, publishAll, repacked, rig, ROOT, STARTER_PINNED } from './fixtures/themeSwitch'
 import type { Rig } from './fixtures/themeSwitch'
 
@@ -608,6 +610,393 @@ describe('boot', () => {
     await restarted.settle()
     expect(restarted.themeSwitch.active().runtime.id).toBe('starter')
     expect(restarted.themeSwitch.status().error).toBeNull()
+  })
+})
+
+/** A pin as the CMS stores it in `site.theme.installed`, a repeatable component with its row id. */
+function listed(pin: ThemePin): Record<string, unknown> {
+  return { id: 7, themeId: pin.id, themeVersion: pin.version, themeDigest: pin.digest }
+}
+
+/** A pin of the status that is in the store. */
+function inStore(pin: ThemePin): Record<string, unknown> {
+  return { ...pin, state: 'installed', reason: null, retryable: false }
+}
+
+/** A valid pin no registry of these tests has. */
+function unknownPin(n: number): ThemePin {
+  return { id: `t${n}`, version: '1.0.0', digest: `sha256:${n.toString(16).repeat(64).slice(0, 64)}` }
+}
+
+describe('the site\'s list of installed themes', () => {
+  /** A package whose first illustration holds a script, which the packer would have refused. */
+  function badDrawing(): ReturnType<typeof packaged> {
+    const drawn = packaged('drawn', dir => cpSync(join(ROOT, 'test/fixtures/declarative-slots/slots'), join(dir, 'slots'), { recursive: true }))
+    return repacked(drawn, files => files.set('slots/ThemeIllustration/1.svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg">\n<script>alert(1)</script>\n</svg>')))
+  }
+
+  /** An `install.registry` over the fake registry that nothing answers while `down`. */
+  function cuttable(fake: FakeRegistry): { down: boolean, registry: ReturnType<typeof installFor>['registry'] } {
+    const cut = {
+      down: false,
+      registry: () => createRegistry({ registry: fake.registry, identity: TEST_IDENTITY, verifier: stubVerifier, fetch: (input, init) => (cut.down ? Promise.reject(new TypeError('fetch failed')) : fetch(input, init)) }),
+    }
+    return cut
+  }
+
+  it('installs each pin of the list in the background, reports both as installed and activates neither', async () => {
+    const fake = await registry()
+    const [one, two] = [packaged('one'), packaged('two')] as const
+    publishAll(fake, [one, two])
+    const r = await rig({ registry: fake })
+    const before = r.themeSwitch.active()
+    expect(r.themeSwitch.status().pins).toEqual([])
+    r.themeSwitch.observe({ installed: [listed(one.pin), listed(two.pin)] })
+    // Not waited for: a pin that waits for its turn is being installed
+    expect(r.themeSwitch.status().pins).toEqual([one.pin, two.pin].map(pin => ({ ...pin, state: 'installing', reason: null, retryable: false })))
+    await r.settle()
+    expect(r.themeSwitch.status().pins).toEqual([inStore(one.pin), inStore(two.pin)])
+    expect(readdirSync(join(r.deployment, 'v1/entries'))).toHaveLength(2)
+    expect(r.themeSwitch.active()).toBe(before)
+    expect(r.switches).toEqual([])
+    expect(r.themeSwitch.status()).toMatchObject({ requested: null, lastGood: null, error: null })
+    expect(r.persisted).toEqual([{ active: null, lastGood: null, installed: [one.pin, two.pin] }])
+    // Activating one of them needs nothing from the registry
+    const requests = fake.seen.length
+    await observed(r, { themeId: 'two', themeVersion: '1.0.0', themeDigest: two.pin.digest, installed: [listed(one.pin), listed(two.pin)] })
+    expect(r.themeSwitch.active().runtime.id).toBe('two')
+    expect(fake.seen.length).toBe(requests)
+    expect(r.persisted.at(-1)).toEqual({ active: two.pin, lastGood: null, installed: [one.pin, two.pin] })
+  })
+
+  it('reports a listed pin refused for its drawing as failed, with the reason, and does not try it again', async () => {
+    const fake = await registry()
+    const bad = badDrawing()
+    const good = packaged('good')
+    publishAll(fake, [bad, good])
+    const r = await rig({ registry: fake })
+    const before = r.themeSwitch.active()
+    const raw = { installed: [listed(bad.pin), listed(good.pin)] }
+    await observed(r, raw)
+    const refused = { ...bad.pin, state: 'failed', reason: expect.stringContaining('svg: slots/ThemeIllustration/1.svg: line 2: the element <script> is not on the list of a declarative slot') as string, retryable: false }
+    // The other pin of the list, the active theme and the error of the switch are not touched by it
+    expect(r.themeSwitch.status().pins).toEqual([refused, inStore(good.pin)])
+    expect(r.themeSwitch.active()).toBe(before)
+    expect(r.themeSwitch.status().error).toBeNull()
+    const requests = fake.seen.length
+    r.clock.now += 2 * 60 * 60_000
+    await observed(r, raw)
+    expect(r.themeSwitch.status().pins).toEqual([refused, inStore(good.pin)])
+    expect(fake.seen.length).toBe(requests)
+    expect(r.warnings).toHaveLength(1)
+    expect(r.warnings[0]).toContain('drawn@1.0.0: install: ')
+  })
+
+  it('reports a listed pin as failed and retryable while the registry is unreachable, and installs it when the registry answers', async () => {
+    const fake = await registry()
+    const sample = packaged('sample')
+    publishAll(fake, [sample])
+    const cut = cuttable(fake)
+    cut.down = true
+    const r = await rig({ registry: fake, install: { registry: cut.registry } })
+    const raw = { installed: [listed(sample.pin)] }
+    await observed(r, raw)
+    const waiting = { ...sample.pin, state: 'failed', reason: expect.stringContaining('fetch failed') as string, retryable: true }
+    expect(r.themeSwitch.status().pins).toEqual([waiting])
+    expect(r.themeSwitch.status().pins[0]!.reason).not.toMatch(/https?:|127\.0\.0\.1/)
+    cut.down = false
+    // On the schedule of the switch: not inside the first minute
+    r.clock.now += 59_000
+    r.themeSwitch.observe(raw)
+    expect(r.themeSwitch.status().pins).toEqual([waiting])
+    await r.settle()
+    expect(r.themeSwitch.status().pins).toEqual([waiting])
+    expect(fake.seen).toEqual([])
+    r.clock.now += 1_000
+    r.themeSwitch.observe(raw)
+    expect(r.themeSwitch.status().pins).toEqual([{ ...sample.pin, state: 'installing', reason: null, retryable: false }])
+    await r.settle()
+    expect(r.themeSwitch.status().pins).toEqual([inStore(sample.pin)])
+  })
+
+  it('keeps the reason of a pin while it waits out its backoff', async () => {
+    const r = await rig({ install: { registry: () => ({ listed: () => Promise.reject(new RegistryError('network', 'nothing answered')) }) as never } })
+    const raw = { installed: [listed(unknownPin(1))] }
+    const reasons: Array<[string | null, boolean]> = []
+    // Tries at 0 s and 60 s; the wait is then 120 s, so the one at 120 s is refused by the backoff, and the one at 180 s is a try again
+    for (const step of [0, 60_000, 60_000, 60_000]) {
+      r.clock.now += step
+      await observed(r, raw)
+      const [pin] = r.themeSwitch.status().pins
+      reasons.push([pin!.reason, pin!.retryable])
+    }
+    expect(reasons).toEqual(Array.from({ length: 4 }, () => ['nothing answered', true]))
+    expect(r.warnings).toHaveLength(1)
+  })
+
+  it('names the illustration file a package is refused for, and still hides a URL and a file system path', async () => {
+    const fake = await registry()
+    const bad = badDrawing()
+    publishAll(fake, [bad])
+    const r = await rig({ registry: fake })
+    await observed(r, { themeId: bad.pin.id, themeVersion: bad.pin.version, themeDigest: bad.pin.digest, installed: [listed(bad.pin)] })
+    const shown = 'svg: slots/ThemeIllustration/1.svg: line 2: the element <script>'
+    expect(r.themeSwitch.status().error!.message).toContain(shown)
+    expect(r.themeSwitch.status().pins[0]!.reason).toContain(shown)
+    const detail = 'slots/ThemeIllustration/2.svg and ./images/deep/er/a.svg from https://user:secret@registry.example.test/slots/a/b.svg, in /srv/themes/slots/a/b.svg, ../srv/slots/a.svg, ~/slots/a/b.svg, ../slots/a/b.svg, my-slots/a/b.svg and registry.example.test/themes/x/y'
+    const told = await rig({ registry: fake, install: { run: () => Promise.reject(new InstallError('validation', {}, detail)) } })
+    await observed(told, { installed: [listed(bad.pin)] })
+    expect(told.themeSwitch.status().pins[0]!.reason).toBe('slots/ThemeIllustration/2.svg and ./images/deep/er/a.svg from <url> in <path>, ..<path>, ~<path>, ..<path>, my-slots<path> and registry.example.test<path>')
+  })
+
+  it('ignores a whole list with nine pins, a range or a missing digest, and logs the rule once', async () => {
+    const fake = await registry()
+    const sample = packaged('sample')
+    publishAll(fake, [sample])
+    const r = await rig({ registry: fake })
+    await observed(r, { installed: [listed(sample.pin)] })
+    const requests = fake.seen.length
+    const bad: Array<[unknown, string]> = [
+      [Array.from({ length: 9 }, (_, n) => listed(unknownPin(n))), 'it holds 9 pins and the limit is 8'],
+      [[listed(unknownPin(1)), listed({ ...unknownPin(2), version: '^1.0.0' })], 'pin 2: the version is not an exact semantic version'],
+      [[{ id: 7, themeId: 'sample', themeVersion: '1.0.0' }], 'pin 1: the digest is not sha256:'],
+      [[null], 'pin 1: the theme id'],
+      ['all of them', 'it is not a list'],
+    ]
+    for (const [installed, rule] of bad) {
+      r.warnings.length = 0
+      for (let read = 0; read < 3; read++) await observed(r, { installed })
+      expect(r.warnings, rule).toHaveLength(1)
+      expect(r.warnings[0]).toContain(rule)
+      // The last valid list stays, and nothing of the bad one was asked for
+      expect(r.themeSwitch.status().pins, rule).toEqual([inStore(sample.pin)])
+    }
+    expect(fake.seen.length).toBe(requests)
+    expect(r.persisted).toEqual([{ active: null, lastGood: null, installed: [sample.pin] }])
+    // A valid list in between makes the same bad one news again
+    await observed(r, { installed: [listed(sample.pin)] })
+    await observed(r, { installed: 'all of them' })
+    expect(r.warnings).toHaveLength(2)
+  })
+
+  it('refuses a listed code theme from its files, and one the image was built with, with a reason', async () => {
+    const fake = await registry()
+    const sneaky = packaged('sneaky', dir => cpSync(join(ROOT, 'themes/starter/slots'), join(dir, 'slots'), { recursive: true }))
+    publishAll(fake, [sneaky])
+    const r = await rig({ registry: fake })
+    const builtIn = { id: 'starter', version: '0.1.0', digest: STARTER_PINNED }
+    await observed(r, { themeId: 'starter', installed: [listed(builtIn), listed(sneaky.pin)] })
+    expect(r.themeSwitch.status().pins).toEqual([
+      { ...builtIn, state: 'failed', reason: 'theme "starter" ships code in this image; the list of installed themes holds only themes without code', retryable: false },
+      { ...sneaky.pin, state: 'failed', reason: 'the theme ships code (a slot component or templates/), which only an image built with it can run', retryable: false },
+    ])
+    // The site still renders the code theme of its image
+    expect(r.themeSwitch.active().runtime.id).toBe('starter')
+    expect(r.themeSwitch.status().error).toBeNull()
+  })
+
+  it('reports a pin the limits hold back as failed and retryable, and one that installing off leaves out as failed for good', async () => {
+    const fake = await registry()
+    publishAll(fake, [])
+    const pins = Array.from({ length: 8 }, (_, n) => unknownPin(n))
+    const many = await rig({ registry: fake })
+    await observed(many, { installed: pins.map(listed) })
+    const states = many.themeSwitch.status().pins
+    expect(states.map(pin => [pin.state, pin.retryable])).toEqual(pins.map(() => ['failed', true]))
+    expect(states.map(pin => pin.reason!.includes('6 installs in the last hour'))).toEqual([false, false, false, false, false, false, true, true])
+    const full = await rig({ registry: fake })
+    for (let index = 0; index < 50; index++) mkdirSync(join(full.deployment, 'v1/entries', index.toString(16).padStart(64, '0')), { recursive: true })
+    await observed(full, { installed: [listed(unknownPin(1))] })
+    expect(full.themeSwitch.status().pins).toEqual([{ ...unknownPin(1), state: 'failed', reason: expect.stringContaining('50 entries') as string, retryable: true }])
+    const requests = fake.seen.length
+    for (const [install, variable] of [[{ enabled: false }, 'MICELIO_THEME_INSTALL'], [null, 'MICELIO_THEME_STORE']] as const) {
+      const off = await rig({ registry: fake, install })
+      await observed(off, { installed: [listed(unknownPin(1))] })
+      expect(off.themeSwitch.status().pins).toEqual([{ ...unknownPin(1), state: 'failed', reason: expect.stringContaining(variable) as string, retryable: false }])
+    }
+    expect(fake.seen.length).toBe(requests)
+  })
+
+  it('gives each pin of the list its turn while the hourly rate is full, so pins the registry withdrew do not hold back the others', async () => {
+    const fake = await registry()
+    const good = [packaged('one'), packaged('two')]
+    publishAll(fake, good)
+    const gone = Array.from({ length: 6 }, (_, n) => unknownPin(n))
+    const r = await rig({ registry: fake })
+    const raw = { installed: [...gone, ...good.map(({ pin }) => pin)].map(listed) }
+    const states = (): string[] => r.themeSwitch.status().pins.slice(6).map(pin => pin.state)
+    await observed(r, raw)
+    for (let minute = 1; minute < 60; minute++) {
+      r.clock.now += 60_000
+      await observed(r, raw)
+    }
+    expect(states()).toEqual(['failed', 'failed'])
+    r.clock.now += 60_000
+    await observed(r, raw)
+    expect(states()).toEqual(['installed', 'installed'])
+
+    // Eight that all fail, over 12 hours with the rate full: each is asked for as often as the others
+    const asked = new Map<string, number>()
+    const failing = await rig({ registry: fake, install: { registry: () => ({
+      verify: () => undefined,
+      listed: (pin: ThemePin) => {
+        asked.set(pin.id, (asked.get(pin.id) ?? 0) + 1)
+        return Promise.resolve(undefined)
+      },
+    }) as never } })
+    const eight = { installed: Array.from({ length: 8 }, (_, n) => listed(unknownPin(n))) }
+    for (let minute = 0; minute < 12 * 60; minute++) {
+      await observed(failing, eight)
+      failing.clock.now += 60_000
+    }
+    expect([...asked.values()]).toEqual(Array.from({ length: 8 }, () => 9))
+  }, 60_000)
+
+  it('tries a package once for the site\'s theme and the list, and the list does not hold back the next try of the theme', async () => {
+    const asked: string[] = []
+    let release: () => void = () => undefined
+    const slow = new Promise<void>((done) => {
+      release = done
+    })
+    const named = unknownPin(1)
+    const r = await rig({
+      install: {
+        registry: () => ({
+          verify: () => undefined,
+          listed: async (pin: ThemePin) => {
+            asked.push(pin.id)
+            if (pin.id !== named.id) await slow
+            throw new RegistryError('network', 'nothing answered')
+          },
+        }) as never,
+      },
+    })
+    const raw = { themeId: named.id, themeVersion: named.version, themeDigest: named.digest, installed: [listed(named), listed(unknownPin(2)), listed(unknownPin(3))] }
+    r.themeSwitch.observe(raw)
+    await vi.waitFor(() => expect(asked).toEqual(['t1', 't2']))
+    expect(r.themeSwitch.status().pins.map(pin => pin.state)).toEqual(['failed', 'installing', 'installing'])
+    expect(r.themeSwitch.status().pins[0]).toEqual({ ...named, state: 'failed', reason: 'nothing answered', retryable: true })
+    // The theme is due again while the list is still installing: it goes before the rest of the list, which no longer holds it
+    r.clock.now += 60_000
+    r.themeSwitch.observe({ ...raw, installed: raw.installed.slice(1) })
+    release()
+    await r.settle()
+    expect(asked).toEqual(['t1', 't2', 't1', 't3'])
+  })
+
+  it('stops previewing a theme the list no longer holds, and keeps the active and the last good one', async () => {
+    const fake = await registry()
+    const [one, two, three] = [packaged('one'), packaged('two'), packaged('three')] as const
+    publishAll(fake, [one, two, three])
+    const r = await rig({ registry: fake })
+    const pinOf = ({ pin }: typeof one): Record<string, string> => ({ themeId: pin.id, themeVersion: pin.version, themeDigest: pin.digest })
+    const all = [one, two, three].map(({ pin }) => listed(pin))
+    await observed(r, { ...pinOf(one), installed: all })
+    await observed(r, { ...pinOf(two), installed: all })
+    const previewed = await r.themeSwitch.preview({ id: 'three', version: '1.0.0' })
+    const digest = previewed!.theme.runtime.digest
+    expect(r.themeSwitch.served(digest)).toBe(previewed!.theme)
+    await observed(r, { ...pinOf(two), installed: [] })
+    expect(r.themeSwitch.status().pins).toEqual([])
+    expect(r.themeSwitch.served(digest)).toBeUndefined()
+    expect(await r.themeSwitch.preview({ id: 'three', version: '1.0.0' })).toBeNull()
+    expect([one, two, three].map(({ pin }) => r.themeSwitch.keeps(pin))).toEqual([true, true, false])
+    expect((await r.themeSwitch.preview({ id: 'one', version: '1.0.0' }))?.theme.runtime.id).toBe('one')
+    // A theme of the image is never filtered, and neither are its files
+    const ofImage = await r.themeSwitch.preview({ id: 'starter', version: '0.1.0' })
+    expect(ofImage?.builtIn).toBe(true)
+    expect(r.themeSwitch.served(ofImage!.theme.runtime.digest)).toBe(ofImage!.theme)
+    // Its files stay until `theme:prune`
+    expect(readdirSync(join(r.deployment, 'v1/entries'))).toHaveLength(3)
+    // A site whose CMS has no such field any more behaves as before the list
+    await observed(r, pinOf(two))
+    expect(r.persisted.at(-1)).toEqual({ active: two.pin, lastGood: one.pin })
+    expect(r.themeSwitch.keeps(three.pin)).toBe(true)
+  })
+
+  describe('at boot', () => {
+    /** A server of a new core over the store of one that installed `sample`. */
+    async function upgraded(): Promise<{ fake: FakeRegistry, sample: ReturnType<typeof packaged>, other: ReturnType<typeof packaged>, r: Rig, calls: () => number }> {
+      const fake = await registry()
+      const [sample, other] = [packaged('sample'), packaged('other')] as const
+      publishAll(fake, [sample, other])
+      const first = await rig({ registry: fake })
+      await observed(first, { installed: [listed(sample.pin)] })
+      const requests = fake.seen.length
+      const r = await rig({ registry: fake, builtIn: first.builtIn, deployment: first.deployment, install: { options: { ...installFor(fake, first.deployment).options, coreBuild: 'upgraded' } } })
+      return { fake, sample, other, r, calls: () => fake.seen.length - requests }
+    }
+
+    it('compiles the kept packages of the remembered list again in the background, without the registry or the install limit, and downloads the others only once the settings were read', async () => {
+      const { sample, other, r, calls } = await upgraded()
+      await r.themeSwitch.restore({ active: null, lastGood: null, installed: [sample.pin, other.pin] })
+      expect(r.themeSwitch.status().pins.map(pin => pin.state)).toEqual(['installing', 'installing'])
+      await r.settle()
+      expect(r.themeSwitch.status().pins.map(pin => pin.state)).toEqual(['installed', 'installing'])
+      expect(calls()).toBe(0)
+      expect(r.persisted).toEqual([])
+      // All 6 installs of the hour are left: the recompile did not count
+      const rest = Array.from({ length: 5 }, (_, n) => unknownPin(n))
+      await observed(r, { installed: [sample.pin, other.pin, ...rest].map(listed) })
+      expect(r.themeSwitch.status().pins.map(pin => pin.state)).toEqual(['installed', 'installed', ...rest.map(() => 'failed')])
+      expect(r.themeSwitch.status().pins.filter(pin => pin.reason?.includes('6 installs'))).toEqual([])
+    }, 30_000)
+
+    it('reports a kept package the new core refuses, without the registry, and waits out the backoff of one whose compile was stopped', async () => {
+      const { sample, r, calls } = await upgraded()
+      const refusals = [new InstallError('compile', {}, 'the install ran past 60000 ms and was stopped'), new InstallError('validation', {}, 'the role "ink" is missing')]
+      let compiles = 0
+      const failing = await rig({ registry: r.registry, builtIn: r.builtIn, deployment: r.deployment, install: {
+        options: { ...installFor(r.registry, r.deployment).options, coreBuild: 'upgraded' },
+        recompile: pin => Promise.resolve({ pin, status: 'failed', error: 'refused', refusal: refusals[compiles++]! }),
+      } })
+      await failing.themeSwitch.restore({ active: null, lastGood: null, installed: [sample.pin] })
+      await failing.settle()
+      expect(failing.themeSwitch.status().pins).toEqual([{ ...sample.pin, state: 'failed', reason: refusals[0]!.detail, retryable: true }])
+      const raw = { installed: [listed(sample.pin)] }
+      failing.clock.now += 59_000
+      await observed(failing, raw)
+      expect(compiles).toBe(1)
+      failing.clock.now += 1_000
+      await observed(failing, raw)
+      expect(failing.themeSwitch.status().pins).toEqual([{ ...sample.pin, state: 'failed', reason: refusals[1]!.detail, retryable: false }])
+      expect(compiles).toBe(2)
+      // A pin that left the list and came back is a new request, but its failure is still waited out
+      await observed(failing, { installed: [] })
+      await observed(failing, raw)
+      expect(failing.themeSwitch.status().pins[0]!.reason).toContain('the next try is in')
+      expect(compiles).toBe(2)
+      expect(calls()).toBe(0)
+    })
+
+    it('saves the list of the settings only after the boot work, which reads the saved one', async () => {
+      const { sample, r } = await upgraded()
+      let booted: () => void = () => undefined
+      r.themeSwitch.hold(new Promise<void>((done) => {
+        booted = done
+      }))
+      r.themeSwitch.observe({ installed: [listed(sample.pin)] })
+      await new Promise(resolve => setTimeout(resolve, 20))
+      expect(r.persisted).toEqual([])
+      booted()
+      await r.settle()
+      expect(r.persisted).toEqual([{ active: null, lastGood: null, installed: [sample.pin] }])
+    }, 30_000)
+
+    it('takes up the remembered list when the settings read first have one that is not valid, and forgets it when they have none', async () => {
+      const { sample, r } = await upgraded()
+      const pins = { active: null, lastGood: null, installed: [sample.pin] }
+      r.themeSwitch.observe({ installed: 'all of them' })
+      await r.themeSwitch.restore(pins)
+      await r.settle()
+      expect(r.themeSwitch.status().pins).toEqual([inStore(sample.pin)])
+      const none = await rig({ registry: r.registry, builtIn: r.builtIn, deployment: r.deployment })
+      none.themeSwitch.observe({})
+      await none.themeSwitch.restore(pins)
+      await none.settle()
+      await vi.waitFor(() => expect(none.persisted).toEqual([{ active: null, lastGood: null }]))
+      expect(none.themeSwitch.status().pins).toEqual([])
+    }, 30_000)
   })
 })
 

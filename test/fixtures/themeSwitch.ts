@@ -10,6 +10,7 @@ import type { BuiltInTheme } from '../../server/lib/types'
 import { loadHooks } from '../../modules/theme/hooks'
 import { INSTALL_INPUTS } from '../../modules/theme/install/constants'
 import { installTheme } from '../../modules/theme/install/install'
+import { recompileStored } from '../../modules/theme/install/recompile'
 import type { BuiltInIndex } from '../../modules/theme/install/types'
 import { buildPackage } from '../../modules/theme/registry/build'
 import { createRegistry } from '../../modules/theme/registry/client'
@@ -122,6 +123,10 @@ export function installFor(registry: FakeRegistry, deployment: string, overrides
     options: { storeDir: deployment, hooks: HOOKS, coreBuild: CORE, layoutCss: {} },
     registry: signal => createRegistry({ registry: registry.registry, identity: TEST_IDENTITY, verifier: stubVerifier, fetch: createGuardedFetch({ registryHost, signal }) }),
     run: (source, options) => installTheme(source, options),
+    async recompile(pin, options) {
+      const [outcome] = await recompileStored([pin], options, {}, bundle => installFor(registry, deployment).registry(AbortSignal.abort()).verify(pin, bundle))
+      return outcome!
+    },
     ...overrides,
   }
 }

@@ -10,6 +10,7 @@ import { $fetch as typedFetch, fetch, setup, useTestContext } from '@nuxt/test-u
 import type { FetchOptions } from 'ofetch'
 import type { RawStrapiArticle } from '~/interfaces/strapi-post'
 import type { Page, PageSection } from '~/interfaces/page'
+import type { ThemeStatus } from '~/interfaces/theme'
 import type { StrapiRichText } from '~/interfaces/strapi-blocks'
 import { HASHED_TOKENS, startMockStrapi, WEBFINGER_JRD } from './mock-strapi'
 import { MOCK_REDIRECT_TARGET, MOCK_TRACKER_SCRIPT, startMockUmami } from './mock-umami'
@@ -1313,6 +1314,26 @@ describe('/api/theme/status', () => {
       expect(status.requested).toEqual({ id: 'nowhere' })
       expect(status.error).toMatchObject({ rule: 'unknown' })
       expect(status.error!.message).not.toMatch(/https?:|\//)
+    } finally {
+      mock.theme.value = before
+    }
+  })
+})
+
+describe('/api/theme/status and the list of installed themes', () => {
+  it('reads the list with the site settings and reports each pin, with no list in /api/site', async () => {
+    const before = mock.theme.value
+    const digest = `sha256:${'a'.repeat(64)}`
+    mock.theme.value = { id: 1, themeId: null, themeVersion: null, themeDigest: null, defaultMode: null, displayFont: null, accentOverrides: [], installed: [{ id: 2, themeId: 'calm', themeVersion: '1.0.0', themeDigest: digest }] }
+    const pins = async (): Promise<ThemeStatus['pins']> => themeStatusSchema.parse(await (await fetch('/api/theme/status')).json()).pins
+    try {
+      const site = await (await fetch('/api/site')).text()
+      expect(site).not.toContain(digest)
+      // This server has no theme store, so the pin can never be installed here
+      await vi.waitFor(async () => expect(await pins()).toEqual([{ id: 'calm', version: '1.0.0', digest, state: 'failed', reason: expect.stringContaining('MICELIO_THEME_STORE') as string, retryable: false }]))
+      mock.theme.value = before
+      await fetch('/api/site')
+      expect(await pins()).toEqual([])
     } finally {
       mock.theme.value = before
     }

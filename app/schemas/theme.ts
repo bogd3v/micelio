@@ -16,7 +16,15 @@ export const themeStatusSchema = responseSchema<ThemeStatus>()(
       message: z.string(),
       at: z.string(),
       requested: requested.nullable(),
-    }).nullable().meta({ description: 'Why the last attempt to switch failed, until a later one succeeds; the active theme stays meanwhile. The message is one line with no URL and no path.' }),
+    }).nullable().meta({ description: 'Why the last attempt to switch failed, until a later one succeeds; the active theme stays meanwhile. The message is one line with no URL and no file system path.' }),
+    pins: z.array(z.strictObject({
+      id: z.string(),
+      version: z.string(),
+      digest: z.string().meta({ description: '`sha256:` of the package, the value the pin holds.' }),
+      state: z.enum(['installed', 'installing', 'failed']).meta({ description: '`installing` is also a pin that waits for its turn.' }),
+      reason: z.string().nullable().meta({ description: 'Why the pin is not installed, as one line with no URL and no file system path; `null` unless it failed.' }),
+      retryable: z.boolean().meta({ description: 'Whether the server tries the failure again on its own; a package it refused is not tried again.' }),
+    })).meta({ description: 'The list of installed themes of the site settings, in its order, with what the server has of each; empty when the site has none.' }),
     available: z.strictObject({
       builtIn: z.array(z.strictObject({ id: z.string(), version: z.string().optional(), code: z.boolean() })),
       registry: z.strictObject({ install: z.boolean(), tiers: z.array(z.string()) }),

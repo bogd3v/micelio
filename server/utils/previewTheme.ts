@@ -11,7 +11,7 @@ import type { ThemeData, ThemeMessages } from '~/interfaces/theme'
 const views = new WeakMap<PreviewedTheme, { data: ThemeData, messages: Record<string, ThemeMessages> }>()
 
 /**
- * The theme a preview grant names, from the built-in or the deployment store, or `null` (logged as `preview.theme-not-installed`) when no store holds that version of it; the caller answers `themeNotInstalled`.
+ * The theme a preview grant names, from the built-in or the deployment store, or `null` (logged as `preview.theme-not-installed`) when no store holds that version of it, or the site's list of installed themes no longer does (`ThemeSwitch.keeps`); the caller answers `themeNotInstalled`.
  *
  * @remarks
  * Sends `x-micelio-theme-preview: rebuild-required` when it is a code theme the image was not built with: the preview renders it from its data,

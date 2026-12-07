@@ -511,7 +511,7 @@ function sendPng(res) {
 
 const authMock = createAuthMock({ frontendUrl: process.env.MOCK_FRONTEND_URL || 'http://127.0.0.1:3210' })
 const draftsMock = createDraftsMock({ userFromAuth: authMock.userFromAuth, publishedArticles: articles })
-// The theme the site settings name under MOCK_THEME_SWITCH=1, changed by POST /__mock/theme
+// The theme the site settings name under MOCK_THEME_SWITCH=1, and the list of installed themes when the body has one (`installed`, as the CMS stores it), changed by POST /__mock/theme
 let switchedTheme = null
 
 // The preview routes of the plugin, and a test-only route that makes a token (e2e/preview); off unless MOCK_PREVIEW=1
@@ -554,7 +554,7 @@ const server = createServer(async (req, res) => {
 
   // MOCK_THEME_SWITCH=1: a test changes the theme the site settings name while the site runs (e2e/theme-switch.spec.ts)
   if (process.env.MOCK_THEME_SWITCH === '1' && method === 'POST' && url.pathname === '/__mock/theme') {
-    switchedTheme = { id: 1, themeId: body?.themeId ?? null, themeVersion: body?.themeVersion ?? null, themeDigest: body?.themeDigest ?? null, defaultMode: null, displayFont: null, accentOverrides: [] }
+    switchedTheme = { id: 1, themeId: body?.themeId ?? null, themeVersion: body?.themeVersion ?? null, themeDigest: body?.themeDigest ?? null, defaultMode: null, displayFont: null, accentOverrides: [], ...(body?.installed !== undefined && { installed: body.installed }) }
     sendJson(res, 200, { ok: true })
     return
   }
