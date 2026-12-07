@@ -33,5 +33,5 @@ export const DEFAULT_TIERS = ['official', 'verified'] as const
 /** Longest reason the status carries; a reason is one line and holds no URL. */
 export const MAX_REASON_LENGTH = 300
 
-/** The file in the deployment store (under its layout folder) that remembers the active and last good pins across restarts. */
+/** The file in the deployment store (under its layout folder) that remembers the active and last good pins and the site's list of installed themes across restarts. */
 export const STATE_FILE = 'state.json'

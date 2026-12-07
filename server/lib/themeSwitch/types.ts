@@ -1,6 +1,7 @@
 import type { BuiltInTheme } from '../types'
 import type { ThemeStatus } from '../../../app/interfaces/theme'
 import type { ThemePin, ThemeRegistry } from '../../../modules/theme/registry/types'
+import type { RecompileOutcome } from '../../../modules/theme/install/recompile'
 import type { InstallOptions, InstallResult, InstallSource } from '../../../modules/theme/install/types'
 
 /** How a server install is wired; present only when `MICELIO_THEME_STORE` is set. */
@@ -16,12 +17,16 @@ export interface SwitchInstall {
   registry: (signal: AbortSignal) => ThemeRegistry
   /** Runs an install in the isolated process; tests run it in this one. */
   run: (source: InstallSource, options: InstallOptions) => Promise<InstallResult>
+  /** Compiles the kept package of a pin again for this core, with no request to the registry (`recompileStored`); never rejects. */
+  recompile: (pin: ThemePin, options: InstallOptions) => Promise<RecompileOutcome>
 }
 
-/** The pins a store remembers across restarts. */
+/** The pins a store remembers across restarts, in `state.json`. */
 export interface PersistedPins {
   active: ThemePin | null
   lastGood: ThemePin | null
+  /** The site's last valid list of installed themes (`site.theme.installed`), which `theme:prune` keeps; absent when the site has none, and then the prune removes no entry of the current core build. */
+  installed?: ThemePin[]
 }
 
 /** What the switch needs from the process around it. */
@@ -38,11 +43,13 @@ export interface SwitchDeps {
    * The index may have yanked that version since: it installs anyway, with a warning, as the active and last good themes do (ADR 0009, section 3(a)).
    */
   live?: string | undefined
-  /** Called after a switch with the pins to remember; a failure is logged by the caller. */
+  /** Called after a switch and after a change of the site's list with the pins to remember, one call at a time; a failure is logged by the caller. */
   persist?: (pins: PersistedPins) => Promise<void>
   /** Called once per successful switch, before any request can see the new theme (the page cache and the site cache are dropped here). */
   onSwitch: (change: { from: BuiltInTheme, to: BuiltInTheme }) => void
-  /** Logs a refused switch or a failed persist; `message` is fixed text and `cause` a reason already free of URLs and paths. */
+  /** Called when the site's list changed or one of its pins was installed, so what the deployment store offers changed (the catalogue lists it again). */
+  onList?: () => void
+  /** Logs a refused switch, a refused list or pin of it, or a failed persist; `message` is fixed text and `cause` a reason already free of URLs and paths. */
   warn: (event: string, message: string, cause?: string) => void
 }
 
@@ -62,21 +69,34 @@ export interface ThemeSwitch {
   /** The theme whose files `/_t/<digest>/` may serve, or `undefined`: the active, the last good, the ones retired in the last hour and the ones a preview named in the last 15 minutes. */
   served: (digest: string) => BuiltInTheme | undefined
   /**
-   * The installed theme a preview grant names, for one draft response, or `null` when no store holds it; never the network.
+   * The installed theme a preview grant names, for one draft response, or `null` when no store offers it; never the network.
    *
    * @remarks
-   * Looks in the built-in store, then in the deployment store, and installs, activates and evicts nothing: the active theme, the last good one and the status stay as they are. `/_t/` serves the theme found for 15 minutes, the life of a grant.
+   * Looks in the built-in store, then among the themes of the deployment store that `keeps` accepts, and installs, activates and evicts nothing: the active theme, the last good one and the status stay as they are. `/_t/` serves the theme found for 15 minutes, the life of a grant.
    */
   preview: (wanted: { id: string, version: string }) => Promise<PreviewedTheme | null>
-  /** Reads the theme the site settings name; never waits for the network, the switch happens in the background. */
-  observe: (raw: { themeId?: string, themeVersion?: string, themeDigest?: string } | null | undefined) => void
+  /**
+   * Reads the theme the site settings name and the list of themes they keep installed; never waits for the network, the switch and the installs happen in the background.
+   *
+   * @remarks
+   * `installed` is the raw list of the CMS: its grammar is checked here (`pinListOf`), and one that breaks it is logged once and ignored whole, so the last valid list stays.
+   * A pin of the list is installed and never activated, and its failure changes nothing but its own line of the status.
+   */
+  observe: (raw: { themeId?: string, themeVersion?: string, themeDigest?: string, installed?: unknown } | null | undefined) => void
+  /** Whether a package of the deployment store is still offered: it is on the site's list, or it is the active or the last good theme. Every package is when the site has no list. */
+  keeps: (pin: ThemePin) => boolean
   /** Holds the background work of `observe` until `until` settles (the boot work that restores the remembered themes); what the settings ask for is recorded meanwhile. `until` must not reject. */
   hold: (until: Promise<void>) => void
-  /** Activates the pins a store remembered, from what is already on this machine. */
+  /**
+   * Activates the pins a store remembered, from what is already on this machine, and takes up the remembered list unless the site settings were read first.
+   *
+   * @remarks
+   * The listed pins are looked up and compiled again in the background, after `hold`; none is downloaded before the site settings are read.
+   */
   restore: (pins: PersistedPins) => Promise<void>
   /** Development: the build installed a theme again, so start over from the default theme and read the site settings again. */
   reset: () => void
-  /** Resolves when no switch is running, or after `timeoutMs`. */
+  /** Resolves when no switch and no install of the list is running, or after `timeoutMs`. */
   settled: (timeoutMs: number) => Promise<void>
   status: () => ThemeStatus
 }

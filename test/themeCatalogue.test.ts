@@ -11,7 +11,7 @@ import { startThemeSwitch } from '../server/lib/themeSwitch/boot'
 import type { StartedSwitch } from '../server/lib/themeSwitch/boot'
 import { digestOf, startRegistry, stubBundle, TEST_IDENTITY } from './fixtures/registry'
 import type { FakeRegistry } from './fixtures/registry'
-import { builtInStore, cleanup, CORE, HOOKS, listing, packaged, ROOT, scratch, STARTER_PINNED } from './fixtures/themeSwitch'
+import { builtInStore, cleanup, CORE, HOOKS, listing, packaged, publishAll, ROOT, scratch, STARTER_PINNED } from './fixtures/themeSwitch'
 
 // The server's own wiring (boot.ts) over a fake registry: the stand-in bundles of the fixtures replace Sigstore's offline verification.
 vi.mock('../modules/theme/registry/attestation', async (original) => {
@@ -166,6 +166,55 @@ describe('the theme catalogue', () => {
     expect(installedThemes.find(theme => theme.id === 'calm')?.packageDigest).toBe(calm.digest)
     expect(warnings).toContain('theme.catalogue: The theme tagged@1.0.0 of the deployment store is left out of the catalogue: its runtime data does not parse')
   })
+
+  it('leaves out a deployment theme that the site\'s list no longer holds', async () => {
+    const fake = await fakeRegistry()
+    const store = scratch()
+    const [calm, loud] = [await installed(store, 'calm'), await installed(store, 'loud')]
+    const started = await boot(fake, { MICELIO_THEME_STORE: store })
+    const ids = (): string[] => started.catalogue.current().installed.map(theme => theme.id)
+    // No list: every theme of the store
+    expect(ids()).toEqual(['minimal', 'starter', 'calm', 'loud'])
+    const row = (id: string, digest: string): Record<string, string> => ({ themeId: id, themeVersion: '1.0.0', themeDigest: digest })
+    started.themeSwitch.observe({ installed: [row('calm', calm.digest), row('loud', loud.digest)] })
+    await started.themeSwitch.settled(10_000)
+    started.themeSwitch.observe({ installed: [row('loud', loud.digest)] })
+    // Nothing asks the catalogue to read the stores again: the change of the list does, with no request to the registry
+    const requests = fake.seen.length
+    await vi.waitFor(() => expect(ids()).toEqual(['minimal', 'starter', 'loud']), { timeout: 10_000 })
+    started.themeSwitch.observe({ installed: [] })
+    // The themes of the image are never filtered
+    await vi.waitFor(() => expect(ids()).toEqual(['minimal', 'starter']), { timeout: 10_000 })
+    expect(fake.seen.length).toBe(requests)
+  })
+
+  it('lists a theme of the site\'s list once it is installed, without a switch, and the store remembers the list', async () => {
+    const fake = await fakeRegistry()
+    const store = scratch()
+    const calm = packaged('calm')
+    publishAll(fake, [calm])
+    const started = await boot(fake, { MICELIO_THEME_STORE: store, MICELIO_THEME_INSTALL: 'true' })
+    started.themeSwitch.observe({ installed: [{ themeId: 'calm', themeVersion: '1.0.0', themeDigest: calm.pin.digest }] })
+    await started.themeSwitch.settled(60_000)
+    expect(started.themeSwitch.status().pins).toEqual([{ ...calm.pin, state: 'installed', reason: null, retryable: false }])
+    await vi.waitFor(() => expect(started.catalogue.current().installed.map(theme => theme.id)).toEqual(['minimal', 'starter', 'calm']), { timeout: 10_000 })
+    expect(started.themeSwitch.active().runtime.id).toBe('minimal')
+    expect(JSON.parse(readFileSync(join(store, 'v1/state.json'), 'utf8'))).toEqual({ active: null, lastGood: null, installed: [calm.pin] })
+  }, 60_000)
+
+  it('compiles the remembered list again for a new core after the boot work, and lists it, with the registry down', async () => {
+    const fake = await fakeRegistry()
+    const store = scratch()
+    const calm = packaged('calm')
+    await installTheme({ kind: 'package', ...calm, attestation: stubBundle(TEST_IDENTITY.packages, calm.pin.digest.slice(7)) }, { storeDir: store, hooks: HOOKS, coreBuild: 'older', layoutCss: {} })
+    writeFileSync(join(store, 'v1/state.json'), JSON.stringify({ active: null, lastGood: null, installed: [calm.pin] }))
+    const started = await boot(fake, { MICELIO_THEME_STORE: store, MICELIO_THEME_INSTALL: 'true' })
+    const requests = fake.seen.length
+    await started.themeSwitch.settled(60_000)
+    expect(started.themeSwitch.status().pins).toEqual([{ ...calm.pin, state: 'installed', reason: null, retryable: false }])
+    await vi.waitFor(() => expect(started.catalogue.current().installed.map(theme => theme.id)).toEqual(['minimal', 'starter', 'calm']), { timeout: 10_000 })
+    expect(fake.seen.length).toBe(requests)
+  }, 60_000)
 
   it('answers each report\'s static, quality and performance results and its manual accessibility check', async () => {
     const fake = await fakeRegistry()

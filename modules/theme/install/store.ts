@@ -340,14 +340,16 @@ export async function packageDigestsOf(storeDir: string, id: string, version: st
  * Removes the entries compiled for other core builds, and the kept packages no remaining entry uses, except those of `keep`.
  *
  * @remarks
- * The cleanup command of ADR 0009 (open question 3). Entries of the current compile key are never removed, and neither is the
- * package of a pin in `keep` (the active, last good and locked themes). An entry whose manifest cannot be read is removed. Each entry
+ * The cleanup command of ADR 0009 (open question 3). Entries of the current compile key are removed only with `onlyKept`, and the
+ * package of a pin in `keep` (the active and last good themes and the site's list) never is. An entry whose manifest cannot be read is removed. Each entry
  * is removed under its own lock.
  *
  * @param currentKey - The compile key of this core build (`compileKey()`).
+ * @param keep - The `sha256:` digests of the packages to keep.
+ * @param options - `onlyKept`: also remove the entries of the current compile key whose package is not in `keep` (a site with a list of installed themes); off by default.
  * @returns The digests of the entries removed and of the packages removed.
  */
-export async function pruneStore(storeDir: string, currentKey: string, keep: ReadonlySet<string>): Promise<{ entries: string[], packages: string[] }> {
+export async function pruneStore(storeDir: string, currentKey: string, keep: ReadonlySet<string>, options: { onlyKept?: boolean } = {}): Promise<{ entries: string[], packages: string[] }> {
   const { entries, packages } = layout(storeDir)
   const removed = { entries: [] as string[], packages: [] as string[] }
   const used = new Set(keep)
@@ -359,7 +361,7 @@ export async function pruneStore(storeDir: string, currentKey: string, keep: Rea
     } catch {
       // An unreadable manifest means a broken entry: it is removed below
     }
-    if (manifest !== null && manifest.compileKey === currentKey) {
+    if (manifest !== null && manifest.compileKey === currentKey && (!options.onlyKept || keep.has(manifest.packageDigest))) {
       used.add(manifest.packageDigest)
       continue
     }

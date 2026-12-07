@@ -44,9 +44,9 @@ export async function loadSite(locale: Locale, options: { quiet?: boolean } = {}
     const response = await strapiFetch<{ data?: unknown }>(`/api/site-setting?${query}`, { timeout: SITE_TIMEOUT_MS })
     const parsed = parseSiteSettings(response.data)
     const settings = resolveSiteMedia(parsed, useRuntimeConfig().public.strapiUrl)
-    // The default language's settings decide the theme (the field is not translated). The switch happens in the background, so nothing here waits for it.
+    // The default language's settings decide the theme and the list of installed themes (the fields are not translated). The work happens in the background, so nothing here waits for it.
     // A static build resolves its theme itself (#315) and never switches.
-    if (decidesTheme(locale, buildSiteMode)) observeTheme(settings?.theme)
+    if (decidesTheme(locale, buildSiteMode)) observeTheme({ ...settings?.theme, installed: parsed?.installedThemes })
     const theme = resolveTheme(settings?.theme, runtime.palette, runtime.id)
     const site = { ...mergeSite(defaults, settings), ...(theme && { theme }) }
     const fediverseHandle = siteFediverseHandle(site, parsed?.fediverseUsername)

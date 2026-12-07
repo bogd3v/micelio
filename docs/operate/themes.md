@@ -77,7 +77,7 @@ The `Dockerfile` runs `npm run theme:pull -- --frozen` before `npm run build`. A
 
 - A shared store (several replicas) needs a file system where creating a file exclusively works. That is not verified for network file systems yet; use one store per replica until it is.
 - After a core upgrade, the themes the store holds are compiled again at boot from the packages it kept, with no request to the registry.
-- Entries compiled for earlier core builds stay until you remove them: `npm run theme:prune -- --store <dir>` (from a checkout of the release you run, after `npm run build`, or with `--built-in` pointing at the image's `.output/server/micelio/store`) removes them and the packages nothing uses, and keeps the packages of the active and last good themes. A request never removes anything.
+- Entries compiled for earlier core builds stay until you remove them: `npm run theme:prune -- --store <dir>` (from a checkout of the release you run, after `npm run build`, or with `--built-in` pointing at the image's `.output/server/micelio/store`) removes them and the packages nothing uses, and keeps the packages of the active and last good themes and of the site's [list of installed themes](#keep-themes-installed-without-activating-them). When the site has such a list, even an empty one, it also removes the compiled themes and packages that are none of those. The command does not read the CMS: it reads the list the server saved in `<dir>/v1/state.json`, so run it after the server read the last change. With no list saved it removes no theme compiled for the current core build. A request never removes anything.
 - The Compose files live in `micelio-cms` ([install](install.md)) and do not mount a store volume yet; add one to yours, owned by the server's user.
 
 ## Switch the theme from the CMS
@@ -90,13 +90,25 @@ The `Dockerfile` runs `npm run theme:pull -- --frozen` before `npm run build`. A
 
 What the server does with the pin, in order: it checks its grammar; uses a theme built into the image or already in the store; and otherwise, if `MICELIO_THEME_INSTALL` is on, downloads it from `MICELIO_THEME_REGISTRY` and checks the index, the tier (`MICELIO_THEME_TIERS`, default `official,verified`), the attestation and the digest, unpacks it with the safe unpack, validates the contract and the contrast and budget checks, and compiles it in a child process. A code theme (one with a slot component or `templates/`) activates only on an image built with that exact package. At most 6 installs an hour; a pin that failed waits a minute, then two, up to an hour; the store holds at most 50 entries and 256 MiB.
 
-**Static and landing sites** have no server to switch.
+### Keep themes installed without activating them
+
+The theme field of the site settings also has a list, `installed` (bogd3v/micelio-plugin-core#291): at most 8 themes of the registry, each an exact `themeId`, `themeVersion` and `themeDigest`.
+The server installs each one in the background, by the steps and under the limits above, and activates none; switching to one of them later needs no download.
+Only themes without code can be on it.
+A list with more than 8 themes, a range or a missing digest is ignored whole, with one `theme.installed` line in the log that names the rule, and the last valid list stays.
+
+- **Progress.** `pins` of `GET /api/theme/status` says `installed`, `installing` or `failed` for each, with the reason and whether the server tries again. A registry that is down is tried again after a minute, then after longer waits; a package the server refused is not: remove it or pick another version.
+- **Limits.** The 6 installs an hour count every try, for the list and for the active theme together, so with an empty store a list of 8 takes about an hour. When an install is free again, the listed theme whose last try is the oldest goes first, and one never tried before all others, so listed themes that keep failing (a version the registry withdrew) do not hold back the rest. While a listed theme keeps failing, a switch to a theme that is not installed yet may have to wait too.
+- **Remove.** A theme that leaves the list is no longer in the catalogue or in a preview at once, unless it is the active or the last good one. Its files stay until `npm run theme:prune`.
+- **A CMS without the field** changes nothing: every theme of the store is offered, as before.
+
+**Static and landing sites** have no server to switch, and ignore the list.
 They read the same settings when they are generated, resolve them with the same checks
 and fail the build, leaving the published site as it was, when the theme cannot be used:
 [The theme of the site](static-site.md#the-theme-of-the-site).
 
-**Seeing why it did not change.** `GET /api/theme/status` (public, from memory) answers the active theme, the requested pin, the last good theme, the last error (one line: the rule and the reason) and what the image can activate. A failure never changes the site: the current theme stays. A registry that is down changes nothing already installed, and the server tries the same request again after a minute.
+**Seeing why it did not change.** `GET /api/theme/status` (public, from memory) answers the active theme, the requested pin, the last good theme, the last error (one line: the rule and the reason), the state of each theme of the list of installed themes (`pins`) and what the image can activate. A reason names the file of the package that was refused, such as `slots/ThemeIllustration/1.svg`, and never a path of the server. A failure never changes the site: the current theme stays. A registry that is down changes nothing already installed, and the server tries the same request again after a minute.
 
-**Replicas.** Either mount one store for all replicas (a volume where creating a file exclusively works; the first replica to see a new pin installs it and the others find it installed) or give each replica its own volume and let each install (the limits then apply to each). A platform that installs centrally sets `MICELIO_THEME_INSTALL=false` and mounts the store read-only: a missing theme is then reported on the status, never downloaded.
+**Replicas.** Either mount one store for all replicas (a volume where creating a file exclusively works; the first replica to see a new pin installs it and the others find it installed) or give each replica its own volume and let each install (the limits then apply to each). A platform that installs centrally sets `MICELIO_THEME_INSTALL=false` and mounts the store read-only: a missing theme is then reported on the status, never downloaded. A deployment serves one site and follows that site's list: replicas of one site may share a store, and two sites must not, since the prune keeps the list of one. On a read-only store the server cannot save the active theme or the list, and logs one `theme.persist` warning for each change.
 
-**After a core upgrade** the server compiles the active and last good themes again at boot from their kept packages, before the first request, with no request to the registry; these do not count toward the limits. The `micelio-cms` Compose files do not mount a store volume yet.
+**After a core upgrade** the server compiles the active and last good themes again at boot from their kept packages, before the first request, with no request to the registry; these do not count toward the limits. The themes of the list of installed themes are compiled again the same way right after, in the background, while the server answers requests; until then `pins` says `installing`. The `micelio-cms` Compose files do not mount a store volume yet.

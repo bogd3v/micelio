@@ -5866,7 +5866,7 @@
       "get": {
         "operationId": "getApiThemeCatalogue",
         "summary": "List the installed themes, the registry's themes, the updates and the admission reports",
-        "description": "Read from memory: the stores, the signed index of `MICELIO_THEME_REGISTRY` and the admission reports it names are read in the background, at boot and then once an hour (ADR 0009). Reading it installs, activates and evicts nothing. `registry` is `null`, and `reason` says why in one line with no URL or path, until the index is read and verifies; a later failure keeps the last good catalogue and sets `reason`. Public: it holds no token, licence key, URL query or path.",
+        "description": "Read from memory: the stores, the signed index of `MICELIO_THEME_REGISTRY` and the admission reports it names are read in the background, at boot and then once an hour (ADR 0009); the stores also after a switch and when the list of installed themes in the site settings or what is installed of it changes. With such a list, `installed` holds the themes built into the image, the installed ones of the list, the active theme and the last good one; without it, every theme of the stores. Reading it installs, activates and evicts nothing. `registry` is `null`, and `reason` says why in one line with no URL or path, until the index is read and verifies; a later failure keeps the last good catalogue and sets `reason`. Public: it holds no token, licence key, URL query or path.",
         "tags": [
           "Content"
         ],
@@ -5897,14 +5897,14 @@
     "/api/theme/status": {
       "get": {
         "operationId": "getApiThemeStatus",
-        "summary": "Get the active theme and the one the site settings ask for",
-        "description": "The state of the theme switch (ADR 0009), read from memory: it calls neither the CMS nor the registry. `error` says why the theme the site settings name was not activated; the active theme stays. Public: the ids and digests are in every page, and the message carries no URL or path.",
+        "summary": "Get the active theme, the one the site settings ask for and the state of their installed themes",
+        "description": "The state of the theme switch (ADR 0009), read from memory: it calls neither the CMS nor the registry. `error` says why the theme the site settings name was not activated; the active theme stays. `pins` says how far the server is with each theme of the list of installed themes in the site settings; a pin that failed changes neither the active theme nor `error`. Public: the ids and digests name public packages, and `error` and `reason` carry no URL or file system path.",
         "tags": [
           "Content"
         ],
         "responses": {
           "200": {
-            "description": "The active, requested and last good theme, the last error, and what this image can activate. Cache-Control: `public, s-maxage=5, stale-while-revalidate=10`.",
+            "description": "The active, requested and last good theme, the last error, the list of installed themes, and what this image can activate. Cache-Control: `public, s-maxage=5, stale-while-revalidate=10`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13109,7 +13109,55 @@
                 "type": "null"
               }
             ],
-            "description": "Why the last attempt to switch failed, until a later one succeeds; the active theme stays meanwhile. The message is one line with no URL and no path."
+            "description": "Why the last attempt to switch failed, until a later one succeeds; the active theme stays meanwhile. The message is one line with no URL and no file system path."
+          },
+          "pins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "digest": {
+                  "type": "string",
+                  "description": "`sha256:` of the package, the value the pin holds."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "installed",
+                    "installing",
+                    "failed"
+                  ],
+                  "description": "`installing` is also a pin that waits for its turn."
+                },
+                "reason": {
+                  "description": "Why the pin is not installed, as one line with no URL and no file system path; `null` unless it failed.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "retryable": {
+                  "type": "boolean",
+                  "description": "Whether the server tries the failure again on its own; a package it refused is not tried again."
+                }
+              },
+              "required": [
+                "id",
+                "version",
+                "digest",
+                "state",
+                "reason",
+                "retryable"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The list of installed themes of the site settings, in its order, with what the server has of each; empty when the site has none."
           },
           "available": {
             "type": "object",
@@ -13169,6 +13217,7 @@
           "requested",
           "lastGood",
           "error",
+          "pins",
           "available"
         ],
         "additionalProperties": false,

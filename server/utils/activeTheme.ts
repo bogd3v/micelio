@@ -32,7 +32,7 @@ export function previewTheme(wanted: { id: string, version: string }): Promise<P
   return themeSwitch().preview(wanted)
 }
 
-/** Tells the switch what the site settings of the default language name; it switches in the background, so this never waits. */
+/** Tells the switch the theme and the list of installed themes that the site settings of the default language hold; it switches and installs in the background, so this never waits. */
 export function observeTheme(raw: Parameters<ThemeSwitch['observe']>[0]): void {
   current?.observe(raw)
 }

@@ -286,6 +286,12 @@ describe('parseSiteSettings theme', () => {
     expect(theme({ accentOverrides: many.slice(0, 16) })?.theme?.accentOverrides).toHaveLength(16)
   })
 
+  it('keeps the list of installed themes as the CMS sent it, whatever it holds, and apart from the theme', () => {
+    const row = { id: 4, themeId: 'calm', themeVersion: '1.0.0', themeDigest: `sha256:${'a'.repeat(64)}` }
+    for (const installed of [[], [row], [row, { themeVersion: '^1' }], 'not a list']) expect(theme({ themeId: 'bogota', installed })).toEqual({ theme: { themeId: 'bogota' }, installedThemes: installed })
+    expect(theme({ themeId: 'bogota' })).not.toHaveProperty('installedThemes')
+  })
+
   it('drops accentOverrides that is not a list', () => {
     expect(theme({ accentOverrides: { mode: 'dia', color: '#123456' }, defaultMode: 'dia' })?.theme).toEqual({ defaultMode: 'dia' })
   })

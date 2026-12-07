@@ -100,13 +100,22 @@ function installOf(options: StartOptions): SwitchInstall | null {
   if (config.installEnabled && identity === null) options.warn('theme.registry', 'MICELIO_THEME_REGISTRY is not the default registry and MICELIO_THEME_REGISTRY_IDENTITY is not set: the server installs nothing from it')
   const inputs = readInstallInputs(options.builtInDir)
   const worker = join(dirname(options.builtInDir), BUILT_WORKER)
+  const isolation = existsSync(worker) ? { worker } : {}
+  const registry = (signal: AbortSignal): ThemeRegistry => createRegistry({ registry: address, identity, timeoutMs: DOWNLOAD_TIMEOUT_MS, fetch: createGuardedFetch({ registryHost, signal }), ...(options.core && { core: options.core }) })
+  // Verifies the attestation of a kept package; every request of it is stopped
+  const offline = registry(AbortSignal.abort())
   return {
     storeDir: config.storeDir,
     enabled: config.installEnabled,
     tiers: readTiers(options.env.MICELIO_THEME_TIERS),
     options: { storeDir: config.storeDir, hooks: inputs.hooks, coreBuild: inputs.coreBuild, layoutCss: inputs.layoutCss },
-    registry: signal => createRegistry({ registry: address, identity, timeoutMs: DOWNLOAD_TIMEOUT_MS, fetch: createGuardedFetch({ registryHost, signal }), ...(options.core && { core: options.core }) }),
-    run: (source, installOptions) => installIsolated(source, installOptions, existsSync(worker) ? { worker } : {}),
+    registry,
+    run: (source, installOptions) => installIsolated(source, installOptions, isolation),
+    async recompile(pin, installOptions) {
+      // One pin at a time: the attestation of a kept package is checked against that package's digest
+      const [outcome] = await recompileStored([pin], installOptions, isolation, bundle => offline.verify(pin, bundle))
+      return outcome!
+    },
   }
 }
 
@@ -117,7 +126,8 @@ function installOf(options: StartOptions): SwitchInstall | null {
  * Reading `MICELIO_THEME_STORE`, `MICELIO_THEME_INSTALL`, `MICELIO_THEME_REGISTRY`, its identity and `MICELIO_THEME_TIERS` happens here, synchronously,
  * so a bad value stops the boot with a message that names the variable. `ready` then removes what an interrupted install left, compiles the
  * remembered active and last good themes again for this core (from their kept packages, with no request to a registry, and not counted
- * toward the install limits), and activates them, so the first request does not render the default theme.
+ * toward the install limits), and activates them, so the first request does not render the default theme. The themes of the remembered list are
+ * compiled again the same way after `ready`, in the background.
  *
  * @throws `Error` naming the variable when one of them is invalid, or `NUXT_PUBLIC_THEME` names a theme the image lacks.
  */
@@ -142,6 +152,8 @@ export function startThemeSwitch(options: StartOptions): StartedSwitch {
     live: options.live,
     persist: install ? pins => writePins(install.storeDir, pins) : undefined,
     onSwitch: options.onSwitch,
+    // The catalogue lists the stores again, without the registry, when the site's list or what is installed of it changes
+    onList: () => void catalogue.relist(),
     warn: options.warn,
   })
   async function boot(): Promise<void> {
@@ -150,12 +162,9 @@ export function startThemeSwitch(options: StartOptions): StartedSwitch {
       await cleanTemporary(install.storeDir)
       const pins = await readPins(install.storeDir)
       const remembered = [pins.active, pins.lastGood].filter((pin): pin is ThemePin => pin !== null)
-      const registry = install.registry(AbortSignal.abort())
-      const worker = join(dirname(options.builtInDir), BUILT_WORKER)
-      // One pin at a time: the attestation of a kept package is checked against that package's digest
       for (const pin of remembered) {
-        const [outcome] = await recompileStored([pin], install.options, existsSync(worker) ? { worker } : {}, bundle => registry.verify(pin, bundle))
-        if (outcome?.status === 'failed') options.warn('theme.recompile', `The remembered theme ${pin.id}@${pin.version} could not be compiled again for this core`, outcome.error)
+        const outcome = await install.recompile(pin, install.options)
+        if (outcome.status === 'failed') options.warn('theme.recompile', `The remembered theme ${pin.id}@${pin.version} could not be compiled again for this core`, outcome.error)
       }
       await themeSwitch.restore(pins)
     } catch (error) {
@@ -172,6 +181,8 @@ export function startThemeSwitch(options: StartOptions): StartedSwitch {
     const registry = install.registry(AbortSignal.abort())
     const deployment = await installedPackages(install.storeDir, install.options.coreBuild, (pin, bundle) => registry.verify(pin, bundle))
     return [...builtInThemes, ...deployment.flatMap(({ manifest, files }): StoredTheme[] => {
+      // A theme the site's list no longer holds is not offered; its files go at the next `theme:prune`
+      if (!themeSwitch.keeps({ id: manifest.id, version: manifest.version, digest: manifest.packageDigest })) return []
       try {
         // A runtime.json the parser refuses (a `name` with a tag, longer than its cap) leaves this theme out, never the whole listing
         const runtime = parseRuntime(files.get(ENTRY_FILES.runtime) ?? new Uint8Array(), manifest.digest)
