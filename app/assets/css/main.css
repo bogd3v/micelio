@@ -28,6 +28,7 @@
 @import "./components/avatar.css" layer(myc.components);
 @import "./components/toc.css" layer(myc.components);
 @import "./components/prose.css" layer(myc.components);
+@import "./components/table.css" layer(myc.components);
 @import "./components/figure.css" layer(myc.components);
 @import "./components/playground.css" layer(myc.components);
 @import "./components/references.css" layer(myc.components);

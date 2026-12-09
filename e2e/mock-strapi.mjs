@@ -139,6 +139,21 @@ const codeVueEs = {
   width: 'wide',
 }
 
+// The `table` block of the catalogue (bogd3v/micelio-cms#449): a caption, a header column, a centered column and more columns than a phone shows
+const tableVueEs = {
+  id: 62,
+  __component: 'shared.table',
+  caption: 'Comparación de las formas de compartir estado entre componentes.',
+  columns: ['Forma', 'Alcance', 'Reactividad', 'Dependencias', 'Pruebas', 'Documentación'].map((label, index) => ({ id: index + 1, label, align: index ? 'center' : 'start' })),
+  rows: [
+    { id: 1, cells: ['Composable', 'Componente', 'Referencias', 'Ninguna', 'Directas', 'Oficial'] },
+    { id: 2, cells: ['Almacén', 'Aplicación', 'Estado compartido', 'Biblioteca', 'Con instancia', 'Propia'] },
+  ],
+  headerColumn: true,
+  density: 'compact',
+  width: 'wide',
+}
+
 const creditSumapaz = {
   id: 1,
   kind: 'photo',
@@ -397,7 +412,7 @@ const publishedArticles = [
     category: categoryVue,
     author,
     seo: null,
-    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs, codeVueEs], 'vue-es'),
+    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs, codeVueEs, tableVueEs], 'vue-es'),
     references: referencesVueEs,
     coverCredit: creditOwnWork,
     localizations: [{ id: 1, documentId: 'doc-vue', slug: 'understanding-vue-composables', locale: 'en', publishedAt: '2026-02-01T10:00:00.000Z' }],

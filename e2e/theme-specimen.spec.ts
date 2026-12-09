@@ -67,6 +67,15 @@ test('draws the code in the ink of the code, and a marked line on the surface of
   ])
 })
 
+test('shows the table block with its caption and the headers of its columns and rows', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const table = page.locator('[data-section="prose"] .myc-table table')
+  await expect(table).toHaveCount(1)
+  await expect(table.locator('caption')).toHaveText('When to sow, by crop.')
+  await expect(table.locator('thead th[scope="col"]')).toHaveText(['Crop', 'Sow', 'Days to harvest'])
+  await expect(table.locator('tbody th[scope="row"]')).toHaveText(['Lettuce', 'Tomato', 'Garlic'])
+})
+
 test('is not indexable', async ({ page, request }) => {
   const response = await request.get('/_theme')
   expect(response.status()).toBe(200)

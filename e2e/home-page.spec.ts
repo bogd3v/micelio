@@ -34,7 +34,7 @@ test('loads exactly one stylesheet (linked or inline) with the section rules at 
 test('/ renders the page\'s sections with one h1, its SEO and a canonical to /', async ({ page, request }) => {
   const response = await page.goto('/', { waitUntil: 'networkidle' })
   expect(response?.status()).toBe(200)
-  await expect(page.locator('[data-section]')).toHaveCount(14)
+  await expect(page.locator('[data-section]')).toHaveCount(15)
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
   await expect(page.locator('[data-section="hero"] h1')).toHaveCount(1)
 
@@ -47,7 +47,7 @@ test('/ renders the page\'s sections with one h1, its SEO and a canonical to /',
 
 test('/es renders the Spanish page with a canonical to /es', async ({ page, request }) => {
   await page.goto('/es', { waitUntil: 'networkidle' })
-  await expect(page.locator('[data-section]')).toHaveCount(14)
+  await expect(page.locator('[data-section]')).toHaveCount(15)
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
   const html = await (await request.get('/es')).text()
   expect(html).toContain('<title>Notas de campo</title>')

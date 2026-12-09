@@ -7,7 +7,7 @@ import type { PostListItem, PostTranslation } from './strapi-post'
  * The section components a page can render, by their name without the `section.` prefix.
  *
  * @remarks
- * The `prose` and `code` blocks of the catalogue, `shared.rich-text` and `shared.code`, are rendered by a page too (`ProseSection`, `CodeSection`) and are not in this list, since their CMS components are not `section.*` ones. Sections of any other component are left out by the server. A page draft also keeps its Playground blocks, which no page renders (`DraftPlaygroundSection`).
+ * The `prose`, `code` and `table` blocks of the catalogue, `shared.rich-text`, `shared.code` and `shared.table`, are rendered by a page too (`ProseSection`, `CodeSection`, `TableSection`) and are not in this list, since their CMS components are not `section.*` ones. Sections of any other component are left out by the server. A page draft also keeps its Playground blocks, which no page renders (`DraftPlaygroundSection`).
  *
  * @public
  */
@@ -416,6 +416,49 @@ export interface CodeSection extends BlockOptions<'shared.code'> {
 }
 
 /**
+ * A column of a `table` block in a page.
+ *
+ * @public
+ */
+export interface TableColumn {
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string
+  /** The text of the column's header cell; a column with none has an empty cell there. */
+  label?: string
+  /** How the cells of the column align; `start` when absent. */
+  align?: 'start' | 'center'
+}
+
+/**
+ * A row of a `table` block in a page.
+ *
+ * @public
+ */
+export interface TableRow {
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string
+  /** Plain text, one string for each column, in the order of the columns. */
+  cells: string[]
+}
+
+/**
+ * The `table` block in a page, `shared.table`: a table of data with a caption and header cells, drawn by the same component as an article's.
+ *
+ * @public
+ */
+export interface TableSection extends BlockOptions<'shared.table'> {
+  __component: 'shared.table'
+  /** The stable id of this block instance, as on any section. */
+  blockId?: string
+  caption?: string
+  /** At least one: a table with no column is left out. */
+  columns: TableColumn[]
+  rows: TableRow[]
+  /** The first column is a header: the first cell of each row names its row. */
+  headerColumn?: boolean
+}
+
+/**
  * A grid or a masonry of images, `section.gallery`.
  *
  * @public
@@ -482,7 +525,7 @@ export interface ReusableSection extends SectionGroupFields {
 export type PageSection
   = | ReusableSection | HeroSection | FeatureGridSection | MediaShowcaseSection | StatsSection | LogoCloudSection
     | TestimonialsSection | PricingSection | FaqSection | CtaSection | PostListSection
-    | NewsletterSection | RichTextSection | ProseSection | CodeSection | GallerySection | SceneSection
+    | NewsletterSection | RichTextSection | ProseSection | CodeSection | TableSection | GallerySection | SceneSection
 
 /**
  * A page built from sections, as the server returns it after validation.

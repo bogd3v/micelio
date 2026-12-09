@@ -45,6 +45,7 @@ The section types available to editors, with their variants and their required f
 | Newsletter | inline, card | none | A subscription form; it appears only when the site has the newsletter module on |
 | Rich text | none | body | Text in Markdown |
 | Code | none | code (a block with no code is left out) | Code with an optional file name, language, highlighted lines and caption |
+| Table | none | at least one column (a table with none is left out) | A table of data with an optional caption and, if you set it, a header column |
 | Gallery | grid, masonry | images | Several pictures |
 | Scene | background, inline | model, poster, alt text | A 3D model, with a still picture for visitors who cannot see it |
 
@@ -58,6 +59,7 @@ Notes on some of them:
 - **Scene** needs a model file; saving is refused for a file that is neither `.glb` nor `.gltf`. Use a `.glb` file: the CMS also accepts `.gltf`, but the site leaves out a scene whose model is not `.glb`, poster included. The poster is also what visitors see while the model loads, or when their browser or their settings do not show the model.
 - **Rich text** and the answers of the FAQ are written in Markdown.
 - **Code** is highlighted when the site is built or served, so it needs no script to read. Choose its **language** to get the colors (bash, shell, javascript, typescript, json, yaml, xml (and HTML), css, python, sql, diff, dockerfile, ini (and TOML) or markdown); with none, or a language the site does not know, the code is shown as it is. **Highlight** lists the lines to mark by number, counted from 1. A **copy** button appears once the page has loaded in the browser, and is absent without JavaScript.
+- **Table** has its **columns** (the header of each, and whether its cells sit at the start or the center) and its **rows**, each with one cell per column; the CMS refuses to save a row with another number of cells. Cells are plain text, not Markdown. **Header column** makes the first cell of each row the name of that row, which a screen reader reads with the other cells. On a narrow screen a wide table scrolls sideways inside its own box; the page does not.
 - **FAQ**: an item with **Default open** set shows its answer open when the page loads; the others stay closed (an item saved before the field existed is closed). The page also tells search engines its questions and answers (schema.org `FAQPage` data, one for all the FAQ blocks of the page, with each answer as plain text); nothing has to be filled in for that.
 
 ## 3. Make the page the home page (optional)

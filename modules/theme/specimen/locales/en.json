@@ -80,7 +80,7 @@
     },
     "prose": {
       "article": "Article prose and Mermaid diagrams",
-      "note": "Rendered by the same blocks as an article: headings, lists, a table, callouts, code, a code block with a file name, a marked line and a caption, two Mermaid diagrams and a quote.",
+      "note": "Rendered by the same blocks as an article: headings, lists, a table, callouts, code, a code block with a file name, a marked line and a caption, a table block with a caption and header cells, two Mermaid diagrams and a quote.",
       "callouts": "Callouts",
       "calloutBody": "The body of a callout, as a short paragraph.",
       "customTitle": "A custom title",

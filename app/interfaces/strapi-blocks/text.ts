@@ -86,3 +86,51 @@ export interface StrapiCode extends BlockOptions<'shared.code'> {
   /** The sanitized HTML of each line of `code`, highlighted as `language`; set on the server. */
   lines?: string[]
 }
+
+/**
+ * A column of a `table` block, `shared.table-column`.
+ *
+ * @public
+ */
+export interface StrapiTableColumn {
+  id?: number
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string | null
+  /** The text of the column's header cell; a column with none has an empty cell there. */
+  label?: string | null
+  /** How the cells of the column align; `start` when none is stored. */
+  align?: 'start' | 'center' | null
+}
+
+/**
+ * A row of a `table` block, `shared.table-row`.
+ *
+ * @public
+ */
+export interface StrapiTableRow {
+  id?: number
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string | null
+  /** Plain text, one string for each column, in the order of the columns. */
+  cells?: string[] | null
+}
+
+/**
+ * A table of data with a caption and header cells, `shared.table`.
+ *
+ * @remarks
+ * Every field is optional and none has a default. A table with no column is not drawn.
+ *
+ * @public
+ */
+export interface StrapiTable extends BlockOptions<'shared.table'> {
+  id: number
+  __component: 'shared.table'
+  /** The stable id of this block instance, opaque and unique in its zone; `null` or absent in content stored before the CMS generated ids. Renderers key by it and fall back to the position. */
+  blockId?: string | null
+  caption?: string | null
+  columns?: StrapiTableColumn[] | null
+  rows?: StrapiTableRow[] | null
+  /** The first column is a header: the first cell of each row names its row. */
+  headerColumn?: boolean | null
+}

@@ -738,6 +738,9 @@ export interface SubscribeRequest {
 | `RichTextSection` | interface | A text block written in Markdown, `section.rich-text`. |
 | `ProseSection` | interface | The `prose` block in a page, `shared.rich-text`: the same Markdown as an article's, rendered by the same component. |
 | `CodeSection` | interface | The `code` block in a page, `shared.code`: code with a file name, highlighted lines and a caption, drawn by the same component as an article's. |
+| `TableColumn` | interface | A column of a `table` block in a page. |
+| `TableRow` | interface | A row of a `table` block in a page. |
+| `TableSection` | interface | The `table` block in a page, `shared.table`: a table of data with a caption and header cells, drawn by the same component as an article's. |
 | `GallerySection` | interface | A grid or a masonry of images, `section.gallery`. |
 | `SceneSection` | interface | A 3D model with a poster image, `section.scene`, shown as a background or inline. |
 | `ReusableTarget` | type | The block a reusable block holds, as a reference carries it (ADR 0022, section 1): any page section but a reference, with no `group` key. |
@@ -1028,6 +1031,52 @@ export interface CodeSection extends BlockOptions<'shared.code'> {
   caption?: string
   /** The sanitized HTML of each line of `code`, highlighted as `language`. */
   lines: string[]
+}
+```
+
+#### `TableColumn`
+
+A column of a `table` block in a page.
+
+```ts
+export interface TableColumn {
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string
+  /** The text of the column's header cell; a column with none has an empty cell there. */
+  label?: string
+  /** How the cells of the column align; `start` when absent. */
+  align?: 'start' | 'center'
+}
+```
+
+#### `TableRow`
+
+A row of a `table` block in a page.
+
+```ts
+export interface TableRow {
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string
+  /** Plain text, one string for each column, in the order of the columns. */
+  cells: string[]
+}
+```
+
+#### `TableSection`
+
+The `table` block in a page, `shared.table`: a table of data with a caption and header cells, drawn by the same component as an article's.
+
+```ts
+export interface TableSection extends BlockOptions<'shared.table'> {
+  __component: 'shared.table'
+  /** The stable id of this block instance, as on any section. */
+  blockId?: string
+  caption?: string
+  /** At least one: a table with no column is left out. */
+  columns: TableColumn[]
+  rows: TableRow[]
+  /** The first column is a header: the first cell of each row names its row. */
+  headerColumn?: boolean
 }
 ```
 
@@ -1613,6 +1662,9 @@ export interface StrapiContact {
 | `StrapiPlaygroundRuntime` | type | The languages a playground block names: `python`, `sql` or `javascript`. |
 | `StrapiPlayground` | interface | A block of code with its expected output, `shared.playground`. |
 | `StrapiCode` | interface | A block of code with a file name, highlighted lines and a caption, `shared.code`. |
+| `StrapiTableColumn` | interface | A column of a `table` block, `shared.table-column`. |
+| `StrapiTableRow` | interface | A row of a `table` block, `shared.table-row`. |
+| `StrapiTable` | interface | A table of data with a caption and header cells, `shared.table`. |
 
 #### `StrapiRichText`
 
@@ -1693,6 +1745,54 @@ export interface StrapiCode extends BlockOptions<'shared.code'> {
   caption?: string | null
   /** The sanitized HTML of each line of `code`, highlighted as `language`; set on the server. */
   lines?: string[]
+}
+```
+
+#### `StrapiTableColumn`
+
+A column of a `table` block, `shared.table-column`.
+
+```ts
+export interface StrapiTableColumn {
+  id?: number
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string | null
+  /** The text of the column's header cell; a column with none has an empty cell there. */
+  label?: string | null
+  /** How the cells of the column align; `start` when none is stored. */
+  align?: 'start' | 'center' | null
+}
+```
+
+#### `StrapiTableRow`
+
+A row of a `table` block, `shared.table-row`.
+
+```ts
+export interface StrapiTableRow {
+  id?: number
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string | null
+  /** Plain text, one string for each column, in the order of the columns. */
+  cells?: string[] | null
+}
+```
+
+#### `StrapiTable`
+
+A table of data with a caption and header cells, `shared.table`.
+
+```ts
+export interface StrapiTable extends BlockOptions<'shared.table'> {
+  id: number
+  __component: 'shared.table'
+  /** The stable id of this block instance, opaque and unique in its zone; `null` or absent in content stored before the CMS generated ids. Renderers key by it and fall back to the position. */
+  blockId?: string | null
+  caption?: string | null
+  columns?: StrapiTableColumn[] | null
+  rows?: StrapiTableRow[] | null
+  /** The first column is a header: the first cell of each row names its row. */
+  headerColumn?: boolean | null
 }
 ```
 

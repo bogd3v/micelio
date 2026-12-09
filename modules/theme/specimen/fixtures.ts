@@ -97,6 +97,14 @@ export const PROSE_BLOCKS: StrapiBlock[] = [
     caption: 'A function that makes a slug.',
     lines: CODE_BLOCK_LINES,
   },
+  {
+    id: 8,
+    __component: 'shared.table',
+    caption: 'When to sow, by crop.',
+    columns: [{ label: 'Crop' }, { label: 'Sow' }, { label: 'Days to harvest', align: 'center' }],
+    rows: [{ cells: ['Lettuce', 'Spring', '60'] }, { cells: ['Tomato', 'Late spring', '80'] }, { cells: ['Garlic', 'Autumn', '240'] }],
+    headerColumn: true,
+  },
 ]
 
 /** Photo credit of the specimen's article cover, in the shape a Strapi image credit has. */

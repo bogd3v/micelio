@@ -15,7 +15,7 @@ function declaredVariants(): Record<string, string[]> {
 }
 
 describe('the /_theme page sections', () => {
-  const kinds = (hooks.attributes['data-section'] as { values: string[] }).values.filter(id => id !== 'code')
+  const kinds = (hooks.attributes['data-section'] as { values: string[] }).values.filter(id => id !== 'code' && id !== 'table')
   const variants = declaredVariants()
 
   it('shows every section of data-section in hooks.json', () => {

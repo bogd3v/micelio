@@ -37,7 +37,7 @@ describe('the vocabulary', () => {
   })
 
   it('assigns options to every section of the catalog and to the four article blocks', () => {
-    expect(Object.keys(BLOCK_EXPOSES)).toEqual([...PAGE_SECTION_COMPONENTS.map(name => `section.${name}`), ...ARTICLE_BLOCK_UIDS, 'shared.code'])
+    expect(Object.keys(BLOCK_EXPOSES)).toEqual([...PAGE_SECTION_COMPONENTS.map(name => `section.${name}`), ...ARTICLE_BLOCK_UIDS, 'shared.code', 'shared.table'])
   })
 
   it('offers align and tone on all fourteen page sections', () => {

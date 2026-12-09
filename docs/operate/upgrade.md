@@ -87,6 +87,7 @@ Pull and start the new frontend image, with the same environment. The frontend h
   From the release after 0.10.0, the frontend also asks for the `code` block (`shared.code`), which `micelio-cms` 0.10.0 adds,
   in the request of every page and of every article and article draft,
   so with an older CMS every article answers `502` too.
+  It asks for the `table` block (`shared.table`), which `micelio-cms` 0.10.0 also adds, in the same requests.
   Upgrade the CMS to 0.10.0 first, then the frontend.
   The read tokens need `plugin::micelio.reusable-block.find`, which `micelio-cms` 0.10.0 grants at boot.
 
