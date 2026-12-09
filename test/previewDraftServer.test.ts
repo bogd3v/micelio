@@ -194,8 +194,8 @@ describe('a grant bound to a reference', () => {
     return event
   }
 
-  /** A `populate` as the CMS reads it from the query string. */
-  const asSent = (populate: unknown): unknown => (qs.parse(qs.stringify({ populate }), { depth: 20 }) as { populate: unknown }).populate
+  /** A `populate` as the CMS reads it from the query string; the request of a reference writes each list as one comma-separated value. */
+  const asSent = (populate: unknown, arrayFormat?: 'comma'): unknown => (qs.parse(qs.stringify({ populate }, { arrayFormat }), { depth: 20 }) as { populate: unknown }).populate
 
   /** The `populate` of the draft read the route sent to the CMS. */
   function populateSent(call = 0): { sections: { on: Record<string, unknown> } } {
@@ -280,14 +280,14 @@ describe('a grant bound to a reference', () => {
     expect(rendered.length).toBe(6)
   })
 
-  it('writes the lists of the request of a reference as [], and those of any other request with their positions', async () => {
+  it('writes the lists of the request of a reference as one value each, and those of any other request with their positions', async () => {
     const query = { populate: { cover: { fields: ['url', 'mime'] } } }
     strapiFetch.mockResolvedValueOnce({ data: { documentId: 'page-1' }, meta: referenceMeta })
     await fetchPreviewDraft(event, 'the-grant', 'page-1', query, { allowSystem: true, measure: 'reference' })
     strapiFetch.mockResolvedValueOnce({ data: { documentId: 'page-1' }, meta: { actor: 'admin' } })
     await fetchPreviewDraft(event, 'the-grant', 'page-1', query)
     expect(strapiFetch.mock.calls.map(([path]) => path)).toEqual([
-      '/api/micelio/preview/draft?populate[cover][fields][]=url&populate[cover][fields][]=mime&documentId=page-1',
+      '/api/micelio/preview/draft?populate[cover][fields]=url,mime&documentId=page-1',
       '/api/micelio/preview/draft?populate%5Bcover%5D%5Bfields%5D%5B0%5D=url&populate%5Bcover%5D%5Bfields%5D%5B1%5D=mime&documentId=page-1',
     ])
   })
@@ -296,7 +296,7 @@ describe('a grant bound to a reference', () => {
     const handlers = await routes()
     strapiFetch.mockResolvedValueOnce({ data: publishedPage('2026-11-23T08:01:00.000Z'), meta: referenceMeta })
     await handlers.weight(weightRequest(handlers, { mode: 'dynamic', measure: 'reference' }) as unknown as H3Event)
-    expect(populateSent(0)).toEqual(asSent(REFERENCE_PAGE_POPULATE))
+    expect(populateSent(0)).toEqual(asSent(REFERENCE_PAGE_POPULATE, 'comma'))
     // A Node server answers 431 past 16 KiB of request line and headers: the line keeps 2 KiB for the headers (the API token, the grant, the forwarded address)
     const [sentPath] = strapiFetch.mock.calls[0] as [string]
     expect(sentPath.length).toBeLessThanOrEqual(14 * 1024)

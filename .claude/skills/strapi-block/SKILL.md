@@ -27,6 +27,9 @@ A block travels through five places. Missing one gives an empty block, a 400 fro
    name the fields in `server/lib/publicShapes.ts` for an article block, and bind
    `v-bind="optionAttributes(section)"` on the component's root.
    A new name or value is a minor of the theme contract (`docs/themes/contract-changelog.md`).
+   A content field of the component that has the name of an option (`columns` of `shared.table`)
+   goes in `CONTENT_OPTION_NAMES` (`app/constants/block-options.ts`),
+   or the article route drops it as an option the block does not expose.
 
 If the block feeds the table of contents, citations or figure numbering, update `app/helpers/toc.ts`, `citations.ts` or `figures.ts` and their tests.
 

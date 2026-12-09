@@ -1,0 +1,78 @@
+/* The `table` block (`shared.table`): the box scrolls, never the page. main.css imports this file after prose.css: its rules replace the table
+   rules of prose.css at the same specificity. */
+.myc-table {
+    container-type: inline-size;
+    min-width: 0;
+    overflow-x: auto;
+    color: var(--ink);
+}
+
+.myc-table:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.myc-table table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font: var(--text-body);
+}
+
+.myc-table caption {
+    padding-bottom: var(--space-3);
+    color: var(--ink-muted);
+    text-align: start;
+}
+
+/* The caption is as wide as the table: this keeps its text in the box while the table scrolls */
+.myc-table-caption {
+    display: inline-block;
+    position: sticky;
+    inset-inline-start: 0;
+    max-width: 100cqi;
+}
+
+.myc-table :is(th, td) {
+    padding: var(--myc-cell-pad, var(--space-3) var(--space-4));
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: normal;
+}
+
+.myc-table thead th {
+    color: var(--ink-muted);
+    font: var(--text-eyebrow);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+}
+
+.myc-table tbody th {
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.myc-table .myc-table-center {
+    text-align: center;
+}
+
+.myc-prose .myc-table {
+    margin: 32px 0;
+}
+
+/* Density: on the block itself in an article, on its section in a page */
+.myc-table[data-density="compact"],
+[data-section="table"][data-density="compact"] .myc-table {
+    --myc-cell-pad: var(--space-1) var(--space-2);
+}
+
+/* Width: in an article `wide` and `full` break out of the text column; a page's section carries the width itself */
+@media (min-width: 900px) {
+    .myc-table:is([data-width="wide"], [data-width="full"]) {
+        margin-inline: calc(-1 * var(--space-8));
+    }
+}

@@ -9552,6 +9552,9 @@
             "$ref": "#/components/schemas/CodeSection"
           },
           {
+            "$ref": "#/components/schemas/TableSection"
+          },
+          {
             "$ref": "#/components/schemas/ReusableSection"
           },
           {
@@ -10878,6 +10881,9 @@
             "$ref": "#/components/schemas/CodeSection"
           },
           {
+            "$ref": "#/components/schemas/TableSection"
+          },
+          {
             "$ref": "#/components/schemas/GalleryTarget"
           },
           {
@@ -11806,6 +11812,9 @@
             "$ref": "#/components/schemas/CodeBlock"
           },
           {
+            "$ref": "#/components/schemas/TableBlock"
+          },
+          {
             "$ref": "#/components/schemas/SliderBlock"
           },
           {
@@ -12612,6 +12621,75 @@
         "additionalProperties": false,
         "description": "A slide with its own caption and credit."
       },
+      "StrapiTableColumn": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "align": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "center"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A column of a table: its header label and how its cells align."
+      },
+      "StrapiTableRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cells": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A row of a table: one string for each column."
+      },
       "StrapiTagRef": {
         "type": "object",
         "properties": {
@@ -12702,6 +12780,177 @@
         ],
         "additionalProperties": false,
         "description": "Whether the sign-up worked, and the message to show in the visitor's language."
+      },
+      "TableBlock": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "__component": {
+            "type": "string",
+            "const": "shared.table"
+          },
+          "blockId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "density": {
+            "type": "string",
+            "enum": [
+              "comfortable",
+              "compact"
+            ]
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "prose",
+              "wide",
+              "full"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StrapiTableColumn"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StrapiTableRow"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headerColumn": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "__component"
+        ],
+        "additionalProperties": false,
+        "description": "A table of data with a caption and header cells."
+      },
+      "TableColumn": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A column of a table: its header label and how its cells align."
+      },
+      "TableRow": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "cells"
+        ],
+        "additionalProperties": false,
+        "description": "A row of a table: one string for each column."
+      },
+      "TableSection": {
+        "type": "object",
+        "properties": {
+          "__component": {
+            "type": "string",
+            "const": "shared.table"
+          },
+          "density": {
+            "type": "string",
+            "enum": [
+              "comfortable",
+              "compact"
+            ]
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "prose",
+              "wide",
+              "full"
+            ]
+          },
+          "blockId": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "columns": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableColumn"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableRow"
+            }
+          },
+          "headerColumn": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "__component",
+          "columns",
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "The `table` block in a page: a table of data with a caption and header cells, as in an article."
       },
       "TagCount": {
         "type": "object",

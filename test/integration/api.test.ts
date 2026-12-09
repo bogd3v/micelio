@@ -1189,7 +1189,7 @@ describe('/api/pages/[slug]', () => {
     const populate = request.query.populate as { sections: { on: Record<string, unknown> } }
     // The page asks for the prose block (`shared.rich-text`) right after `section.rich-text`, where `PAGE_POPULATE` lists it, and last for the reference (`section.reusable`), reduced to its target's document id
     const afterRichText = COMPONENTS.indexOf('section.rich-text') + 1
-    expect(Object.keys(populate.sections.on)).toEqual([...COMPONENTS.slice(0, afterRichText), 'shared.rich-text', 'shared.code', ...COMPONENTS.slice(afterRichText), 'section.reusable'])
+    expect(Object.keys(populate.sections.on)).toEqual([...COMPONENTS.slice(0, afterRichText), 'shared.rich-text', 'shared.code', 'shared.table', ...COMPONENTS.slice(afterRichText), 'section.reusable'])
     expect(populate.sections.on['section.reusable']).toEqual({ populate: { group: 'true', reusableBlock: { fields: ['documentId'] } } })
   })
 
@@ -1219,13 +1219,13 @@ describe('/api/pages/[slug]', () => {
     expect(lists.map(list => (list.posts?.length ?? 0) > 0)).toEqual([true, true, true, true, false, false])
   })
 
-  it.each([['en', 'showcase', 'muestra'], ['es', 'muestra', 'showcase']])('returns the %s showcase with its 14 sections', async (locale, slug, other) => {
+  it.each([['en', 'showcase', 'muestra'], ['es', 'muestra', 'showcase']])('returns the %s showcase with its 15 sections', async (locale, slug, other) => {
     const response = await fetch(`/api/pages/${slug}?locale=${locale}`)
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600')
     const page = await response.json() as PageBody
     expect(page.slug).toBe(slug)
-    expect(page.sections.map(item => item.__component)).toEqual(COMPONENTS)
+    expect(page.sections.map(item => item.__component)).toEqual([...COMPONENTS, 'shared.table'])
     expect(page.seo).toMatchObject({ metaImage: { url: '/uploads/page-og.png' } })
     expect(page.translations).toEqual([{ locale: locale === 'en' ? 'es' : 'en', slug: other }])
   })
@@ -2929,7 +2929,7 @@ describe('the weight of a draft (bogd3v/micelio#730)', () => {
     expect(response.headers.get('referrer-policy')).toBe('no-referrer')
     const sections = (await (await fetch('/api/drafts/pages/doc-page-draft?locale=en', { headers: { cookie } })).json() as { page: { sections: Array<{ __component: string }> } }).page.sections
     expect(report!.mode).toBe('dynamic')
-    expect(report!.blocks.map(block => block.id)).toEqual(sections.map(section => section.__component.replace('section.', '')))
+    expect(report!.blocks.map(block => block.id)).toEqual(sections.map(section => section.__component.replace(/^(?:section|shared)\./, '')))
     expect(report!.blocks.length).toBeGreaterThan(5)
     for (const part of ['htmlKb', 'cssKb', 'jsKb', 'fontKb', 'imagesKb'] as const) expect(report![part], part).toBeGreaterThan(0)
     // The sum of the parts is the total, within the rounding of five numbers to a tenth

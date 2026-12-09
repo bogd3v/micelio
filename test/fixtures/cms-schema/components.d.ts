@@ -393,6 +393,8 @@ export interface SectionCta extends Struct.ComponentSchema {
     blockId: Schema.Attribute.String
     eyebrow: Schema.Attribute.String
     group: Schema.Attribute.Component<'section.group', false>
+    iconStyle: Schema.Attribute.Enumeration<['outline', 'filled']> &
+      Schema.Attribute.DefaultTo<'outline'>
     primaryLink: Schema.Attribute.Component<'section.link', false>
     secondaryLink: Schema.Attribute.Component<'section.link', false>
     text: Schema.Attribute.Text
@@ -488,8 +490,10 @@ export interface SectionFeatureItem extends Struct.ComponentSchema {
     icon: 'star'
   }
   attributes: {
+    badges: Schema.Attribute.Component<'shared.badge', true>
     icon: Schema.Attribute.Media<'images'>
     itemId: Schema.Attribute.String
+    link: Schema.Attribute.Component<'section.link', false>
     text: Schema.Attribute.Text
     title: Schema.Attribute.String & Schema.Attribute.Required
   }
@@ -509,6 +513,7 @@ export interface SectionGallery extends Struct.ComponentSchema {
     eyebrow: Schema.Attribute.String
     group: Schema.Attribute.Component<'section.group', false>
     images: Schema.Attribute.Media<'images', true> & Schema.Attribute.Required
+    items: Schema.Attribute.Component<'shared.slide', true>
     title: Schema.Attribute.String
     tone: Schema.Attribute.Enumeration<['default', 'raised', 'accent']> &
       Schema.Attribute.DefaultTo<'default'>
@@ -534,16 +539,21 @@ export interface SectionGroup extends Struct.ComponentSchema {
 export interface SectionHero extends Struct.ComponentSchema {
   collectionName: 'components_section_heroes'
   info: {
-    description: 'Opening section: title, text, calls to action and media'
+    description: 'Opening section: title, text, calls to action, media and background'
     displayName: 'Hero'
     icon: 'landscape'
   }
   attributes: {
     align: Schema.Attribute.Enumeration<['start', 'center']> & Schema.Attribute.DefaultTo<'start'>
     anchor: Schema.Attribute.String
+    background: Schema.Attribute.Media<'images' | 'videos'>
+    badge: Schema.Attribute.Component<'section.hero-badge', false>
     blockId: Schema.Attribute.String
     eyebrow: Schema.Attribute.String
     group: Schema.Attribute.Component<'section.group', false>
+    height: Schema.Attribute.Enumeration<['s', 'm', 'l', 'full']> & Schema.Attribute.DefaultTo<'m'>
+    iconStyle: Schema.Attribute.Enumeration<['outline', 'filled']> &
+      Schema.Attribute.DefaultTo<'outline'>
     media: Schema.Attribute.Media<'images' | 'videos'>
     primaryLink: Schema.Attribute.Component<'section.link', false>
     secondaryLink: Schema.Attribute.Component<'section.link', false>
@@ -554,6 +564,19 @@ export interface SectionHero extends Struct.ComponentSchema {
     variant: Schema.Attribute.Enumeration<['centered', 'split', 'full-bleed']> &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'centered'>
+  }
+}
+
+export interface SectionHeroBadge extends Struct.ComponentSchema {
+  collectionName: 'components_section_hero_badges'
+  info: {
+    description: "A short label above the hero's title, with an optional icon; it renders only with a text"
+    displayName: 'Hero badge'
+    icon: 'priceTag'
+  }
+  attributes: {
+    icon: Schema.Attribute.String & Schema.Attribute.CustomField<'plugin::micelio.icon'>
+    text: Schema.Attribute.String
   }
 }
 
@@ -630,6 +653,8 @@ export interface SectionMediaShowcase extends Struct.ComponentSchema {
     align: Schema.Attribute.Enumeration<['start', 'center']> & Schema.Attribute.DefaultTo<'start'>
     blockId: Schema.Attribute.String
     group: Schema.Attribute.Component<'section.group', false>
+    iconStyle: Schema.Attribute.Enumeration<['outline', 'filled']> &
+      Schema.Attribute.DefaultTo<'outline'>
     link: Schema.Attribute.Component<'section.link', false>
     media: Schema.Attribute.Media<'images' | 'videos'> & Schema.Attribute.Required
     text: Schema.Attribute.RichText
@@ -737,6 +762,8 @@ export interface SectionPricing extends Struct.ComponentSchema {
     blockId: Schema.Attribute.String
     eyebrow: Schema.Attribute.String
     group: Schema.Attribute.Component<'section.group', false>
+    iconStyle: Schema.Attribute.Enumeration<['outline', 'filled']> &
+      Schema.Attribute.DefaultTo<'outline'>
     plans: Schema.Attribute.Component<'section.plan', true> &
       Schema.Attribute.SetMinMax<
         {
@@ -906,6 +933,21 @@ export interface SectionTestimonials extends Struct.ComponentSchema {
     variant: Schema.Attribute.Enumeration<['single', 'grid']> &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'single'>
+  }
+}
+
+export interface SharedBadge extends Struct.ComponentSchema {
+  collectionName: 'components_shared_badges'
+  info: {
+    description: "A short label with an optional link and an icon of the catalogue or a brand's own mark, not both"
+    displayName: 'Badge'
+    icon: 'priceTag'
+  }
+  attributes: {
+    customIcon: Schema.Attribute.Media<'images'>
+    icon: Schema.Attribute.String & Schema.Attribute.CustomField<'plugin::micelio.icon'>
+    label: Schema.Attribute.String & Schema.Attribute.Required
+    url: Schema.Attribute.String
   }
 }
 
@@ -1394,6 +1436,7 @@ declare module '@strapi/strapi' {
       'section.gallery': SectionGallery
       'section.group': SectionGroup
       'section.hero': SectionHero
+      'section.hero-badge': SectionHeroBadge
       'section.link': SectionLink
       'section.logo': SectionLogo
       'section.logo-cloud': SectionLogoCloud
@@ -1409,6 +1452,7 @@ declare module '@strapi/strapi' {
       'section.stats': SectionStats
       'section.testimonial': SectionTestimonial
       'section.testimonials': SectionTestimonials
+      'shared.badge': SharedBadge
       'shared.code': SharedCode
       'shared.image-credit': SharedImageCredit
       'shared.media': SharedMedia

@@ -3,6 +3,9 @@ import { SLUG_PATTERN } from '~/constants/slug'
 import type {
   StrapiBlock,
   StrapiCode,
+  StrapiTable,
+  StrapiTableColumn,
+  StrapiTableRow,
   StrapiContact,
   StrapiContactLink,
   StrapiFact,
@@ -296,6 +299,30 @@ const codeSchema = responseSchema<StrapiCode>()(
   }).meta({ id: 'CodeBlock', description: 'Code with a file name, highlighted lines and a caption, highlighted on the server.' }),
 )
 
+/** A column of a table block. */
+const tableColumnSchema = responseSchema<StrapiTableColumn>()(
+  z.strictObject({ id: z.int().optional(), itemId: z.string().nullish(), label: z.string().nullish(), align: z.enum(['start', 'center']).nullish() }).meta({ id: 'StrapiTableColumn', description: 'A column of a table: its header label and how its cells align.' }),
+)
+
+/** A row of a table block. */
+const tableRowSchema = responseSchema<StrapiTableRow>()(
+  z.strictObject({ id: z.int().optional(), itemId: z.string().nullish(), cells: z.array(z.string()).nullish() }).meta({ id: 'StrapiTableRow', description: 'A row of a table: one string for each column.' }),
+)
+
+/** A table block (`shared.table`). */
+const tableSchema = responseSchema<StrapiTable>()(
+  z.strictObject({
+    id: z.int(),
+    __component: z.literal('shared.table'),
+    blockId: z.string().nullish(),
+    ...optionResponseShape('shared.table'),
+    caption: z.string().nullish(),
+    columns: z.array(tableColumnSchema).nullish(),
+    rows: z.array(tableRowSchema).nullish(),
+    headerColumn: z.boolean().nullish(),
+  }).meta({ id: 'TableBlock', description: 'A table of data with a caption and header cells.' }),
+)
+
 /** One slide of a slider. */
 const slideSchema = responseSchema<StrapiSlide>()(
   z.strictObject({ id: z.int().optional(), itemId: z.string().nullish(), file: mediaFileSchema, caption: z.string().nullish(), credit: imageCreditSchema.nullish() }).meta({ id: 'StrapiSlide', description: 'A slide with its own caption and credit.' }),
@@ -319,6 +346,7 @@ export const strapiBlockSchema = responseSchema<StrapiBlock>()(
     mediaBlockSchema,
     playgroundSchema,
     codeSchema,
+    tableSchema,
     sliderSchema,
     profileSchema,
     statementSchema,

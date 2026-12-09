@@ -36,7 +36,7 @@ for (const entry of PAGES) {
   test(`${entry.path} renders every section with one h1 and its SEO`, async ({ page, request }) => {
     const response = await page.goto(entry.path, { waitUntil: 'networkidle' })
     expect(response?.status()).toBe(200)
-    await expect(page.locator('[data-section]')).toHaveCount(14)
+    await expect(page.locator('[data-section]')).toHaveCount(15)
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     // The hero opens the page, so its title is the h1
     await expect(page.locator('[data-section="hero"] h1')).toHaveCount(1)

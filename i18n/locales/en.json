@@ -357,6 +357,9 @@
     "goHome": "Go Home"
   },
   "myc": {
+    "table": {
+      "label": "Table"
+    },
     "figure": {
       "number": "Fig. {n}",
       "kind": {

@@ -9,6 +9,7 @@ import { optionInputShape } from '~/schemas/blockOptions'
 import { BLOCK_OPTIONS } from '~/interfaces/block-options'
 import { highlightLines } from '~/helpers/code'
 import { CODE_LANGUAGES, highlightCodeLines } from '~/helpers/highlight'
+import { tableCells } from '~/helpers/table'
 
 /** Fewest posts a `section.post-list` shows: its `count` is clamped up to this. */
 export const POST_LIST_MIN = 1
@@ -303,6 +304,16 @@ function sectionSchemas(context: PageContext, { media, link }: ReturnType<typeof
       highlight: z.unknown().optional().transform(highlightLines).transform(lines => lines?.length ? lines : undefined),
       caption: optional(text),
     }).transform(section => ({ ...section, lines: highlightCodeLines(section.code, section.language) })),
+    'shared.table': z.object({
+      __component: z.literal('shared.table'),
+      ...optionInputShape('shared.table'),
+      blockId: optional(text),
+      caption: optional(text),
+      // Every column is kept, whatever it holds: dropping one would move the cells under another header. A table with none is left out
+      columns: z.array(z.object({ itemId: optional(text), label: optional(text), align: optional(z.enum(['start', 'center'])) })).min(1),
+      rows: z.array(z.object({ itemId: optional(text), cells: z.unknown().transform(tableCells) })).catch([]),
+      headerColumn: optional(z.boolean()),
+    }),
     'section.gallery': z.object({
       __component: z.literal('section.gallery'),
       ...optionInputShape('section.gallery'),

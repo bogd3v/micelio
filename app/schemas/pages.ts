@@ -22,6 +22,9 @@ import type {
   PricingPlan,
   PricingSection,
   CodeSection,
+  TableColumn,
+  TableRow,
+  TableSection,
   ProseSection,
   ReusableSection,
   ReusableTarget,
@@ -330,6 +333,26 @@ const codeSchema = responseSchema<CodeSection>()(
   }).meta({ id: 'CodeSection', description: 'The `code` block in a page: code with a file name, highlighted lines and a caption, as in an article.' }),
 )
 
+const tableColumnSchema = responseSchema<TableColumn>()(
+  z.strictObject({ itemId: z.string().optional(), label: z.string().optional(), align: z.enum(['start', 'center']).optional() }).meta({ id: 'TableColumn', description: 'A column of a table: its header label and how its cells align.' }),
+)
+
+const tableRowSchema = responseSchema<TableRow>()(
+  z.strictObject({ itemId: z.string().optional(), cells: z.array(z.string()) }).meta({ id: 'TableRow', description: 'A row of a table: one string for each column.' }),
+)
+
+const tableSchema = responseSchema<TableSection>()(
+  z.strictObject({
+    __component: z.literal('shared.table'),
+    ...optionResponseShape('shared.table'),
+    blockId: z.string().optional(),
+    caption: z.string().optional(),
+    columns: z.array(tableColumnSchema).min(1),
+    rows: z.array(tableRowSchema),
+    headerColumn: z.boolean().optional(),
+  }).meta({ id: 'TableSection', description: 'The `table` block in a page: a table of data with a caption and header cells, as in an article.' }),
+)
+
 const gallerySchema = responseSchema<GallerySection>()(
   z.strictObject({
     __component: z.literal('section.gallery'),
@@ -376,6 +399,7 @@ const reusableTargetSchema = responseSchema<ReusableTarget>()(
     richTextSchema,
     proseSchema,
     codeSchema,
+    tableSchema,
     gallerySchema.omit({ group: true }).meta({ id: 'GalleryTarget' }),
     sceneSchema.omit({ group: true }).meta({ id: 'SceneTarget' }),
   ]).meta({ id: 'ReusableTarget', description: 'The block of a reusable block: any section but a reference, with no `group` key.' }),
@@ -391,7 +415,7 @@ const reusableSchema = responseSchema<ReusableSection>()(
   }).meta({ id: 'ReusableSection', description: 'A reference to a reusable block of the page\'s site; the block it points to is what renders.' }),
 )
 
-/** Any section of a page, by `__component`; one schema per member of `PAGE_SECTION_COMPONENTS`, and one each for `shared.rich-text` (`prose`) and `shared.code` (`code`). */
+/** Any section of a page, by `__component`; one schema per member of `PAGE_SECTION_COMPONENTS`, and one each for `shared.rich-text` (`prose`), `shared.code` (`code`) and `shared.table` (`table`). */
 export const pageSectionSchema = responseSchema<PageSection>()(
   z.discriminatedUnion('__component', [
     heroSchema,
@@ -408,6 +432,7 @@ export const pageSectionSchema = responseSchema<PageSection>()(
     richTextSchema,
     proseSchema,
     codeSchema,
+    tableSchema,
     reusableSchema,
     gallerySchema,
     sceneSchema,

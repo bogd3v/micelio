@@ -191,7 +191,7 @@ describe('hooks.json', () => {
       const [section, list] = entry.split(': ')
       return [section, list!.split(', ')]
     }))
-    expect(raw.attributes['data-section']!.values.filter(id => id !== 'rich-text' && id !== 'code').sort()).toEqual(Object.keys(variants).sort())
+    expect(raw.attributes['data-section']!.values.filter(id => id !== 'rich-text' && id !== 'code' && id !== 'table').sort()).toEqual(Object.keys(variants).sort())
     expect(variants['hero']).toEqual(['centered', 'split', 'full-bleed'])
     expect(Object.values(variants).flat()).toHaveLength(30)
   })

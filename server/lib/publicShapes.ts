@@ -1,5 +1,6 @@
 import { allow, each, fields, variants } from '~/helpers/allowList'
 import { exposedOptions, parseOption } from '~/helpers/blockOptions'
+import { CONTENT_OPTION_NAMES } from '~/constants/block-options'
 import { BLOCK_OPTION_NAMES } from '~/interfaces/block-options'
 import type { OptionBlockUid } from '~/interfaces/block-options'
 import type { Shape } from '~/helpers/allowList'
@@ -93,7 +94,7 @@ export const articleShape: Shape = fields({
   // The draft strip shows when the draft was last edited
   updatedAt: true,
   coverCredit: credit,
-  blocks: each(variants('__component', { ...sharedBlocks, 'shared.code': fields({ id: true, __component: true, blockId: true, code: true, language: true, filename: true, highlight: true, caption: true, lines: true, ...optionFields('shared.code') }), 'shared.playground': fields({ id: true, __component: true, blockId: true, runtime: true, code: true, expectedOutput: true, setup: true, caption: true, ...optionFields('shared.playground') }) })),
+  blocks: each(variants('__component', { ...sharedBlocks, 'shared.code': fields({ id: true, __component: true, blockId: true, code: true, language: true, filename: true, highlight: true, caption: true, lines: true, ...optionFields('shared.code') }), 'shared.table': fields({ id: true, __component: true, blockId: true, caption: true, columns: each(fields({ id: true, itemId: true, label: true, align: true })), rows: each(fields({ id: true, itemId: true, cells: true })), headerColumn: true, ...optionFields('shared.table') }), 'shared.playground': fields({ id: true, __component: true, blockId: true, runtime: true, code: true, expectedOutput: true, setup: true, caption: true, ...optionFields('shared.playground') }) })),
   references: each(reference),
   localizations: each(localization),
 })
@@ -112,11 +113,12 @@ export const aboutShape: Shape = fields({ id: true, documentId: true, title: tru
 
 /**
  * Keeps in each block the presentation options it exposes and whose value it offers, as strings, and drops the rest (`null` included).
- * Every other field passes as it is.
+ * Every other field passes as it is, and so does a content field with an option's name (`CONTENT_OPTION_NAMES`: the `columns` of a table).
  */
 function keepValidOptions<B extends { __component: string }>(blocks: B[] | null | undefined): B[] | null | undefined {
   return blocks?.map((block) => {
-    const kept = Object.fromEntries(Object.entries(block).filter(([key]) => !(BLOCK_OPTION_NAMES as readonly string[]).includes(key)))
+    const content = CONTENT_OPTION_NAMES[block.__component] ?? []
+    const kept = Object.fromEntries(Object.entries(block).filter(([key]) => content.includes(key) || !(BLOCK_OPTION_NAMES as readonly string[]).includes(key)))
     for (const name of exposedOptions(block.__component)) {
       const value = parseOption(block.__component, name, (block as Record<string, unknown>)[name])
       if (value !== undefined) kept[name] = value

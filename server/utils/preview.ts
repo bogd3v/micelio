@@ -101,8 +101,8 @@ export interface PreviewDraftRead<T> {
  * The locale is the grant's, so none is sent. A refusal of the grant (404), of the frontend's API token (401 or 403, also logged as `config.preview-token`), a request the CMS refuses as invalid (400, logged as `config.preview-request` with the status only: the frontend and the CMS disagree on the populate), an empty answer, an answer without a known `meta.actor`, with an override outside its grammar or with an unknown `meta.measure` (logged as `config.preview-actor`: the plugin is older than the system grant, or answers what this core does not read), a `system` actor on a route that does not allow it, a `meta.measure` that disagrees with `options.measure` and a reference answer for another document than `documentId` are the draft 404 of `draftNotFound`; any other failure is a 502, as for the editor session. A `system` grant is single use, so it is spent by this call, refused or not.
  */
 export async function fetchPreviewDraft<T>(event: H3Event, grant: string, documentId: string, query: Record<string, unknown>, options: { allowSystem?: boolean, measure?: 'reference' } = {}): Promise<PreviewDraftRead<T>> {
-  // The populate that reaches a reusable block is twice a page's: with its brackets left unencoded, and its lists written `[]` rather than with their positions, the request stays under the 16 KiB of request line and headers a Node server accepts (431 otherwise)
-  const encoding: qs.IStringifyOptions = options.measure === undefined ? {} : { encodeValuesOnly: true, arrayFormat: 'brackets' }
+  // The populate that reaches a reusable block is twice a page's: with its brackets left unencoded, and each list written as one comma-separated value (Strapi splits it) rather than one entry per item, the request stays under the 16 KiB of request line and headers a Node server accepts (431 otherwise)
+  const encoding: qs.IStringifyOptions = options.measure === undefined ? {} : { encodeValuesOnly: true, arrayFormat: 'comma' }
   const path = `/api/micelio/preview/draft?${qs.stringify({ ...query, documentId }, { skipNulls: true, ...encoding })}`
   let response: { data?: T | null, meta?: unknown }
   try {

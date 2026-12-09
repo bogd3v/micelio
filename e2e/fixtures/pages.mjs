@@ -155,6 +155,22 @@ function showcaseSections(es, landing) {
       title: t('A scene', 'Una escena'),
       text: null,
     },
+    // The `table` block (bogd3v/micelio-cms#449), here so e2e/contract/mock-shape.spec.ts compares its shape with the demo CMS's
+    {
+      id: 15,
+      __component: 'shared.table',
+      caption: t('When to sow, by crop', 'Cuándo sembrar, por cultivo'),
+      columns: [
+        { id: 1, label: t('Crop', 'Cultivo'), align: 'start' },
+        { id: 2, label: t('Sow', 'Siembra'), align: 'start' },
+        { id: 3, label: t('Days to harvest', 'Días hasta la cosecha'), align: 'center' },
+      ],
+      rows: [
+        { id: 1, cells: [t('Lettuce', 'Lechuga'), t('Spring', 'Primavera'), '60'] },
+        { id: 2, cells: [t('Tomato', 'Tomate'), t('Late spring', 'Final de primavera'), '80'] },
+      ],
+      headerColumn: true,
+    },
   ]
 }
 
@@ -239,6 +255,28 @@ const sceneHero = {
     // The `code` block in a page (bogd3v/micelio-cms#448): highlighted on the server, with its file name, a marked line and a caption
     { id: 4, __component: 'shared.code', code: '$ docker compose up --build\n# the site answers on http://localhost:3000', language: 'bash', filename: 'terminal', highlight: [1], caption: 'The command that starts the demo.' },
   ],
+  localizations: [],
+}
+
+// A table of eight columns, wider than a phone (e2e/table.spec.ts)
+const wideTable = {
+  id: 11,
+  documentId: 'page-wide-table',
+  title: 'Wide table',
+  slug: 'wide-table',
+  locale: 'en',
+  seo: null,
+  sections: [{
+    id: 1,
+    __component: 'shared.table',
+    caption: 'Harvest of each crop by month, in kilograms, as written down in the notebook of the garden.',
+    columns: ['Crop', 'January', 'February', 'March', 'April', 'September', 'October', 'November'].map((label, index) => ({ id: index + 1, label, align: index ? 'center' : 'start' })),
+    rows: [
+      { id: 1, cells: ['Lettuce', '1.2', '1.4', '2.0', '2.2', '1.8', '1.1', '0.9'] },
+      { id: 2, cells: ['Tomatoes', '0.0', '0.0', '0.4', '1.6', '3.2', '2.4', '1.0'] },
+    ],
+    headerColumn: true,
+  }],
   localizations: [],
 }
 
@@ -490,7 +528,7 @@ const linkFields = {
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, wideTable].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its
