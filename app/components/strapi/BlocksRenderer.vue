@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { StrapiBlock } from '~/interfaces'
+import { defineAsyncComponent } from 'vue'
 import type { Component } from 'vue'
 import { figureBlockKey, figureNumbers } from '~/helpers/figures'
 import StrapiRichTextBlock from '~/components/strapi/RichTextBlock.vue'
@@ -8,7 +9,6 @@ import StrapiMediaBlock from '~/components/strapi/MediaBlock.vue'
 import StrapiPlaygroundBlock from '~/components/strapi/PlaygroundBlock.vue'
 import StrapiCodeBlock from '~/components/strapi/CodeBlock.vue'
 import StrapiTableBlock from '~/components/strapi/TableBlock.vue'
-import StrapiSliderBlock from '~/components/strapi/SliderBlock.vue'
 import StrapiProfileBlock from '~/components/strapi/ProfileBlock.vue'
 import StrapiStatementBlock from '~/components/strapi/StatementBlock.vue'
 import StrapiTopicsBlock from '~/components/strapi/TopicsBlock.vue'
@@ -21,6 +21,9 @@ const props = defineProps<{
   blocks: StrapiBlock[] | null | undefined
 }>()
 
+// A chunk of its own: most articles have no gallery, and the entry every article loads would carry the carousel, the grid and their helpers (docs/performance.md, 2026-12-09)
+const SectionGallery = defineAsyncComponent(() => import('~/components/section/SectionGallery.vue'))
+
 const componentMap: Readonly<Record<StrapiBlock['__component'], Component>> = {
   'shared.rich-text': StrapiRichTextBlock,
   'shared.quote': StrapiQuoteBlock,
@@ -28,7 +31,8 @@ const componentMap: Readonly<Record<StrapiBlock['__component'], Component>> = {
   'shared.playground': StrapiPlaygroundBlock,
   'shared.code': StrapiCodeBlock,
   'shared.table': StrapiTableBlock,
-  'shared.slider': StrapiSliderBlock,
+  'shared.slider': SectionGallery,
+  'section.gallery': SectionGallery,
   'about.profile': StrapiProfileBlock,
   'about.statement': StrapiStatementBlock,
   'about.topics': StrapiTopicsBlock,
@@ -53,6 +57,13 @@ function extraProps(block: StrapiBlock): { figureNumber?: number } {
   const figureNumber = numbers.value[figureBlockKey(block)]
   return figureNumber ? { figureNumber } : {}
 }
+
+// A gallery or a slider is drawn by the section renderer, which takes the block as `section`; here it sits in the text column, with no section around it
+function propsOf(block: StrapiBlock): Record<string, unknown> {
+  return block.__component === 'section.gallery' || block.__component === 'shared.slider'
+    ? { section: block, bare: true, ...extraProps(block) }
+    : { block, ...extraProps(block) }
+}
 </script>
 
 <template>
@@ -60,8 +71,7 @@ function extraProps(block: StrapiBlock): { figureNumber?: number } {
     :is="componentMap[block.__component]"
     v-for="block in knownBlocks"
     :key="keyOf(block)"
-    :block="block"
-    v-bind="extraProps(block)"
+    v-bind="propsOf(block)"
   />
 </template>
 

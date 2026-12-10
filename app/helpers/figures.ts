@@ -1,5 +1,6 @@
 import type {
   StrapiBlock,
+  StrapiGallery,
   StrapiImageCredit,
   StrapiImageLicense,
   StrapiMedia,
@@ -75,9 +76,17 @@ export function mediaCaption(block: StrapiMedia): string {
   return text(block.caption) || text(block.file?.caption)
 }
 
+/** Whether a gallery of an article has a caption or a credit under any of its pictures (the plain `images` keep the caption of their file). */
+function galleryHasFigcaption(block: StrapiGallery): boolean {
+  if (block.items?.length) return block.items.some(item => Boolean(item.file) && Boolean(text(item.caption) || item.credit))
+  return (block.images ?? []).some(file => Boolean(text(file.caption)))
+}
+
 function hasFigcaption(block: StrapiBlock): boolean {
   if (block.__component === 'shared.media') return Boolean(block.file) && Boolean(mediaCaption(block) || block.credit)
   if (block.__component === 'shared.slider') return slidesOf(block).some(slide => Boolean(text(slide.caption) || slide.credit))
+  // Only a slider carries a figure number; a grid or a masonry captions each picture on its own
+  if (block.__component === 'section.gallery') return block.variant === 'slider' && galleryHasFigcaption(block)
   return false
 }
 

@@ -1,4 +1,4 @@
-import type { StrapiMedia, StrapiSlider } from './media'
+import type { StrapiGallery, StrapiMedia, StrapiSlider } from './media'
 import type {
   StrapiContact,
   StrapiOpenSource,
@@ -27,6 +27,7 @@ export type StrapiBlock
     | StrapiCode
     | StrapiTable
     | StrapiSlider
+    | StrapiGallery
     | StrapiProfile
     | StrapiStatement
     | StrapiTopics

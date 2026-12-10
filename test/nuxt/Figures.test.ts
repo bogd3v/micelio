@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import MycFigureCredit from '~/components/myc/MycFigureCredit.vue'
 import StrapiMediaBlock from '~/components/strapi/MediaBlock.vue'
-import StrapiSliderBlock from '~/components/strapi/SliderBlock.vue'
+import StrapiSliderBlock from '~/components/section/SectionGallery.vue'
 import StrapiBlocksRenderer from '~/components/strapi/BlocksRenderer.vue'
 import type { StrapiBlock, StrapiImageCredit, StrapiMedia, StrapiSlide, StrapiSlider } from '~/interfaces'
 
@@ -81,7 +81,7 @@ describe('StrapiSliderBlock', () => {
   }
 
   it('changes the caption and credit with the active slide and announces it', async () => {
-    const wrapper = await mountSuspended(StrapiSliderBlock, { props: { block: slider, figureNumber: 3 } })
+    const wrapper = await mountSuspended(StrapiSliderBlock, { props: { section: slider, figureNumber: 3 } })
     const caption = wrapper.get('figcaption')
     expect(caption.attributes('aria-live')).toBe('polite')
     expect(caption.get('.myc-fig-cap').text()).toBe('Fig. 03 First slide')
@@ -93,9 +93,9 @@ describe('StrapiSliderBlock', () => {
 
   it('keys the slides by itemId, so a reorder moves their nodes', async () => {
     const slide = (itemId: string | undefined, url: string): StrapiSlide => ({ itemId, file: { url } })
-    const wrapper = await mountSuspended(StrapiSliderBlock, { props: { block: { ...slider, items: [slide('s-a', '/a.jpg'), slide('s-b', '/b.jpg')] } } })
+    const wrapper = await mountSuspended(StrapiSliderBlock, { props: { section: { ...slider, items: [slide('s-a', '/a.jpg'), slide('s-b', '/b.jpg')] } } })
     const [first, second] = wrapper.findAll('.myc-slider-slide').map(node => node.element)
-    await wrapper.setProps({ block: { ...slider, items: [slide('s-b', '/b.jpg'), slide('s-a', '/a.jpg')] } })
+    await wrapper.setProps({ section: { ...slider, items: [slide('s-b', '/b.jpg'), slide('s-a', '/a.jpg')] } })
     const slides = wrapper.findAll('.myc-slider-slide')
     expect(slides.map(node => node.get('img').attributes('src'))).toEqual([expect.stringContaining('b.jpg'), expect.stringContaining('a.jpg')])
     expect(slides[0]!.element).toBe(second)
@@ -104,7 +104,7 @@ describe('StrapiSliderBlock', () => {
 
   it('still shows legacy files', async () => {
     const wrapper = await mountSuspended(StrapiSliderBlock, {
-      props: { block: { id: 4, __component: 'shared.slider', files: [{ url: '/a.jpg' }, { url: '/b.jpg' }] } },
+      props: { section: { id: 4, __component: 'shared.slider', files: [{ url: '/a.jpg' }, { url: '/b.jpg' }] } },
     })
     expect(wrapper.findAll('img')).toHaveLength(2)
     expect(wrapper.find('figcaption').exists()).toBe(false)

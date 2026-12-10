@@ -6,6 +6,7 @@ import type {
   FaqSection,
   FeatureGridSection,
   FeatureItem,
+  GalleryItem,
   GallerySection,
   HeroSection,
   LogoCloudSection,
@@ -40,7 +41,7 @@ import type { PostTranslation } from '~/interfaces/strapi-post'
 import { BLOCK_OPTIONS } from '~/interfaces/block-options'
 import { CODE_LANGUAGES } from '~/helpers/highlight'
 import { optionResponseShape } from './blockOptions'
-import { iconSymbolsSchema } from './blocks'
+import { iconSymbolsSchema, imageCreditSchema } from './blocks'
 import { postListItemSchema } from './posts'
 import { responseSchema } from './response'
 
@@ -353,6 +354,15 @@ const tableSchema = responseSchema<TableSection>()(
   }).meta({ id: 'TableSection', description: 'The `table` block in a page: a table of data with a caption and header cells, as in an article.' }),
 )
 
+const galleryItemSchema = responseSchema<GalleryItem>()(
+  z.strictObject({
+    itemId: z.string().optional(),
+    file: pageMediaSchema,
+    caption: z.string().optional(),
+    credit: imageCreditSchema.optional(),
+  }).meta({ id: 'GalleryItem', description: 'A picture of a gallery with its caption and its credit.' }),
+)
+
 const gallerySchema = responseSchema<GallerySection>()(
   z.strictObject({
     __component: z.literal('section.gallery'),
@@ -360,10 +370,11 @@ const gallerySchema = responseSchema<GallerySection>()(
     ...groupShape,
     ...sectionHeadShape,
     blockId: z.string().optional(),
-    variant: z.enum(['grid', 'masonry']),
+    variant: z.enum(['grid', 'masonry', 'slider']),
     title: z.string().optional(),
-    images: z.array(pageMediaSchema),
-  }).meta({ id: 'GallerySection', description: 'A grid or a masonry of images.' }),
+    items: z.array(galleryItemSchema).optional().meta({ description: 'The pictures, each with its own caption and credit. The section draws them and, when there are none, `images`.' }),
+    images: z.array(pageMediaSchema).optional().meta({ description: 'The plain files stored before `items`.' }),
+  }).meta({ id: 'GallerySection', description: 'A grid, a masonry or a slider of pictures, each linked to its file.' }),
 )
 
 const sceneSchema = responseSchema<SceneSection>()(

@@ -32,6 +32,7 @@ const sharedBlocks = {
   'shared.quote': fields({ id: true, __component: true, blockId: true, body: true, html: true, title: true, ...optionFields('shared.quote') }),
   'shared.media': fields({ id: true, __component: true, blockId: true, file: media, caption: true, credit, ...optionFields('shared.media') }),
   'shared.slider': fields({ id: true, __component: true, blockId: true, items: each(fields({ id: true, itemId: true, file: media, caption: true, credit })), files: each(media), ...optionFields('shared.slider') }),
+  'section.gallery': fields({ id: true, __component: true, blockId: true, variant: true, eyebrow: true, anchor: true, title: true, items: each(fields({ id: true, itemId: true, file: media, caption: true, credit })), images: each(media), ...optionFields('section.gallery') }),
 }
 
 const fact = fields({ id: true, label: true, value: true, mono: true })

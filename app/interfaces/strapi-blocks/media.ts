@@ -111,3 +111,26 @@ export interface StrapiSlider extends BlockOptions<'shared.slider'> {
   /** Plain uploads, used when `items` is empty; their captions come from the files. */
   files?: StrapiMediaFile[] | null
 }
+
+/**
+ * A gallery of an article or of the About page, `section.gallery` in the `blocks` zone.
+ *
+ * @remarks
+ * The same component a page draws in its `sections`, with the shape `StrapiSlide` gives its `items`. A gallery stored before the CMS moved its content has `images` and no `items`; the renderer draws `items` and, when there are none, `images`.
+ *
+ * @public
+ */
+export interface StrapiGallery extends BlockOptions<'section.gallery'> {
+  id: number
+  __component: 'section.gallery'
+  /** The stable id of this block instance, opaque and unique in its zone; `null` or absent in content stored before the CMS generated ids. */
+  blockId?: string | null
+  variant?: 'grid' | 'masonry' | 'slider' | null
+  eyebrow?: string | null
+  anchor?: string | null
+  title?: string | null
+  /** The pictures, each with its own caption and credit. */
+  items?: StrapiSlide[] | null
+  /** The plain uploads of the shape before `items`, drawn when `items` is empty; their captions come from the files. */
+  images?: StrapiMediaFile[] | null
+}

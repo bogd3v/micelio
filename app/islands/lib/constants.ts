@@ -43,4 +43,12 @@ export const HEAVY_ISLANDS: readonly HeavyIsland[] = [
     motion: true,
     budget: 'scene',
   },
+  {
+    id: 'lightbox',
+    entry: 'lightbox',
+    trigger: 'visible',
+    fallback: 'the link of each picture to its file',
+    features: [],
+    budget: 'lightbox',
+  },
 ]

@@ -7,7 +7,7 @@ import BlogCommentSection from '~/components/blog/CommentSection.vue'
 import StrapiRichTextBlock from '~/components/strapi/RichTextBlock.vue'
 import StrapiQuoteBlock from '~/components/strapi/QuoteBlock.vue'
 import StrapiMediaBlock from '~/components/strapi/MediaBlock.vue'
-import StrapiSliderBlock from '~/components/strapi/SliderBlock.vue'
+import StrapiSliderBlock from '~/components/section/SectionGallery.vue'
 import StrapiPlaygroundBlock from '~/components/strapi/PlaygroundBlock.vue'
 import BlogReferences from '~/components/blog/References.vue'
 import { numberReferences } from '~/helpers/citations'
@@ -134,7 +134,7 @@ describe('presentation options of the article blocks', () => {
     expect(quote.get('blockquote.myc-quote').attributes()).toMatchObject({ 'data-width': 'wide', 'data-align': 'center' })
     const media = await mountSuspended(StrapiMediaBlock, { props: { block: { id: 2, __component: 'shared.media', file: { url: '/a.jpg' }, ratio: '4:3' } } })
     expect(media.get('figure.myc-fig').attributes('data-ratio')).toBe('4:3')
-    const slider = await mountSuspended(StrapiSliderBlock, { props: { block: { id: 3, __component: 'shared.slider', files: [{ url: '/a.jpg' }, { url: '/b.jpg' }], ratio: '1:1' } } })
+    const slider = await mountSuspended(StrapiSliderBlock, { props: { section: { id: 3, __component: 'shared.slider', files: [{ url: '/a.jpg' }, { url: '/b.jpg' }], ratio: '1:1' } } })
     expect(slider.get('figure.myc-slider').attributes('data-ratio')).toBe('1:1')
     const playground = await mountSuspended(StrapiPlaygroundBlock, { props: { block: { id: 4, __component: 'shared.playground', runtime: 'text', code: 'x', height: 'l' } } })
     expect(playground.get('figure.myc-playground').attributes('data-height')).toBe('l')

@@ -16,6 +16,7 @@ Articles and pages have two versions: the **draft**, which you save while you wo
    - **Media**: one image or file, with a caption and a credit.
    - **Quote**: a title and a quoted text.
    - **Slider**: a set of slides.
+   - **Gallery**: several pictures, each with its own caption and credit, as a grid, a masonry or a slider. Every picture links to its file, and a visitor with JavaScript opens it larger in a lightbox. In an article or the About page the gallery shows its pictures only: the title, the eyebrow and the anchor you can fill in are not drawn there. The CMS lets you add it to an article from `micelio-cms` 0.10.0; the site shows it from the release of this frontend that renders it, and a gallery or a slider already stored keeps showing as it did.
    - **Code**: code with an optional file name, language, highlighted lines and caption. The site highlights it; a visitor without JavaScript sees the colors and no copy button.
    - **Table**: a table of data with an optional caption, one cell per column in each row and, if you set it, a header column. Cells are plain text.
    - **Playground**: a short code example, with its expected output, a caption and optional setup code. The setup code runs before the example and is not shown to readers.

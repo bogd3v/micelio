@@ -8541,6 +8541,143 @@
         "additionalProperties": false,
         "description": "The fediverse interactions with one article."
       },
+      "GalleryBlock": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "__component": {
+            "type": "string",
+            "const": "section.gallery"
+          },
+          "blockId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "prose",
+              "wide",
+              "full"
+            ]
+          },
+          "density": {
+            "type": "string",
+            "enum": [
+              "comfortable",
+              "compact"
+            ]
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "default",
+              "raised",
+              "accent"
+            ]
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "grid",
+                  "masonry",
+                  "slider"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "eyebrow": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "anchor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StrapiSlide"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "images": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StrapiMediaFile"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "__component"
+        ],
+        "additionalProperties": false,
+        "description": "A grid, a masonry or a slider of pictures: `items` with a caption and a credit each, or `images` when there are none."
+      },
+      "GalleryItem": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "file": {
+            "$ref": "#/components/schemas/PageMedia"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "credit": {
+            "$ref": "#/components/schemas/StrapiImageCredit"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false,
+        "description": "A picture of a gallery with its caption and its credit."
+      },
       "GallerySection": {
         "type": "object",
         "properties": {
@@ -8596,13 +8733,22 @@
             "type": "string",
             "enum": [
               "grid",
-              "masonry"
+              "masonry",
+              "slider"
             ]
           },
           "title": {
             "type": "string"
           },
+          "items": {
+            "description": "The pictures, each with its own caption and credit. The section draws them and, when there are none, `images`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GalleryItem"
+            }
+          },
           "images": {
+            "description": "The plain files stored before `items`.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PageMedia"
@@ -8611,11 +8757,10 @@
         },
         "required": [
           "__component",
-          "variant",
-          "images"
+          "variant"
         ],
         "additionalProperties": false,
-        "description": "A grid or a masonry of images."
+        "description": "A grid, a masonry or a slider of pictures, each linked to its file."
       },
       "GalleryTarget": {
         "type": "object",
@@ -8669,13 +8814,22 @@
             "type": "string",
             "enum": [
               "grid",
-              "masonry"
+              "masonry",
+              "slider"
             ]
           },
           "title": {
             "type": "string"
           },
+          "items": {
+            "description": "The pictures, each with its own caption and credit. The section draws them and, when there are none, `images`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GalleryItem"
+            }
+          },
           "images": {
+            "description": "The plain files stored before `items`.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PageMedia"
@@ -8684,8 +8838,7 @@
         },
         "required": [
           "__component",
-          "variant",
-          "images"
+          "variant"
         ],
         "additionalProperties": false
       },
@@ -11816,6 +11969,9 @@
           },
           {
             "$ref": "#/components/schemas/SliderBlock"
+          },
+          {
+            "$ref": "#/components/schemas/GalleryBlock"
           },
           {
             "$ref": "#/components/schemas/AboutProfile"

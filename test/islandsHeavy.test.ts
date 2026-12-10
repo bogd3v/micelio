@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { HEAVY_ISLANDS } from '../app/islands/lib/constants'
@@ -66,6 +67,8 @@ const ON_CLICK_ABOVE_KB = 1024
 const CATALOGUE_ISLANDS: Record<string, { kind: '3d' | 'runtime' | 'media' | 'diagram' | 'data', loadKb: number }> = {
   scene: { kind: '3d', loadKb: 151.3 },
   playground: { kind: 'runtime', loadKb: 406.7 },
+  // From `gallery` of `contract/blocks.ts` at 7865bd3, the commit of micelio-plugin-core that holds the island
+  lightbox: { kind: 'media', loadKb: 2.6 },
 }
 // Not a catalogue block: the diagram lives inside the `prose` block, so the catalogue has no `loadKb` for it (docs/architecture/islands.md)
 const NOT_A_BLOCK: Record<string, HeavyIsland['trigger']> = { mermaid: 'visible' }
@@ -94,5 +97,21 @@ describe('heavy island registry and the catalogue', () => {
     expect(ids.filter(id => !(id in CATALOGUE_ISLANDS) && !(id in NOT_A_BLOCK))).toEqual([])
     expect(Object.keys(CATALOGUE_ISLANDS).filter(id => !ids.includes(id))).toEqual([])
     for (const [id, trigger] of Object.entries(NOT_A_BLOCK)) expect(HEAVY_ISLANDS.find(island => island.id === id)?.trigger, id).toBe(trigger)
+  })
+})
+
+describe('the lightbox island', () => {
+  it('the lightbox island is registered with its budget and fallback', async () => {
+    const lightbox = HEAVY_ISLANDS.find(island => island.id === 'lightbox')
+    // Opened from a thumbnail once the gallery is near; nothing animates, so the island does not ask to stay off under reduced motion
+    expect(lightbox).toMatchObject({ entry: 'lightbox', trigger: 'visible', features: [], budget: 'lightbox' })
+    expect(lightbox?.fallback).toContain('link')
+    expect(lightbox?.fallback).toContain('file')
+    expect(lightbox?.motion).toBeUndefined()
+    // The budget the registry names is in the budgets of at least one mode, with the page that renders the element
+    const modes = JSON.parse(await readFile(join(__dirname, '..', 'scripts', 'perf', 'budgets.json'), 'utf8')).modes as Record<string, { islands?: Record<string, { page: string, ready: string }> }>
+    const budgeted = Object.values(modes).filter(mode => mode.islands?.lightbox)
+    expect(budgeted.length).toBeGreaterThan(0)
+    for (const mode of budgeted) expect(mode.islands!.lightbox).toMatchObject({ page: '/es/blog/guia-vue-composables', ready: 'micelio-lightbox[data-state="ready"]' })
   })
 })

@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { optionAttributes } from '~/helpers/blockOptions'
-import type { StrapiSlide, StrapiSlider } from '~/interfaces'
-import { formatFigureNumber, slidesOf } from '~/helpers/figures'
+import type { GallerySlide } from '~/interfaces'
+import { formatFigureNumber } from '~/helpers/figures'
+import { creditLine, lightboxLabels } from '~/helpers/gallery'
 
+// The carousel of a gallery of variant `slider`. SectionGallery draws it, in a page's section and in the zone of an article
 const props = defineProps<{
-  block: StrapiSlider
+  slides: GallerySlide[]
   figureNumber?: number
 }>()
 
 const { getMediaUrl } = useStrapi()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const labels = computed(() => lightboxLabels(t))
 const { isStatic } = useStaticSite()
 
-const slides = computed<StrapiSlide[]>(() => slidesOf(props.block))
-const totalSlides = computed(() => slides.value.length)
+const totalSlides = computed(() => props.slides.length)
 // Without JS only the first slide shows, so there is nothing to control
 const hasMultiple = computed(() => totalSlides.value > 1 && !isStatic)
 
@@ -22,9 +23,9 @@ const isPaused = ref(false)
 const progress = ref(0)
 const isTransitioning = ref(false)
 
-const activeSlide = computed<StrapiSlide | undefined>(() => slides.value[currentIndex.value])
-const activeCaption = computed<string>(() => activeSlide.value?.caption?.trim() ?? '')
-const hasFigcaption = computed<boolean>(() => slides.value.some(slide => Boolean(slide.caption?.trim() || slide.credit)))
+const activeSlide = computed<GallerySlide | undefined>(() => props.slides[currentIndex.value])
+const activeCaption = computed<string>(() => activeSlide.value?.caption ?? '')
+const hasFigcaption = computed<boolean>(() => props.slides.some(slide => Boolean(slide.caption || slide.credit)))
 
 const prefersReducedMotion = ref(false)
 
@@ -138,7 +139,6 @@ onUnmounted(stopAutoplay)
 <template>
   <figure
     class="myc-fig myc-slider"
-    v-bind="optionAttributes(block)"
     tabindex="0"
     role="region"
     aria-roledescription="carousel"
@@ -153,29 +153,40 @@ onUnmounted(stopAutoplay)
       @touchmove.passive="onTouchMove"
       @touchend.passive="onTouchEnd"
     >
-      <div class="myc-slider-frame">
-        <div
-          v-for="(slide, index) in slides"
-          :key="slide.itemId ?? index"
-          class="myc-slider-slide"
-          :class="{ 'myc-slider-slide-active': index === currentIndex }"
-          role="group"
-          :aria-roledescription="hasMultiple ? 'slide' : undefined"
-          :aria-label="`${index + 1} ${t('common.of', 'of')} ${totalSlides}`"
-          :aria-hidden="index !== currentIndex"
-        >
-          <NuxtImg
-            :src="getMediaUrl(slide.file.url)"
-            :alt="slide.file.alternativeText || t('common.ariaGalleryImage', 'Gallery image')"
-            width="1200"
-            format="webp"
-            loading="lazy"
-            draggable="false"
-            class="myc-slider-img"
-            :class="{ 'myc-slider-img-zoom': index === currentIndex && !prefersReducedMotion }"
-          />
+      <micelio-lightbox v-bind="labels">
+        <div class="myc-slider-frame">
+          <div
+            v-for="(slide, index) in slides"
+            :key="slide.key ?? index"
+            class="myc-slider-slide"
+            :class="{ 'myc-slider-slide-active': index === currentIndex }"
+            role="group"
+            :aria-roledescription="hasMultiple ? 'slide' : undefined"
+            :aria-label="`${index + 1} ${t('common.of', 'of')} ${totalSlides}`"
+            :aria-hidden="index !== currentIndex"
+          >
+            <a
+              :href="getMediaUrl(slide.media.url)"
+              data-lightbox
+              :data-caption="slide.caption || undefined"
+              :data-credit="slide.credit ? creditLine(slide.credit, locale, t) : undefined"
+              :tabindex="index === currentIndex ? undefined : -1"
+              draggable="false"
+            >
+              <NuxtImg
+                :src="getMediaUrl(slide.media.url)"
+                :alt="slide.media.alternativeText || t('common.ariaGalleryImage', 'Gallery image')"
+                width="1200"
+                format="webp"
+                loading="lazy"
+                draggable="false"
+                class="myc-slider-img"
+                :class="{ 'myc-slider-img-zoom': index === currentIndex && !prefersReducedMotion }"
+              />
+            </a>
+          </div>
         </div>
-      </div>
+      </micelio-lightbox>
 
       <div
         v-if="hasMultiple"

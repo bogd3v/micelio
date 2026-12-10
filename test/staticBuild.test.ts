@@ -166,6 +166,14 @@ describe('media on the CMS origin', () => {
     expect(out).not.toContain('/_media/inline.png')
   })
 
+  it('finds and rewrites the href of the link of a gallery picture, and no other link', () => {
+    const page = `<a href="${origin}/uploads/a.png?a=1&amp;b=2" data-lightbox data-caption="x"><img src="${origin}/uploads/a.png?a=1&amp;b=2"></a><a href="${origin}/uploads/doc.pdf">d</a>`
+    expect(mediaUrlsIn(page, [`${origin}/uploads/`])).toEqual([`${origin}/uploads/a.png?a=1&b=2`])
+    const out = rewriteMediaUrls(page, new Map([[`${origin}/uploads/a.png?a=1&b=2`, '/_media/ab-a.png']]))
+    expect(out).toContain('<a href="/_media/ab-a.png" data-lightbox data-caption="x"><img src="/_media/ab-a.png">')
+    expect(out).toContain(`<a href="${origin}/uploads/doc.pdf">`)
+  })
+
   it('finds and rewrites the model a scene reads, and only on <micelio-scene>', () => {
     const page = `<micelio-scene data-model="${origin}/uploads/m.glb?a=1&amp;b=2" data-variant="inline"><img src="${origin}/uploads/p.png"></micelio-scene><div data-model="${origin}/uploads/x.glb"></div>&lt;micelio-scene data-model="${origin}/uploads/code.glb"&gt;`
     expect(mediaUrlsIn(page, [`${origin}/uploads/`])).toEqual([`${origin}/uploads/m.glb?a=1&b=2`, `${origin}/uploads/p.png`])

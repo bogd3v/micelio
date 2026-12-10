@@ -277,6 +277,15 @@
             "requests": 7
           }
         },
+        "lightbox": {
+          "page": "/es/blog/guia-vue-composables",
+          "ready": "micelio-lightbox[data-state=\"ready\"]",
+          "error": {
+            "scriptGzKb": 1.6,
+            "totalKb": 1.3,
+            "requests": 1
+          }
+        },
         "scene": {
           "page": "/showcase",
           "ready": "micelio-scene[data-state=\"ready\"]",
@@ -486,6 +495,15 @@
             "wasmKb": 221.3,
             "totalKb": 240,
             "requests": 7
+          }
+        },
+        "lightbox": {
+          "page": "/es/blog/guia-vue-composables",
+          "ready": "micelio-lightbox[data-state=\"ready\"]",
+          "error": {
+            "scriptGzKb": 1.6,
+            "totalKb": 1.4,
+            "requests": 1
           }
         },
         "scene": {

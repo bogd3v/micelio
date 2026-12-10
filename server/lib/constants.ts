@@ -31,7 +31,9 @@ const TESTIMONIALS = { items: { populate: { avatar: PAGE_MEDIA, logo: PAGE_MEDIA
 const PRICING = { plans: { populate: { link: true } } }
 const CTA = { primaryLink: true, secondaryLink: true }
 const POST_LIST = { category: { fields: ['slug'] }, tag: { fields: ['slug'] } }
-const GALLERY = { images: PAGE_MEDIA }
+const GALLERY = { images: PAGE_MEDIA, items: { populate: { file: PAGE_MEDIA, credit: true } } }
+/** The gallery of an article's or the About page's zone: `items` with their credits, and the `images` of the shape stored before them. */
+const ZONE_GALLERY = { images: IMAGE, items: { populate: { file: IMAGE, credit: true } } }
 const SCENE = { model: PAGE_MEDIA, poster: PAGE_MEDIA }
 const TABLE = { columns: true, rows: true }
 
@@ -182,6 +184,7 @@ export const ABOUT_POPULATE = {
       'shared.quote': true,
       'shared.media': { populate: { file: IMAGE, credit: true } },
       'shared.slider': { populate: { items: { populate: { file: IMAGE, credit: true } }, files: IMAGE } },
+      'section.gallery': { populate: ZONE_GALLERY },
     },
   },
   seo: { populate: { metaImage: IMAGE } },
@@ -204,6 +207,7 @@ export const ARTICLE_POPULATE = {
       'shared.code': true,
       'shared.table': { populate: TABLE },
       'shared.slider': { populate: { items: { populate: { file: IMAGE, credit: true } }, files: IMAGE } },
+      'section.gallery': { populate: ZONE_GALLERY },
     },
   },
   references: true,

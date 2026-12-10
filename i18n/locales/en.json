@@ -360,6 +360,13 @@
     "table": {
       "label": "Table"
     },
+    "lightbox": {
+      "label": "Image viewer",
+      "close": "Close",
+      "prev": "Previous image",
+      "next": "Next image",
+      "count": "Image {n} of {total}"
+    },
     "figure": {
       "number": "Fig. {n}",
       "kind": {

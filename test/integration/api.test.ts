@@ -2934,10 +2934,12 @@ describe('the weight of a draft (bogd3v/micelio#730)', () => {
     for (const part of ['htmlKb', 'cssKb', 'jsKb', 'fontKb', 'imagesKb'] as const) expect(report![part], part).toBeGreaterThan(0)
     // The sum of the parts is the total, within the rounding of five numbers to a tenth
     expect(Math.abs(report!.totalKb - (report!.htmlKb + report!.cssKb + report!.jsKb + report!.fontKb + report!.imagesKb))).toBeLessThan(0.3)
-    // The scene is the one heavy island of the page: its script is on demand and belongs to its block alone
+    // The scene and the lightbox of the gallery are the two islands of the page: their scripts are on demand and each belongs to its block alone
     expect(report!.onDemandKb).toBeGreaterThan(100)
-    expect(report!.blocks.filter(block => block.onDemandKb > 0).map(block => block.id)).toEqual(['scene'])
-    expect(report!.blocks.find(block => block.id === 'scene')!.onDemandKb).toBeCloseTo(report!.onDemandKb, 1)
+    expect(report!.blocks.filter(block => block.onDemandKb > 0).map(block => block.id)).toEqual(['gallery', 'scene'])
+    expect(report!.blocks.find(block => block.id === 'scene')!.onDemandKb).toBeGreaterThan(100)
+    expect(report!.blocks.find(block => block.id === 'gallery')!.onDemandKb).toBeLessThan(5)
+    expect(report!.blocks.reduce((sum, block) => sum + block.onDemandKb, 0)).toBeCloseTo(report!.onDemandKb, 0)
     expect(report!.totalKb).toBeLessThan(report!.totalKb + report!.onDemandKb)
     for (const block of report!.blocks) expect(block.kb, block.id).toBeGreaterThanOrEqual(0)
     // At least the markup of each block is attributed to it
