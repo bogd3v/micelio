@@ -3870,6 +3870,22 @@ describe('/_islands/ (islands are built in every mode, ADR 0006)', () => {
   })
 })
 
+describe('what the HTML of a dynamic page does not ask for (docs/performance.md)', () => {
+  it('builds no chunk of the static search island', () => {
+    const dir = join(useTestContext().nuxt!.options.nitro.output!.dir!, 'public/_nuxt')
+    const files = readdirSync(dir).filter(file => file.endsWith('.js'))
+    expect(files.length).toBeGreaterThan(0)
+    // `data-kind-page` is an attribute only MycSearchIsland writes
+    expect(files.filter(file => readFileSync(join(dir, file), 'utf8').includes('data-kind-page'))).toEqual([])
+  })
+
+  it('prefetches no script on an article: neither the search island nor a route middleware', async () => {
+    const html = await $fetch<string>('/blog/understanding-vue-composables')
+    expect(html).toMatch(/<link rel="modulepreload"/)
+    expect(html.match(/<link rel="prefetch" as="script"[^>]*>/g) ?? []).toEqual([])
+  })
+})
+
 describe('layout variants chosen at runtime (#402)', () => {
   const CHOSEN: Record<string, string[]> = {
     '/': ['RegionHeaderBar', 'RegionFooterColumns', 'RegionHomeShowcase'],

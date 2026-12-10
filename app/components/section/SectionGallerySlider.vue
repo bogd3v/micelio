@@ -236,6 +236,7 @@ onUnmounted(stopAutoplay)
             <span
               v-else
               class="myc-slider-dot-hover"
+              aria-hidden="true"
             />
           </button>
         </div>

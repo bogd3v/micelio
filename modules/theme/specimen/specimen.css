@@ -125,6 +125,13 @@
     contain: layout;
 }
 
+/* A slider shows its arrows and its counter while the pointer is over it. The specimen shows them at rest, so a theme styles and
+   checks what it can see (e2e/theme/motion/apis-off.spec.ts reads a transparent element as one left hidden) */
+.myc-specimen .myc-slider-arrow,
+.myc-specimen .myc-slider-count {
+    opacity: 1;
+}
+
 /* A header shown inside the page is not sticky */
 .myc-specimen-frame .myc-header {
     position: relative;

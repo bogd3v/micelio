@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { HeaderSection } from '~/interfaces'
+import { defineAsyncComponent } from 'vue'
 import { headerSection, isReadingPath } from '~/helpers/header'
+
+// Only a static or landing build renders the search island. The ternary is folded by __STATIC_BUILD__, so a dynamic build ships neither the chunk nor the link that prefetched it on every page (docs/performance.md)
+const SearchIsland = __STATIC_BUILD__ ? defineAsyncComponent(() => import('~/components/myc/MycSearchIsland.vue')) : undefined
 
 const route = useRoute()
 const section = useHeaderSection()
@@ -44,7 +48,7 @@ onMounted(() => {
       @close="isMobileMenuOpen = false"
     />
 
-    <LazyMycSearchIsland v-if="searchOn && isStatic" />
+    <component :is="SearchIsland" v-if="SearchIsland && searchOn && isStatic" />
     <MycSearchPalette v-if="searchOn && !isStatic" :open="isSearchOpen" @close="isSearchOpen = false" />
 
     <main id="main-content" class="myc-app-main" role="main">
