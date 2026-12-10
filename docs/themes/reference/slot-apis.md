@@ -628,6 +628,30 @@ export interface CreditPart {
 }
 ```
 
+### `~/interfaces/gallery`
+
+| Name | Kind | Summary |
+| --- | --- | --- |
+| `GalleryVariant` | type | The variants a gallery draws. |
+| `GalleryBlock` | type | Any block the gallery renderer draws: a page's `section.gallery`, the same component in an article or the About page, and a `shared.slider`. |
+| `GallerySlide` | interface | One picture of a gallery, ready to draw: the file, its caption trimmed and its credit. |
+| `GalleryView` | interface | What the renderer draws: the variant and the pictures. |
+| `Translate` | type | Translates a key of the locale files; `named` fills its `{name}` placeholders. |
+
+#### `GallerySlide`
+
+One picture of a gallery, ready to draw: the file, its caption trimmed and its credit.
+
+```ts
+export interface GallerySlide {
+  media: PageMedia
+  caption: string
+  credit: StrapiImageCredit | null
+  /** The stable id of the picture within its gallery, when the CMS gave one; the carousel keys its slides by it. */
+  key: string | null
+}
+```
+
 ### `~/interfaces/locale`
 
 | Name | Kind | Summary |
@@ -741,7 +765,8 @@ export interface SubscribeRequest {
 | `TableColumn` | interface | A column of a `table` block in a page. |
 | `TableRow` | interface | A row of a `table` block in a page. |
 | `TableSection` | interface | The `table` block in a page, `shared.table`: a table of data with a caption and header cells, drawn by the same component as an article's. |
-| `GallerySection` | interface | A grid or a masonry of images, `section.gallery`. |
+| `GalleryItem` | interface | One picture of a gallery's `items`: the file with its own caption and credit. |
+| `GallerySection` | interface | A grid, a masonry or a slider of pictures, `section.gallery`. |
 | `SceneSection` | interface | A 3D model with a poster image, `section.scene`, shown as a background or inline. |
 | `ReusableTarget` | type | The block a reusable block holds, as a reference carries it (ADR 0022, section 1): any page section but a reference, with no `group` key. |
 | `ReusableSection` | interface | A reference to a reusable block of the page's site, `section.reusable` (ADR 0022, section 1). |
@@ -1080,6 +1105,37 @@ export interface TableSection extends BlockOptions<'shared.table'> {
 }
 ```
 
+#### `GalleryItem`
+
+One picture of a gallery's `items`: the file with its own caption and credit.
+
+```ts
+export interface GalleryItem {
+  /** The stable id of the item, which the renderers key by (ADR-0018). */
+  itemId?: string
+  file: PageMedia
+  /** The caption under the picture; absent when the editor left it empty. */
+  caption?: string
+  /** Who made the picture and under which licence; absent when there is none. */
+  credit?: StrapiImageCredit
+}
+```
+
+#### `GallerySection`
+
+A grid, a masonry or a slider of pictures, `section.gallery`.
+
+```ts
+export interface GallerySection extends SectionBase<'gallery'>, SectionGroupFields, SectionHeadFields, BlockOptions<'section.gallery'> {
+  variant: 'grid' | 'masonry' | 'slider'
+  title?: string
+  /** The pictures with their captions and credits. */
+  items?: GalleryItem[]
+  /** The plain files of the shape before `items`. */
+  images?: PageMedia[]
+}
+```
+
 #### `SceneSection`
 
 A 3D model with a poster image, `section.scene`, shown as a background or inline.
@@ -1349,6 +1405,7 @@ export interface StrapiAbout {
 | `StrapiMedia` | interface | An image block of an article, `shared.media`. |
 | `StrapiSlide` | interface | One slide of a `StrapiSlider`, `shared.slide`. |
 | `StrapiSlider` | interface | A slider block of an article, `shared.slider`. |
+| `StrapiGallery` | interface | A gallery of an article or of the About page, `section.gallery` in the `blocks` zone. |
 
 #### `StrapiMediaFile`
 
@@ -1438,6 +1495,27 @@ export interface StrapiSlider extends BlockOptions<'shared.slider'> {
   items?: StrapiSlide[] | null
   /** Plain uploads, used when `items` is empty; their captions come from the files. */
   files?: StrapiMediaFile[] | null
+}
+```
+
+#### `StrapiGallery`
+
+A gallery of an article or of the About page, `section.gallery` in the `blocks` zone.
+
+```ts
+export interface StrapiGallery extends BlockOptions<'section.gallery'> {
+  id: number
+  __component: 'section.gallery'
+  /** The stable id of this block instance, opaque and unique in its zone; `null` or absent in content stored before the CMS generated ids. */
+  blockId?: string | null
+  variant?: 'grid' | 'masonry' | 'slider' | null
+  eyebrow?: string | null
+  anchor?: string | null
+  title?: string | null
+  /** The pictures, each with its own caption and credit. */
+  items?: StrapiSlide[] | null
+  /** The plain uploads of the shape before `items`, drawn when `items` is empty; their captions come from the files. */
+  images?: StrapiMediaFile[] | null
 }
 ```
 

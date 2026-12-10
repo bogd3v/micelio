@@ -37,6 +37,15 @@ describe('the /_theme page sections', () => {
     }
   })
 
+  // Every picture of a gallery links to its file, so it is one more Tab press of the specimen; the helper of focus-order.spec.ts gives up at 300
+  it('gives each gallery at most three pictures, which are Tab stops of the specimen', () => {
+    const galleries = PAGE_SECTIONS.flatMap(entry => entry.section.__component === 'section.gallery' ? [entry.section] : [])
+    expect(galleries).toHaveLength(3)
+    for (const gallery of galleries) {
+      expect((gallery.items ?? gallery.images ?? []).length, gallery.variant).toBeLessThanOrEqual(3)
+    }
+  })
+
   it('has a title per section in both locales (the group ids are `page-<kind>`, see sections.ts)', () => {
     for (const kind of kinds) {
       expect((en.specimen.pageSections.kinds as Record<string, string>)[kind], kind).toBeTruthy()

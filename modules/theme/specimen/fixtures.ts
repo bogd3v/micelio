@@ -305,12 +305,12 @@ const gallery = (variant: GallerySection['variant']): GallerySection => ({
   __component: 'section.gallery',
   variant,
   title: 'Through the year',
-  images: [
-    media('spring.svg'),
-    media('summer.svg', { width: 800, height: 1000 }),
-    media('autumn.svg', { width: 1000, height: 700 }),
-    media('winter.svg', { width: 800, height: 800 }),
-    media('seeds.svg', { width: 1200, height: 800 }),
+  // A caption with a credit, a caption alone and neither; the slider and the lightbox show them. Three pictures at most: each is a Tab
+  // stop of /_theme, and e2e/theme/focus-order.spec.ts stops after 300 presses (test/specimenSections.test.ts)
+  items: [
+    { file: media('spring.svg'), caption: 'The first buds.', credit: { kind: 'illustration', author: 'Micelio', license: 'own-work' } },
+    { file: media('summer.svg', { width: 800, height: 1000 }), caption: 'Long light on the beds.' },
+    { file: media('winter.svg', { width: 800, height: 800 }) },
   ],
 })
 const scene = (variant: SceneSection['variant']): SceneSection => ({
@@ -354,7 +354,7 @@ export const PAGE_SECTIONS: SpecimenPageSection[] = [
   ...entries('post-list', ['cards', 'list', 'featured'], postList),
   ...entries('newsletter', ['inline', 'card'], newsletter),
   { kind: 'rich-text', variant: '', section: richText },
-  ...entries('gallery', ['grid', 'masonry'], gallery),
+  ...entries('gallery', ['grid', 'masonry', 'slider'], gallery),
   ...entries('scene', ['background', 'inline'], scene),
 ]
 

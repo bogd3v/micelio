@@ -18,8 +18,8 @@ test('renders every page section through the real components', async ({ page }) 
   for (const kind of PAGE_SECTIONS) {
     await expect(page.locator(`.myc-specimen-group[data-section="page-${kind}"] section.myc-section[data-section="${kind}"]`).first()).toBeVisible()
   }
-  // 30 variants + rich-text, each once (the newsletter is on in the e2e site)
-  await expect(page.locator('.myc-specimen-group[data-section^="page-"] section.myc-section')).toHaveCount(31)
+  // 31 variants + rich-text, each once (the newsletter is on in the e2e site)
+  await expect(page.locator('.myc-specimen-group[data-section^="page-"] section.myc-section')).toHaveCount(32)
 })
 
 test('a page section shows an eyebrow and an anchored heading with its self-link', async ({ page }) => {

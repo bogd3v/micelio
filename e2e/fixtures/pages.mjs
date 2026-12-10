@@ -143,7 +143,13 @@ function showcaseSections(es, landing) {
       __component: 'section.gallery',
       variant: 'grid',
       title: t('Through the year', 'A lo largo del año'),
-      images: [media(104, 'balcony.png'), media(108, 'summer.png'), media(109, 'autumn.png')],
+      // The shape the CMS stores once the content moved (bogd3v/micelio-cms#446): `items` with a caption and a credit each, and no `images`
+      images: [],
+      items: [
+        { id: 1, file: media(104, 'balcony.png'), caption: t('The balcony in April.', 'El balcón en abril.'), credit: { id: 1, kind: 'photo', author: 'Field Notes', authorUrl: null, source: null, sourceUrl: null, license: 'own-work', licenseUrl: null, modifications: null } },
+        { id: 2, file: media(108, 'summer.png'), caption: t('The same balcony in July.', 'El mismo balcón en julio.'), credit: null },
+        { id: 3, file: media(109, 'autumn.png'), caption: null, credit: null },
+      ],
     },
     {
       id: 14,
@@ -325,7 +331,7 @@ const valueBlocks = {
   'newsletter': (title, o) => ({ __component: 'section.newsletter', variant: 'card', title, text: 'Text of the form.', buttonLabel: 'Subscribe', ...o }),
   'newsletter-inline': (title, o) => ({ __component: 'section.newsletter', variant: 'inline', title, text: 'Text of the form.', buttonLabel: 'Subscribe', ...o }),
   'rich-text': (title, o) => ({ __component: 'section.rich-text', body: `## ${title}\n\nA paragraph of text.`, ...o }),
-  'gallery': (title, o) => ({ __component: 'section.gallery', variant: 'grid', title, images: [media(104, 'balcony.png'), media(108, 'summer.png')], ...o }),
+  'gallery': (title, o) => ({ __component: 'section.gallery', variant: 'grid', title, images: [media(104, 'balcony.png'), media(108, 'summer.png')], items: [], ...o }),
   'scene-inline': (title, o) => ({ __component: 'section.scene', variant: 'inline', title, text: null, model: media(210, 'triangle.glb', { mime: 'model/gltf-binary', width: null, height: null }), poster: media(211, 'triangle-poster.png', { width: 1600, height: 900 }), alt: 'A green triangle', ...o }),
   'scene-background': (title, o) => ({ __component: 'section.scene', variant: 'background', title, text: 'Drawn behind this text.', model: media(210, 'triangle.glb', { mime: 'model/gltf-binary', width: null, height: null }), poster: media(211, 'triangle-poster.png', { width: 1600, height: 900 }), alt: 'A green triangle', ...o }),
 }
@@ -443,9 +449,9 @@ const blockOptions = {
     { id: 8, __component: 'section.hero', variant: 'split', title: 'Stored hero', text: 'Same text.', primaryLink: null, secondaryLink: null, media: null, layout: 'centered', height: 'm' },
     { id: 9, __component: 'section.hero', variant: 'split', title: 'Plain hero', text: 'Same text.', primaryLink: null, secondaryLink: null, media: null },
     { id: 10, __component: 'section.hero', variant: 'split', title: 'Tall hero', text: 'Same text.', primaryLink: null, secondaryLink: null, media: null, height: 'l' },
-    { id: 11, __component: 'section.gallery', variant: 'grid', title: 'Stored gallery', images: [media(104, 'balcony.png'), media(108, 'summer.png')], width: 'prose', density: 'comfortable' },
-    { id: 12, __component: 'section.gallery', variant: 'grid', title: 'Plain gallery', images: [media(104, 'balcony.png'), media(108, 'summer.png')] },
-    { id: 13, __component: 'section.gallery', variant: 'grid', title: 'Full gallery', images: [media(104, 'balcony.png'), media(108, 'summer.png')], width: 'full' },
+    { id: 11, __component: 'section.gallery', variant: 'grid', title: 'Stored gallery', images: [media(104, 'balcony.png'), media(108, 'summer.png')], items: [], width: 'prose', density: 'comfortable' },
+    { id: 12, __component: 'section.gallery', variant: 'grid', title: 'Plain gallery', images: [media(104, 'balcony.png'), media(108, 'summer.png')], items: [] },
+    { id: 13, __component: 'section.gallery', variant: 'grid', title: 'Full gallery', images: [media(104, 'balcony.png'), media(108, 'summer.png')], items: [], width: 'full' },
     { id: 14, __component: 'section.feature-grid', variant: 'grid', title: 'Stored grid', text: null, columns: '3', items: ['A', 'B'].map((title, index) => ({ id: index + 1, icon: null, title, text: `Item ${title}` })) },
     { id: 15, __component: 'section.feature-grid', variant: 'grid', title: 'Plain grid', text: null, items: ['A', 'B'].map((title, index) => ({ id: index + 1, icon: null, title, text: `Item ${title}` })) },
     { id: 16, __component: 'section.media-showcase', variant: 'stacked', title: 'Stored showcase', text: null, media: media(300, 'balcony.png', { width: 1200, height: 630 }), link: null, ratio: '16:9' },

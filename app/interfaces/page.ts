@@ -1,6 +1,7 @@
 import type { IconSymbolCarrier } from './icons'
 import type { BlockOptions, BlockOptionValue } from './block-options'
 import type { Locale } from './locale'
+import type { StrapiImageCredit } from './strapi-blocks/media'
 import type { PostListItem, PostTranslation } from './strapi-post'
 
 /**
@@ -459,14 +460,35 @@ export interface TableSection extends BlockOptions<'shared.table'> {
 }
 
 /**
- * A grid or a masonry of images, `section.gallery`.
+ * One picture of a gallery's `items`: the file with its own caption and credit.
+ *
+ * @public
+ */
+export interface GalleryItem {
+  /** The stable id of the item, which the renderers key by (ADR-0018). */
+  itemId?: string
+  file: PageMedia
+  /** The caption under the picture; absent when the editor left it empty. */
+  caption?: string
+  /** Who made the picture and under which licence; absent when there is none. */
+  credit?: StrapiImageCredit
+}
+
+/**
+ * A grid, a masonry or a slider of pictures, `section.gallery`.
+ *
+ * @remarks
+ * It draws `items` and, when it has none, `images`, the shape stored before the CMS moved its content. Every picture links to its file, and with JavaScript a lightbox opens it.
  *
  * @public
  */
 export interface GallerySection extends SectionBase<'gallery'>, SectionGroupFields, SectionHeadFields, BlockOptions<'section.gallery'> {
-  variant: 'grid' | 'masonry'
+  variant: 'grid' | 'masonry' | 'slider'
   title?: string
-  images: PageMedia[]
+  /** The pictures with their captions and credits. */
+  items?: GalleryItem[]
+  /** The plain files of the shape before `items`. */
+  images?: PageMedia[]
 }
 
 /**

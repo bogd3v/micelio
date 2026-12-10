@@ -1,4 +1,4 @@
-/* Image carousel (SliderBlock). Its controls sit on photos, so they keep fixed white and black scrims */
+/* Image carousel of a gallery of variant slider (SectionGallerySlider). Its controls sit on photos, so they keep fixed white and black scrims */
 .myc-slider {
     /* Through custom properties, like the utilities they replace, so color-mix() resolves the same */
     --myc-slider-white: #fff;
@@ -28,6 +28,12 @@
 .myc-slider-slide-active {
     z-index: 10;
     opacity: 1;
+}
+
+/* The link to the file fills its slide */
+.myc-slider-slide > a {
+    display: block;
+    height: 100%;
 }
 
 /* Matches .myc-prose .myc-fig-media img, which sets height: auto */

@@ -9,7 +9,7 @@ import CopyLinkButton from '~/components/blog/CopyLinkButton.vue'
 import SkipLinks from '~/components/layout/SkipLinks.vue'
 import HomeLatest from '~/components/home/Latest.vue'
 import OpenSourceBlock from '~/components/strapi/OpenSourceBlock.vue'
-import SliderBlock from '~/components/strapi/SliderBlock.vue'
+import SliderBlock from '~/components/section/SectionGallery.vue'
 import BlogPage from '~/pages/blog/index.vue'
 import HeaderCentered from '~/theme/layout/header/Centered.vue'
 import FooterMinimal from '~/theme/layout/footer/Minimal.vue'
@@ -202,9 +202,9 @@ describe('static fallbacks', () => {
     it('drops the slider controls in static', async () => {
       const file = { id: 1, url: '/a.jpg', alternativeText: 'A' } as unknown as StrapiMediaFile
       const block: StrapiSlider = { id: 1, __component: 'shared.slider', files: [file, { ...file, url: '/b.jpg' }] }
-      expect((await mountSuspended(SliderBlock, { props: { block } })).findAll('button').length).toBeGreaterThan(0)
+      expect((await mountSuspended(SliderBlock, { props: { section: block } })).findAll('button').length).toBeGreaterThan(0)
       setMode('static')
-      expect((await mountSuspended(SliderBlock, { props: { block } })).find('button').exists()).toBe(false)
+      expect((await mountSuspended(SliderBlock, { props: { section: block } })).find('button').exists()).toBe(false)
     })
   })
 })

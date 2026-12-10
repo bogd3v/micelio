@@ -6,6 +6,7 @@ import { renderToString } from 'vue/server-renderer'
 import SectionHead from '~/components/section/SectionHead.vue'
 import { TRUSTED_MEDIA_PREFIX } from '~/constants/media'
 import SectionRenderer from '~/components/section/SectionRenderer.vue'
+import BlocksRenderer from '~/components/strapi/BlocksRenderer.vue'
 import RichTextBlock from '~/components/strapi/RichTextBlock.vue'
 import { knownSections } from '~/helpers/pages'
 import { parseSection } from '../../server/schemas/page'
@@ -881,6 +882,84 @@ describe('gallery', () => {
     const images = wrapper.findAll('li.myc-section-item img')
     expect(images.map(img => img.attributes('alt'))).toEqual(['balcony.png', 'summer.png', 'autumn.png'])
     expect(images.every(img => img.attributes('loading') === 'lazy' && img.attributes('width') === '1200')).toBe(true)
+  })
+
+  const credit = { kind: 'photo', author: 'Ana', license: 'cc-by-4.0' } as const
+  const withItems = (variant: 'grid' | 'masonry' | 'slider'): PageSection => ({
+    __component: 'section.gallery',
+    variant,
+    title: 'Through the year',
+    items: [
+      { file: image('balcony.png'), caption: 'The balcony in April.', credit },
+      { file: image('summer.png') },
+    ],
+  })
+
+  it('gallery renders captions and credits and links every image to its file', async () => {
+    const wrapper = await render(withItems('grid'))
+    const items = wrapper.findAll('li.myc-section-item')
+    expect(items).toHaveLength(2)
+    // Every picture is a link to its file, which the lightbox takes over once its island loads
+    expect(items.map(item => item.get('a').attributes('href'))).toEqual([expect.stringMatching(/\/uploads\/balcony\.png$/), expect.stringMatching(/\/uploads\/summer\.png$/)])
+    expect(items.map(item => item.get('a img').attributes('alt'))).toEqual(['balcony.png', 'summer.png'])
+    // The caption and the credit sit under their picture, and a picture with neither has no caption element
+    expect(items[0]!.get('figcaption .myc-fig-cap').text()).toBe('The balcony in April.')
+    expect(items[0]!.get('figcaption .myc-credit').text()).toContain('Ana')
+    expect(items[1]!.find('figcaption').exists()).toBe(false)
+    // The island's element holds the labels it has no translations for, and the link carries what the dialog shows
+    const lightbox = wrapper.get('micelio-lightbox')
+    expect(lightbox.attributes()).toMatchObject({ 'data-close': 'Close', 'data-prev': 'Previous image', 'data-next': 'Next image', 'data-count': 'Image {n} of {total}' })
+    expect(items[0]!.get('a').attributes()).toMatchObject({ 'data-lightbox': '', 'data-caption': 'The balcony in April.' })
+    expect(items[0]!.get('a').attributes('data-credit')).toContain('Ana')
+  })
+
+  it('a gallery of variant slider without JavaScript shows the first slide with its caption and credit', async () => {
+    // A static page runs no Vue: the controls are not drawn, and the first slide is the one that shows
+    useRuntimeConfig().public.siteMode = 'static'
+    try {
+      const wrapper = await render(withItems('slider'))
+      expect(root(wrapper).attributes('data-variant')).toBe('slider')
+      expect(wrapper.find('button').exists()).toBe(false)
+      const slides = wrapper.findAll('.myc-slider-slide')
+      expect(slides.map(slide => slide.classes('myc-slider-slide-active'))).toEqual([true, false])
+      expect(slides[0]!.get('a').attributes('href')).toMatch(/\/uploads\/balcony\.png$/)
+      expect(wrapper.get('figcaption .myc-fig-cap').text()).toBe('The balcony in April.')
+      expect(wrapper.get('figcaption .myc-credit').text()).toContain('Ana')
+    } finally {
+      useRuntimeConfig().public.siteMode = 'dynamic'
+    }
+  })
+
+  it('a gallery with only images and a shared.slider render as they did before the migration', async () => {
+    // A gallery stored before the CMS moved its content: `images` and no `items`
+    const wrapper = await render({ __component: 'section.gallery', variant: 'masonry', title: 'Old', images: [image('a.png'), image('b.png')] })
+    expect(root(wrapper).attributes('data-variant')).toBe('masonry')
+    expect(wrapper.findAll('li.myc-section-item a img').map(img => img.attributes('alt'))).toEqual(['a.png', 'b.png'])
+    expect(wrapper.find('figcaption').exists()).toBe(false)
+    // A slider of an article is a gallery of variant slider: the same carousel, with no section around it
+    const blocks = await mountSuspended(BlocksRenderer, { props: { blocks: [{ id: 1, __component: 'shared.slider', files: [], items: [{ file: { url: '/a.jpg' }, caption: 'First', credit: null }, { file: { url: '/b.jpg' } }], ratio: '1:1' }] } })
+    expect(blocks.find('section').exists()).toBe(false)
+    expect(blocks.get('figure.myc-slider').attributes('data-ratio')).toBe('1:1')
+    // It carries the hook of a gallery, as the slider of a page does
+    expect(blocks.get('figure.myc-slider').attributes()).toMatchObject({ 'data-section': 'gallery', 'data-variant': 'slider' })
+    expect(blocks.findAll('.myc-slider-slide')).toHaveLength(2)
+    expect(blocks.get('figcaption .myc-fig-cap').text()).toBe('Fig. 01 First')
+    // A gallery of an article, with `items` or with `images`, is drawn in the text column with no section around it either
+    const zone = await mountSuspended(BlocksRenderer, { props: { blocks: [
+      { id: 2, __component: 'section.gallery', variant: 'grid', title: 'T', items: [{ file: { url: '/c.jpg' }, caption: 'C' }], images: [] },
+      { id: 3, __component: 'section.gallery', variant: null, images: [{ url: '/d.jpg', caption: 'From the file' }] },
+    ] } })
+    expect(zone.find('section').exists()).toBe(false)
+    expect(zone.findAll('[data-section="gallery"]').map(node => node.attributes('data-variant'))).toEqual(['grid', 'grid'])
+    expect(zone.findAll('li a').map(link => link.attributes('href'))).toEqual([expect.stringContaining('/c.jpg'), expect.stringContaining('/d.jpg')])
+    expect(zone.findAll('figcaption .myc-fig-cap').map(node => node.text())).toEqual(['C', 'From the file'])
+    // Its title, eyebrow and anchor are not drawn there, so nothing points at a heading that is not on the page; a gallery with no picture draws nothing
+    expect(zone.find('[aria-labelledby]').exists()).toBe(false)
+    const empty = await mountSuspended(BlocksRenderer, { props: { blocks: [
+      { id: 4, __component: 'section.gallery', variant: 'slider', items: [], images: [] },
+      { id: 5, __component: 'section.gallery', variant: 'grid', items: [], images: [] },
+    ] } })
+    expect(empty.find('figure, [data-section="gallery"]').exists()).toBe(false)
   })
 })
 

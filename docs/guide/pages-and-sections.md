@@ -46,7 +46,7 @@ The section types available to editors, with their variants and their required f
 | Rich text | none | body | Text in Markdown |
 | Code | none | code (a block with no code is left out) | Code with an optional file name, language, highlighted lines and caption |
 | Table | none | at least one column (a table with none is left out) | A table of data with an optional caption and, if you set it, a header column |
-| Gallery | grid, masonry | images | Several pictures |
+| Gallery | grid, masonry, slider | items (a picture with a caption and a credit each) | Several pictures; a picture opens larger in a lightbox, and the slider shows one at a time |
 | Scene | background, inline | model, poster, alt text | A 3D model, with a still picture for visitors who cannot see it |
 
 Notes on some of them:

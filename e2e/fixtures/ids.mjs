@@ -10,6 +10,7 @@ export const ITEM_FIELDS = {
   'section.testimonials': 'items',
   'section.pricing': 'plans',
   'section.faq': 'items',
+  'section.gallery': 'items',
   'shared.slider': 'items',
 }
 

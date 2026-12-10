@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { Locale } from '~/interfaces/locale'
-import type { DraftPage, DraftPageSection, DraftPlaygroundSection, Page, PageSection, PageSeo, PostListSection, ReusableTarget } from '~/interfaces'
+import type { DraftPage, DraftPageSection, DraftPlaygroundSection, Page, PageSection, PageSeo, PostListSection, ReusableTarget, StrapiImageCreditKind, StrapiImageLicense } from '~/interfaces'
 
 import { ICON_NAME } from '~/constants/icons'
 import { PAGE_SLUG_PATTERN } from '~/constants/pages'
@@ -45,6 +45,9 @@ function list<T extends z.ZodType>(schema: T) {
 }
 
 const text = z.string().trim().min(1)
+
+const CREDIT_KINDS = ['photo', 'illustration', 'diagram', 'screenshot'] as const satisfies readonly StrapiImageCreditKind[]
+const CREDIT_LICENSES = ['own-work', 'cc0', 'public-domain', 'cc-by-4.0', 'cc-by-sa-4.0', 'cc-by-nc-4.0', 'unsplash', 'permission', 'other'] as const satisfies readonly StrapiImageLicense[]
 
 /** A kebab-case slug: lowercase letters and digits in groups joined by single hyphens. */
 const ANCHOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -100,6 +103,18 @@ function sharedSchemas(context: PageContext) {
     download: optional(z.boolean()),
   })
 
+  // The credit of a picture, as the CMS stores it: its links are http(s) and a field that is not drops itself alone, but the kind and the license are required
+  const imageCredit = z.object({
+    kind: z.enum(CREDIT_KINDS),
+    author: optional(text),
+    authorUrl: optional(httpUrl),
+    source: optional(text),
+    sourceUrl: optional(httpUrl),
+    license: z.enum(CREDIT_LICENSES),
+    licenseUrl: optional(httpUrl),
+    modifications: optional(text),
+  })
+
   const seo = z.object({
     metaTitle: text,
     metaDescription: text,
@@ -109,14 +124,14 @@ function sharedSchemas(context: PageContext) {
     canonicalURL: optional(httpUrl.refine(url => siteOrigin !== null && originOf(url) === siteOrigin)),
   })
 
-  return { media, link, seo }
+  return { media, link, seo, imageCredit }
 }
 
 function html(render: RenderMarkdown): z.ZodType<string> {
   return text.transform(render).refine(value => value.length > 0, 'Empty text')
 }
 
-function sectionSchemas(context: PageContext, { media, link }: ReturnType<typeof sharedSchemas>): Record<string, z.ZodType<PageSection>> {
+function sectionSchemas(context: PageContext, { media, link, imageCredit }: ReturnType<typeof sharedSchemas>): Record<string, z.ZodType<PageSection>> {
   const markdown = html(context.render)
   const slugRelation = optional(z.object({ slug: text }).transform(relation => relation.slug))
 
@@ -320,10 +335,12 @@ function sectionSchemas(context: PageContext, { media, link }: ReturnType<typeof
       group,
       ...headFields,
       blockId: optional(text),
-      variant: variant(['grid', 'masonry']),
+      variant: variant(['grid', 'masonry', 'slider']),
       title: optional(text),
-      images: list(media),
-    }),
+      // `items` carry a caption and a credit; `images` are the plain files stored before them. A list that has nothing valid drops itself, and the section needs one of the two
+      items: optional(list(z.object({ itemId: optional(text), file: media, caption: optional(text), credit: optional(imageCredit) }))),
+      images: optional(list(media)),
+    }).refine(section => Boolean(section.items?.length || section.images?.length), 'No pictures'),
     'section.scene': z.object({
       __component: z.literal('section.scene'),
       ...optionInputShape('section.scene'),

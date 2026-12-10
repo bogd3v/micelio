@@ -211,6 +211,14 @@ figuresVueEs.push(
   { id: 60, __component: 'shared.quote', body: 'Una cita sin opciones.', title: 'Anónimo', width: 'prose', align: 'start' },
 )
 
+// The galleries of an article (bogd3v/micelio-cms#446), the last blocks of the Spanish Vue article, far below its playgrounds so that the lightbox does not load while the playground budget runs
+// (the English one has no island, e2e/mermaid.spec.ts): a gallery with `items`, a slider, and one with the `images` stored before them
+const galleriesVueEs = [
+  { id: 61, __component: 'section.gallery', variant: 'grid', eyebrow: null, anchor: null, title: 'Dos paisajes', items: sliderItems, images: [] },
+  { id: 62, __component: 'section.gallery', variant: 'slider', eyebrow: null, anchor: null, title: null, items: sliderItems, images: [] },
+  { id: 63, __component: 'section.gallery', variant: 'masonry', eyebrow: null, anchor: null, title: 'Archivos sin leyenda', items: [], images: [sumapaz, sliderItems[0].file] },
+]
+
 // Runnable SQL blocks, then Python (e2e/playground.spec.ts, the `playground` island budget): a query over hidden setup, a loop that never ends and a result over the 64 KB cap
 const playgroundsVueEs = [
   {
@@ -412,7 +420,7 @@ const publishedArticles = [
     category: categoryVue,
     author,
     seo: null,
-    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs, codeVueEs, tableVueEs], 'vue-es'),
+    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs, codeVueEs, tableVueEs, ...galleriesVueEs], 'vue-es'),
     references: referencesVueEs,
     coverCredit: creditOwnWork,
     localizations: [{ id: 1, documentId: 'doc-vue', slug: 'understanding-vue-composables', locale: 'en', publishedAt: '2026-02-01T10:00:00.000Z' }],

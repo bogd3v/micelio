@@ -120,7 +120,8 @@ export function missingRoutes(required: Iterable<string>, prerendered: Iterable<
 // Only real media tags: sanitized Markdown keeps literal quotes, so `&lt;img src="..."&gt;` in a code block must not match
 // `<link rel="icon">` too: the site's favicon comes from Strapi and the static CSP allows no image origin
 // `<micelio-scene data-model>` is the model the scene island fetches (ADR 0006, section 6)
-const MEDIA_TAG = /<(?:(?:img|video|source|audio|micelio-scene)\b|link\b(?=[^>]*\brel="[^"]*\bicon\b))[^>]*>/gi
+// `<a data-lightbox href>` is the link of a gallery picture to its file, which the lightbox island shows: an ordinary link to a file stays as it is
+const MEDIA_TAG = /<(?:(?:img|video|source|audio|micelio-scene)\b|link\b(?=[^>]*\brel="[^"]*\bicon\b)|a\b(?=[^>]*\bdata-lightbox\b))[^>]*>/gi
 const MEDIA_ATTRIBUTE = /(\s(?:src|poster|href)=")([^"]+)(")/g
 const SCENE_ATTRIBUTE = /(\sdata-model=")([^"]+)(")/g
 const SCENE_TAG = /^<micelio-scene\b/i

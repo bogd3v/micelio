@@ -26,6 +26,8 @@
 
 The specimen shows a whole region inside each `.myc-specimen-frame`, so its copies bring their own `h1` and their search and menu buttons. `modules/theme/specimen/page.vue` adjusts them when it mounts (client side, like the id renames; the server HTML keeps them): an `h1` inside a frame gets `aria-level="4"`, so the specimen has one level-1 heading, and the buttons with `aria-haspopup="dialog"` get `inert`, since a copy has nothing to open. `core-a11y.spec.ts` asserts both, besides the axe run of the Spanish article (its citation and back links are named by their visible text) and the focus indicator of the `log` and `row` post-list variants: pixels that change by 3:1 or more around the row when the keyboard focuses its link, in normal and forced colors.
 
+The slider of the gallery group (`page-gallery`) shows its arrows and its counter at rest (`modules/theme/specimen/specimen.css`). On a site they appear while the pointer is over the slider; the specimen shows every part of a component, so a theme sees them and the checks read them. Each gallery has three pictures: every picture is a Tab stop, and the helper of `focus-order.spec.ts` (`tabStops` in `e2e/fixtures/focus.ts`) fails a page whose focus has not left it after 300 presses.
+
 ## Motion projects (`e2e/theme/motion/`)
 
 Besides the screenshot projects, `playwright.theme.config.ts` has three projects per mode of the theme (desktop, no screenshots, so no baselines), made for ADR 0005, section 10:

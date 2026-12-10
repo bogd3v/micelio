@@ -333,6 +333,27 @@
     margin-bottom: var(--space-4);
 }
 
+/* A picture links to its file, and with JavaScript the lightbox island opens it. The element has a box: the loader watches it come near the viewport, which a `display: contents` one never does */
+micelio-lightbox {
+    display: block;
+    min-width: 0;
+}
+
+[data-section="gallery"] .myc-section-item figure {
+    margin: 0;
+    display: grid;
+    gap: var(--space-2);
+}
+
+[data-section="gallery"] .myc-section-item figure > a {
+    display: block;
+}
+
+[data-section="gallery"] .myc-section-item figcaption {
+    display: grid;
+    gap: var(--space-2);
+}
+
 /* Scene: the poster, and over it the canvas of the 3D island (#246). The island draws in the element's shadow root */
 micelio-scene,
 [data-scene-static] {

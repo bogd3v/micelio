@@ -24,6 +24,7 @@ import type {
   StrapiRichText,
   StrapiSlide,
   StrapiSlider,
+  StrapiGallery,
   StrapiStatement,
   StrapiTechItem,
   StrapiTopic,
@@ -333,6 +334,22 @@ const sliderSchema = responseSchema<StrapiSlider>()(
   z.strictObject({ id: z.int(), __component: z.literal('shared.slider'), blockId: z.string().nullish(), ...optionResponseShape('shared.slider'), items: z.array(slideSchema).nullish(), files: z.array(mediaFileSchema).nullish() }).meta({ id: 'SliderBlock', description: 'Slides, or plain uploads when there are none.' }),
 )
 
+/** A gallery (`section.gallery`) in the zone of an article or of the About page. */
+const galleryBlockSchema = responseSchema<StrapiGallery>()(
+  z.strictObject({
+    id: z.int(),
+    __component: z.literal('section.gallery'),
+    blockId: z.string().nullish(),
+    ...optionResponseShape('section.gallery'),
+    variant: z.enum(['grid', 'masonry', 'slider']).nullish(),
+    eyebrow: z.string().nullish(),
+    anchor: z.string().nullish(),
+    title: z.string().nullish(),
+    items: z.array(slideSchema).nullish(),
+    images: z.array(mediaFileSchema).nullish(),
+  }).meta({ id: 'GalleryBlock', description: 'A grid, a masonry or a slider of pictures: `items` with a caption and a credit each, or `images` when there are none.' }),
+)
+
 /**
  * Any block of a dynamic zone, by `__component`.
  *
@@ -348,6 +365,7 @@ export const strapiBlockSchema = responseSchema<StrapiBlock>()(
     codeSchema,
     tableSchema,
     sliderSchema,
+    galleryBlockSchema,
     profileSchema,
     statementSchema,
     topicsSchema,
