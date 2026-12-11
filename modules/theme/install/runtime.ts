@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LAYOUT_REGIONS, SLOT_NAMES, THEME_ID, THEME_VERSION, VERSION_MAX_LENGTH } from '../constants'
+import { LAYOUT_REGIONS, MARK_FORMS, SLOT_NAMES, THEME_ID, THEME_VERSION, VERSION_MAX_LENGTH } from '../constants'
 import { THEME_DIGEST } from '../registry/constants'
 import { MAX_SLOT_SVG_DEPTH, declarativeSlotOf, isSlotSvgTree } from '../slot-svg'
 import type { SlotSvgElement } from '../types'
@@ -105,6 +105,7 @@ function schema(): z.ZodType<RuntimeData> {
     layout: z.strictObject(Object.fromEntries(LAYOUT_REGIONS.map(region => [region, z.string().regex(IDENT)]))),
     slots: z.strictObject(Object.fromEntries(SLOT_NAMES.map(name => [name, z.strictObject({ island: z.boolean().optional() }).optional()]))),
     declarativeSlots: z.strictObject(Object.fromEntries(SLOT_NAMES.map(name => [name, drawingsOf(name).optional()]))),
+    mark: z.enum(MARK_FORMS).optional(),
     mermaid: z.record(z.string().max(64), TEXT),
     display: z.strictObject({ family: TEXT, file: z.string().regex(FONT_FILE_NAME).optional(), sharedWithSans: z.boolean(), display: TEXT, sans: TEXT }),
     palette: z.strictObject({

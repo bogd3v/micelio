@@ -133,9 +133,26 @@ describe('installing a theme with declarative slots', () => {
     const entry = (await loadEntry(store, digest))!
     const data = themeDataOf(parseRuntime(entry.files.get('runtime.json')!, digest))
     expect(data).toMatchObject({ id: 'declarative-slots', digest })
-    const { 'slots/ThemeMark.svg': _mark, 'slots/ThemeIllustration/1.svg': _first, 'slots/ThemeIllustration/2.svg': _second, ...drawings } = treesOf(FIXTURE)
-    expect(Object.keys(data.declarativeSlots!).sort()).toEqual(['ThemeDivider', 'ThemeEmptyState', 'ThemeHero', 'ThemeProgressMarker', 'ThemeSupportArt'])
-    expect(Object.assign({}, ...Object.values(data.declarativeSlots!))).toEqual(drawings)
+    expect(Object.keys(data.declarativeSlots!).sort()).toEqual(['ThemeDivider', 'ThemeEmptyState', 'ThemeHero', 'ThemeIllustration', 'ThemeMark', 'ThemeProgressMarker', 'ThemeSupportArt'])
+    expect(Object.assign({}, ...Object.values(data.declarativeSlots!))).toEqual(treesOf(FIXTURE))
+  })
+
+  it('stores the mark of theme.json, and refuses a stored one outside the three values', async () => {
+    const manifest = JSON.parse(readFileSync(join(FIXTURE, 'theme.json'), 'utf8')) as Record<string, unknown>
+    const compile = (dir: string): ReturnType<typeof compileTheme> => compileTheme({ theme: discoverThemes([dir])[0]!, packageDigest: `sha256:${'a'.repeat(64)}`, code: false, coreBuild: 'declarative' })
+    for (const mark of ['symbol', 'name', 'both']) {
+      const compiled = await compile(themeWith({ 'theme.json': JSON.stringify({ ...manifest, mark }) }))
+      const parsed = parseRuntime(compiled.files.get('runtime.json')!, compiled.digest)
+      expect(parsed.mark).toBe(mark)
+      expect(themeDataOf(parsed).mark).toBe(mark)
+    }
+    const compiled = await compile(FIXTURE)
+    const runtime = JSON.parse(compiled.files.get('runtime.json')!.toString()) as RuntimeData
+    expect(runtime).not.toHaveProperty('mark')
+    expect(themeDataOf(parseRuntime(compiled.files.get('runtime.json')!, compiled.digest))).not.toHaveProperty('mark')
+    for (const mark of ['logo', '', null, 1]) {
+      expect(() => parseRuntime(Buffer.from(JSON.stringify({ ...runtime, mark })), compiled.digest), String(mark)).toThrow(/^runtime\.json: mark/)
+    }
   })
 
   it('does not use an entry whose stored tree was changed on disk', async () => {
@@ -180,6 +197,8 @@ describe('installing a theme with declarative slots', () => {
     })).digest('hex')
     expect(compileKey('declarative')).toBe(keyOf(COMPILER_VERSION))
     expect(compileKey('declarative')).not.toBe(keyOf(1))
+    // Version 2 stored no mark
+    expect(compileKey('declarative')).not.toBe(keyOf(2))
   })
 })
 

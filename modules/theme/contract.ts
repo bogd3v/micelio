@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { QUOTED_VALUE, REQUIRED_ROLES, TYPE_FAMILIES, TYPE_STEPS, UNSAFE_VALUE } from './roles.mjs'
 import type { RoleGroup } from './roles.mjs'
-import { CONTRACT_VERSION, LAYOUT_REGIONS, SLOT_NAMES, SPDX_LICENSE_IDS, THEME_ID, THEME_VERSION, VERSION_MAX_LENGTH } from './constants'
+import { CONTRACT_VERSION, LAYOUT_REGIONS, MARK_FORMS, SLOT_NAMES, SPDX_LICENSE_IDS, THEME_ID, THEME_VERSION, VERSION_MAX_LENGTH } from './constants'
 import { REGION_VARIANTS } from './layout/variants'
 import { formatContractVersion, parseContractVersion } from './version'
 
@@ -158,6 +158,8 @@ export const ThemeSchema = z.strictObject({
   images: Images.optional().describe('Files of images/ the core uses as defaults; they are served at /theme/images/.'),
   layout: Layout.optional().describe('Variant of each region; an omitted region uses the core default (the first variant).'),
   slots: Slots.optional().describe('Options of the closed list of slots; the component itself is slots/<Name>.vue.'),
+  mark: z.enum(MARK_FORMS, { error: iss => `mark "${String(iss.input)}" must be one of ${MARK_FORMS.join(', ')}` }).optional()
+    .describe('What the core renders for ThemeMark from slots/ThemeMark.svg: the symbol, the site name, or both. With the file and no value, both. Not for a theme with slots/ThemeMark.vue.'),
   color: TokenGroup,
   shadow: TokenGroup,
   spacing: TokenGroup,

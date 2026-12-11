@@ -171,8 +171,9 @@ jobs:
           # /_theme is registered at build time only with this flag (modules/theme/specimen/setup.ts)
           MICELIO_SPECIMEN: 1
           # The data-only fixture theme e2e/runtime-theme.spec.ts serves from this build at boot (#402), and a second code theme beside
-          # the starter, so e2e/theme-switch.spec.ts can show that a page of one loads no slot chunk of the other (#1020)
-          MICELIO_THEME_DIRS: test/fixtures/themes/alternates:test/fixtures/code-themes
+          # the starter, so e2e/theme-switch.spec.ts can show that a page of one loads no slot chunk of the other (#1020).
+          # The drawn marks are the themes of e2e/declarative-slots.spec.ts (#1029)
+          MICELIO_THEME_DIRS: test/fixtures/themes/alternates:test/fixtures/code-themes:test/fixtures/drawn-marks
       - name: Run e2e tests
         run: npm run "test:e2e:${E2E_GROUP}" ${E2E_PROJECT:+-- --project="${E2E_PROJECT}"}
         env:

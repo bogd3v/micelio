@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { createSSRApp, h } from 'vue'
 import type { App, Component, VNode } from 'vue'
@@ -9,6 +9,7 @@ import { renderToString } from 'vue/server-renderer'
 import ThemeDivider from '~/theme/slots/ThemeDivider'
 import ThemeEmptyState from '~/theme/slots/ThemeEmptyState'
 import ThemeHero from '~/theme/slots/ThemeHero'
+import ThemeIllustration from '~/theme/slots/ThemeIllustration'
 import ThemeMark from '~/theme/slots/ThemeMark'
 import ThemeProgressMarker from '~/theme/slots/ThemeProgressMarker'
 import ThemeSupportArt from '~/theme/slots/ThemeSupportArt'
@@ -51,6 +52,37 @@ function activate(declarativeSlots: Drawings = DRAWINGS, changes: Partial<ThemeD
 /** An app of its own, on the Nuxt app the test runs in, for a server render and its hydration. */
 function appOf(render: () => VNode): App {
   return Object.assign(createSSRApp({ render }), { $nuxt: useNuxtApp() })
+}
+
+/** Three illustrations, told apart by their viewBox. */
+const THREE: Drawings = { ThemeIllustration: Object.fromEntries([1, 2, 3].map(n => [`slots/ThemeIllustration/${n}.svg`, treeOf(`<svg xmlns="${SVG}" viewBox="0 0 ${n} ${n}"><path d="M0 0"/></svg>`)])) }
+/** A mark with a size of its own, which the caller's replaces. */
+const MARK: Drawings = { ThemeMark: { 'slots/ThemeMark.svg': treeOf(`<svg xmlns="${SVG}" viewBox="0 0 40 20" width="400" height="200"><path d="M0 0"/></svg>`) } }
+const SITE_NAME = 'Spore & <img src=x onerror=alert(1)>'
+
+/** `appOf` with the test app's i18n, which `useSite` reads. */
+function siteAppOf(render: () => VNode): App {
+  const app = appOf(render)
+  const { vueApp } = useNuxtApp()
+  Object.assign(app._context.provides, vueApp._context.provides)
+  return Object.assign(app, { __VUE_I18N_SYMBOL__: (vueApp as unknown as { __VUE_I18N_SYMBOL__: symbol }).__VUE_I18N_SYMBOL__ })
+}
+
+/** A render on the server, as elements. */
+async function served(render: () => VNode): Promise<{ markup: string, root: HTMLElement }> {
+  const markup = await renderToString(siteAppOf(render))
+  const root = document.createElement('div')
+  root.innerHTML = markup
+  return { markup, root }
+}
+
+/** Answers `GET /api/site` with `name` and loads it, so a server render reads it too. */
+async function nameSite(name: string): Promise<() => void> {
+  const unregister = registerEndpoint('/api/site', () => ({ ...useAppConfig().site as object, name, modules: {}, socialLinks: [], author: {} }))
+  clearNuxtData()
+  await mountSuspended({ setup: () => (useSite(), () => h('i')) })
+  await vi.waitFor(() => expect((useNuxtData('site-en').data.value as { name: string }).name).toBe(name))
+  return unregister
 }
 
 /** Every slot this theme draws, twice where the page has two, with the content of the empty state. */
@@ -167,7 +199,7 @@ describe('a declarative slot', () => {
   })
 
   it('renders the component of a code theme of the build before any drawing', async () => {
-    // No theme of the test build has a component for a slot the pages draw, so the drawing is given to ThemeMark, which has one
+    // The starter and the fixture `second` each ship a component for ThemeMark
     const drawings = { ThemeMark: { 'slots/ThemeMark.svg': treeOf(`<svg xmlns="${SVG}"><path d="M0 0"/></svg>`) } } as Drawings
     for (const [id, own] of [['starter', '.starter-mark'], ['second', '.second-mark-footer']] as const) {
       activate(drawings, { id })
@@ -213,6 +245,95 @@ describe('a declarative slot', () => {
       return references.length
     })
     expect(pointed).toEqual([3, 3, 2, 2])
+  })
+
+  it('picks the illustration by the code points of the slug, the same on the server and on the client', async () => {
+    activate(THREE)
+    // software adds up to 875 and garden to 625; the last is one code point of two code units
+    const picks: Array<[string, string]> = [['software', '3'], ['garden', '2'], ['linux', '3'], ['ac', '2'], ['ab', '1'], ['', '1']]
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    for (const [category, index] of picks) {
+      const render = (): VNode => h('main', [h(ThemeIllustration as Component, { category, color: 'var(--category-1)', size: 200 })])
+      const { markup, root } = await served(render)
+      const shown = (): string[] => [root.querySelector('[data-slot]')!.getAttribute('data-index')!, root.querySelector('svg')!.getAttribute('viewBox')!]
+      expect(shown(), category).toEqual([index, `0 0 ${index} ${index}`])
+      appOf(render).mount(root)
+      expect(shown(), category).toEqual([index, `0 0 ${index} ${index}`])
+      expect(markup).toContain(`data-index="${index}"`)
+    }
+    expect([...warn.mock.calls, ...error.mock.calls]).toEqual([])
+    // 128512 modulo 7 is 6; the sum of its two code units, 112189, would give 0
+    activate({ ThemeIllustration: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => [`slots/ThemeIllustration/${n}.svg`, treeOf(`<svg xmlns="${SVG}"/>`)])) })
+    expect((await mountSuspended(ThemeIllustration, { props: { category: '\u{1F600}', color: 'var(--category-1)' } })).attributes('data-index')).toBe('7')
+  })
+
+  it('gives the illustration its category, its number, its size and its colour role', async () => {
+    activate(THREE)
+    const wrapper = await mountSuspended({ render: () => h('main', [h(ThemeIllustration as Component, { category: 'garden', color: 'var(--category-2)', size: 200, class: 'art' })]) })
+    const root = wrapper.get('[data-slot="ThemeIllustration"]')
+    const { style, ...attributes } = root.attributes()
+    expect(attributes).toEqual({ 'class': 'art', 'data-slot': 'ThemeIllustration', 'data-category': 'garden', 'data-index': '2', 'aria-hidden': 'true' })
+    expect(style).toContain('--myc-slot-size: 200px')
+    expect(style).toContain('--myc-slot-color: var(--category-2)')
+    expect(root.get('svg').attributes()).toMatchObject({ 'aria-hidden': 'true', 'focusable': 'false' })
+    // The drawing alone: the site name is the mark's
+    expect([...root.element.childNodes].map(node => node.nodeName)).toEqual(['svg'])
+    // A list of drawings with no file renders the core default, which draws nothing
+    activate({ ThemeIllustration: {} })
+    expect((await mountSuspended(ThemeIllustration, { props: { category: 'garden', color: 'var(--category-2)' } })).find('[data-slot]').exists()).toBe(false)
+  })
+
+  it('renders the mark as symbol, name or both, hidden like the core default, with its size and context and the site name as escaped text', async () => {
+    const unregister = await nameSite(SITE_NAME)
+    const render = (): VNode => h('a', [h(ThemeMark as Component, { size: 30, context: 'header' })])
+    try {
+      for (const [mark, drawings, symbol, named] of [['symbol', MARK, true, false], ['name', MARK, false, true], ['name', {}, false, true], ['both', MARK, true, true]] as const) {
+        activate(drawings, { mark })
+        const { markup, root } = await served(render)
+        const wrapper = root.querySelector<HTMLElement>('[data-slot="ThemeMark"]')!
+        expect([wrapper.getAttribute('data-context'), wrapper.getAttribute('aria-hidden'), wrapper.style.getPropertyValue('--myc-slot-size')], mark).toEqual(['header', 'true', '30px'])
+        expect([wrapper.hasAttribute('size'), wrapper.hasAttribute('context')], mark).toEqual([false, false])
+        // The name is text of the page, beside the drawing and never in it
+        expect(wrapper.textContent, mark).toBe(named ? SITE_NAME : '')
+        expect(markup.includes('<img'), mark).toBe(false)
+        expect(markup.includes('Spore &amp; &lt;img'), mark).toBe(named)
+        const svg = wrapper.querySelector('svg')
+        expect(svg !== null, mark).toBe(symbol)
+        // As tall as the caller's size; the width follows the viewBox, not the file
+        if (svg) expect([svg.getAttribute('height'), svg.getAttribute('width'), svg.getAttribute('aria-hidden'), svg.getAttribute('focusable')]).toEqual(['30', null, 'true', 'false'])
+        const warn = vi.spyOn(console, 'warn')
+        siteAppOf(render).mount(root)
+        expect(warn).not.toHaveBeenCalled()
+        expect(root.textContent, mark).toBe(named ? SITE_NAME : '')
+      }
+    } finally {
+      unregister()
+      clearNuxtData()
+    }
+  })
+
+  it('renders the core default for a theme with neither a mark nor a drawing of it', async () => {
+    const site = useAppConfig().site as { name: string }
+    activate({})
+    expect((await mountSuspended(ThemeMark, { props: { size: 30, context: 'header' } })).html({ raw: true })).toBe(`<span aria-hidden="true">${site.name}</span>`)
+    // A symbol with no drawing to show falls back to it too
+    for (const mark of ['symbol', 'both'] as const) {
+      for (const drawings of [{}, { ThemeMark: {} }]) {
+        activate(drawings, { mark })
+        expect((await mountSuspended(ThemeMark)).html({ raw: true }), mark).toBe(`<span aria-hidden="true">${site.name}</span>`)
+      }
+    }
+  })
+
+  it('renders the symbol and the name for a theme with a drawing of the mark and no mark in theme.json', async () => {
+    const site = useAppConfig().site as { name: string }
+    activate(MARK)
+    const wrapper = await mountSuspended(ThemeMark, { props: { size: 56, context: 'footer' } })
+    expect(wrapper.attributes('data-slot')).toBe('ThemeMark')
+    expect(wrapper.attributes('data-context')).toBe('footer')
+    expect(wrapper.get('svg').attributes('height')).toBe('56')
+    expect(wrapper.text()).toBe(site.name)
   })
 
   it('renders the compact drawing where the caller passes compact, and the full one when the theme ships no compact one', async () => {

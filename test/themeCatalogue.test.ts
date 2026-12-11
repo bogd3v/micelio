@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { assembleReport, reportSummary } from '../modules/theme/admission/collect'
@@ -6,6 +6,7 @@ import { ACCESSIBILITY_LINES, AdmissionReportSchema } from '../modules/theme/adm
 import type { AdmissionReport } from '../modules/theme/admission/types'
 import { REGION_VARIANTS } from '../modules/theme/layout/variants'
 import { installTheme } from '../modules/theme/install/install'
+import { storedPins } from '../modules/theme/install/store'
 import { loadBuiltInTheme } from '../server/lib/builtInStore'
 import { startThemeSwitch } from '../server/lib/themeSwitch/boot'
 import type { StartedSwitch } from '../server/lib/themeSwitch/boot'
@@ -186,6 +187,16 @@ describe('the theme catalogue', () => {
     // The themes of the image are never filtered
     await vi.waitFor(() => expect(ids()).toEqual(['minimal', 'starter']), { timeout: 10_000 })
     expect(fake.seen.length).toBe(requests)
+  })
+
+  it('orders the themes of the deployment store by id, not by the compiled digests that name their entries', async () => {
+    const store = scratch()
+    for (const [digest, id] of [['a'.repeat(64), 'loud'], ['b'.repeat(64), 'calm']] as const) {
+      const entry = join(store, 'v1/entries', digest)
+      mkdirSync(entry, { recursive: true })
+      writeFileSync(join(entry, 'manifest.json'), JSON.stringify({ storeVersion: 1, digest, files: {}, compileKey: 'key', origin: 'package', id, version: '1.0.0', packageDigest: d(id) }))
+    }
+    expect((await storedPins(store, 'key')).map(pin => pin.id)).toEqual(['calm', 'loud'])
   })
 
   it('lists a theme of the site\'s list once it is installed, without a switch, and the store remembers the list', async () => {

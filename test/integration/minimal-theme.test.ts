@@ -185,9 +185,8 @@ describe('NUXT_PUBLIC_THEME at runtime, on the one build', () => {
       expect(home.markup).toMatch(/<span class="myc-hero-art-compact" data-slot="ThemeHero" data-compact aria-hidden="true"><svg [^>]*viewBox="0 0 200 80"/)
       expect(home.markup).not.toContain('<div class="myc-hero-art')
       expect(home.markup).toMatch(DIVIDER)
-      // Each tree travels once, and the slots that still render the core default send none
-      for (const path of ['slots/ThemeHero.svg', 'M20 250 C120 120, 280 120, 380 250']) expect(home.payload.split(path), path).toHaveLength(2)
-      for (const slot of ['ThemeMark', 'ThemeIllustration']) expect(home.payload).not.toContain(slot)
+      // Each tree travels once
+      for (const path of ['slots/ThemeHero.svg', 'M20 250 C120 120, 280 120, 380 250', 'slots/ThemeMark.svg', 'slots/ThemeIllustration/1.svg']) expect(home.payload.split(path), path).toHaveLength(2)
 
       const article = await read('/blog/understanding-vue-composables')
       expect(article.markup).toMatch(DIVIDER)

@@ -307,6 +307,7 @@ export async function cleanTemporary(storeDir: string): Promise<void> {
  *
  * @remarks
  * The manifests are read but not verified, and an entry whose manifest cannot be read is skipped: the caller loads each pin with `installedEntry`, which decides whether it is installed.
+ * The pins are ordered by theme id: the directories are named by compiled digest, which changes with the compile key and would reorder the themes with every compiler or core build.
  *
  * @param currentKey - The compile key of this core build (`compileKey()`).
  */
@@ -324,7 +325,7 @@ export async function storedPins(storeDir: string, currentKey: string): Promise<
     }
     if (manifest.compileKey === currentKey && manifest.origin === 'package') found.push({ id: manifest.id, version: manifest.version, digest: manifest.packageDigest })
   }
-  return found
+  return found.sort((a, b) => a.id.localeCompare(b.id))
 }
 
 /**

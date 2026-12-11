@@ -274,6 +274,15 @@
       },
       "additionalProperties": false
     },
+    "mark": {
+      "description": "What the core renders for ThemeMark from slots/ThemeMark.svg: the symbol, the site name, or both. With the file and no value, both. Not for a theme with slots/ThemeMark.vue.",
+      "type": "string",
+      "enum": [
+        "symbol",
+        "name",
+        "both"
+      ]
+    },
     "color": {
       "type": "object",
       "properties": {

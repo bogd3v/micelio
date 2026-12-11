@@ -343,6 +343,36 @@ describe('theme:check and theme:pack on a theme with declarative slots', () => {
     expect(() => buildPackage(copy, hooks)).toThrow(problem)
   })
 
+  /** The fixture with `mark` set in theme.json and, when not `drawn`, without slots/ThemeMark.svg. */
+  function withMark(mark: string, drawn = true): string {
+    const dir = withHero(readFileSync(join(FIXTURE, 'slots/ThemeHero.svg')))
+    const manifest = JSON.parse(readFileSync(join(dir, 'theme.json'), 'utf8')) as Record<string, unknown>
+    writeFileSync(join(dir, 'theme.json'), JSON.stringify({ ...manifest, mark }))
+    if (!drawn) rmSync(join(dir, 'slots/ThemeMark.svg'))
+    return dir
+  }
+
+  /** `theme:check` reports the problem and `theme:pack` throws it. */
+  function refusesMark(dir: string, problem: string): void {
+    const copy = theme(dir)
+    expect(checkTheme(copy, hooks).errors.map(issue => issue.message).join('\n')).toContain(problem)
+    expect(() => buildPackage(copy, hooks)).toThrow(problem)
+  }
+
+  it('fails both on a mark outside symbol, name and both, and on a mark of symbol without slots/ThemeMark.svg', () => {
+    refusesMark(withMark('logo'), 'mark "logo" must be one of symbol, name, both')
+    refusesMark(withMark('symbol', false), 'mark "symbol" needs slots/ThemeMark.svg')
+    // The three values pass with the drawing, and the name needs none
+    for (const dir of [withMark('symbol'), withMark('name'), withMark('both'), withMark('name', false)]) expect(checkTheme(theme(dir), hooks).errors).toEqual([])
+  })
+
+  it('fails both on a mark of both without slots/ThemeMark.svg, and on a mark beside slots/ThemeMark.vue', () => {
+    refusesMark(withMark('both', false), 'mark "both" needs slots/ThemeMark.svg')
+    const dir = withMark('name', false)
+    writeFileSync(join(dir, 'slots/ThemeMark.vue'), '<template><span /></template>\n')
+    refusesMark(dir, 'mark "name" and slots/ThemeMark.vue are two forms of ThemeMark; keep one')
+  })
+
   it('runs as the two commands: the fixture passes, a refused construct fails with its line', () => {
     const jiti = join(ROOT, 'node_modules/.bin/jiti')
     const env = { ...process.env, MICELIO_THEME_DIRS: FIXTURE }

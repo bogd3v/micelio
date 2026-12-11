@@ -1,4 +1,5 @@
 import type { AccentColors } from './site'
+import type { MarkForm } from '../../modules/theme/constants'
 import type { SlotSvgElement } from '../../modules/theme/types'
 
 /**
@@ -21,8 +22,8 @@ export interface ThemeModeDefinition {
   name?: string
 }
 
-/** A slot whose drawing a page renders; `ThemeMark` and `ThemeIllustration` render the core default for now (bogd3v/micelio#1029). */
-export type DrawnSlot = 'ThemeHero' | 'ThemeDivider' | 'ThemeEmptyState' | 'ThemeProgressMarker' | 'ThemeSupportArt'
+/** A slot whose drawing a page renders: every slot of the contract. */
+export type DrawnSlot = 'ThemeMark' | 'ThemeHero' | 'ThemeDivider' | 'ThemeEmptyState' | 'ThemeIllustration' | 'ThemeProgressMarker' | 'ThemeSupportArt'
 
 /**
  * What a page needs of the active theme, sent to the client in the payload (ADR 0009, section 6).
@@ -49,6 +50,12 @@ export interface ThemeData {
    * @defaultValue no slot is drawn
    */
   declarativeSlots?: Partial<Record<DrawnSlot, Record<string, SlotSvgElement>>>
+  /**
+   * What a declarative `ThemeMark` shows: `mark` of `theme.json`.
+   *
+   * @defaultValue `both` when `declarativeSlots` has a `ThemeMark`, else the core default renders
+   */
+  mark?: MarkForm
   /**
    * Whether every slot skips the component of the build, even when a theme of the build has the same id, and renders the theme's drawing or the core's default in `app/theme/defaults/`: set only for the preview of a theme the image was not built with (ADR 0019, amendment of 2026-11-25).
    *

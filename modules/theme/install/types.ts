@@ -124,6 +124,8 @@ export interface RuntimeData {
    * `parseSlotSvg` returned for every drawing, by package path (`slots/ThemeHero.compact.svg`). A `ThemeProgressMarker` drawn by its CSS alone has none.
    */
   declarativeSlots: Partial<Record<SlotName, Record<string, SlotSvgElement>>>
+  /** `mark` of `theme.json`; absent when the theme declares none. */
+  mark?: ThemeManifest['mark']
   mermaid: NonNullable<ThemeManifest['mermaid']>
   display: ThemeDisplay
   palette: { modes: Record<string, ModePalette>, rules: ContrastRule[] }
