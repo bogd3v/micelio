@@ -279,6 +279,7 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
     layout: { ...DEFAULT_LAYOUT, ...manifest.layout },
     slots: manifest.slots ?? {},
     declarativeSlots: drawings,
+    mark: manifest.mark,
     mermaid: manifest.mermaid ?? {},
     display: themeDisplay(manifest),
     palette: { modes: palette.modes, rules: palette.rules },

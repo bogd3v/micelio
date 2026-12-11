@@ -1,6 +1,6 @@
 import type { Nuxt } from '@nuxt/schema'
 import type { ThemeData } from './tokens.mjs'
-import type { LAYOUT_REGIONS, SLOT_NAMES } from './constants'
+import type { LAYOUT_REGIONS, MarkForm, SLOT_NAMES } from './constants'
 
 /** A region of the page whose layout variant a theme can choose. */
 export type LayoutRegion = typeof LAYOUT_REGIONS[number]
@@ -41,6 +41,8 @@ export interface ThemeManifest extends ThemeData {
   images?: Partial<Record<'favicon' | 'ogImage' | 'profile', string>>
   layout?: Partial<Record<LayoutRegion, string>>
   slots?: Partial<Record<SlotName, SlotOptions>>
+  /** What a declarative `ThemeMark` shows; with `slots/ThemeMark.svg` and no value, `both`. */
+  mark?: MarkForm
   mermaid?: Record<string, string>
 }
 

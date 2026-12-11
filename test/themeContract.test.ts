@@ -209,7 +209,7 @@ describe('contract minor versions (ADR 0008, decision 2)', () => {
   })
 
   // Contract 2.6 (ADR 0005, section 4, amendment of 2026-12-01): the hooks of the declarative slots are listed before the core implements it (#1030)
-  it.each(['[data-slot="ThemeHero"]', '[data-compact]', '[data-placement="footer"]', '.myc-progress-marker'])('lets no theme select %s before 2.6 exists', (selector) => {
+  it.each(['[data-slot="ThemeHero"]', '[data-compact]', '[data-placement="footer"]', '[data-context="header"]', '[data-category="software"]', '[data-index="1"]', '.myc-progress-marker'])('lets no theme select %s before 2.6 exists', (selector) => {
     const theme = installed(m => (m.contract = '2.5'), { 'theme.css': `${selector} { color: red }` })
     expect(problemsOf(theme.dir).join()).toContain('declares contract 2.5 but uses 2.6')
     expect(problemsOf(install('newer', m => (m.contract = '2.6'))).join()).toContain('needs contract 2.6; this core implements 2.5')

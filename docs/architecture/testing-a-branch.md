@@ -35,8 +35,8 @@ The suites that drive a browser (`test:e2e:*`, `test:theme`) need Playwright's b
 
 Two builds, not one.
 The browser suites and `test:theme` want `MICELIO_SPECIMEN=1` and
-`MICELIO_THEME_DIRS=test/fixtures/themes/alternates:test/fixtures/code-themes` at build time
-(`test:theme` needs only the first of the two folders).
+`MICELIO_THEME_DIRS=test/fixtures/themes/alternates:test/fixtures/code-themes:test/fixtures/drawn-marks` at build time
+(`test:theme` needs only the first of the three folders).
 `npm run test:integration` and `npm run perf` want a build without them
 (`minimal-theme.test.ts` fails on a specimen build).
 `bogota` has no committed visual baselines in this repository (they live in `micelio-themes`),

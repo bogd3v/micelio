@@ -27,11 +27,11 @@ describe('themeDataOf', () => {
     expect(data.modes).toEqual(RUNTIME.modes)
   })
 
-  it('gives the page the drawings of the slots it renders, and not those of the mark and the illustrations', () => {
-    const { ThemeHero, ThemeProgressMarker } = RUNTIME.declarativeSlots
-    expect(themeDataOf(RUNTIME).declarativeSlots).toEqual({ ThemeHero, ThemeProgressMarker })
-    const { ThemeMark } = RUNTIME.declarativeSlots
-    for (const declarativeSlots of [{}, { ThemeMark }]) expect(themeDataOf({ ...RUNTIME, declarativeSlots })).not.toHaveProperty('declarativeSlots')
+  it('gives the page the drawings of every slot the theme draws, the mark and the illustrations among them, and its mark', () => {
+    expect(themeDataOf(RUNTIME).declarativeSlots).toEqual(RUNTIME.declarativeSlots)
+    expect(themeDataOf({ ...RUNTIME, declarativeSlots: {} })).not.toHaveProperty('declarativeSlots')
+    expect(themeDataOf({ ...RUNTIME, mark: 'name' }).mark).toBe('name')
+    expect(themeDataOf(RUNTIME)).not.toHaveProperty('mark')
   })
 
   it('says whether the entry has section styles', () => {

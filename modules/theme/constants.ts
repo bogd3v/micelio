@@ -36,6 +36,9 @@ export const CONTRACT_ADDITIONS: readonly ContractAddition[] = [
   { minor: 6, kind: 'hook', name: 'data-slot' },
   { minor: 6, kind: 'hook', name: 'data-compact' },
   { minor: 6, kind: 'hook', name: 'data-placement' },
+  { minor: 6, kind: 'hook', name: 'data-context' },
+  { minor: 6, kind: 'hook', name: 'data-category' },
+  { minor: 6, kind: 'hook', name: 'data-index' },
   { minor: 6, kind: 'hook', name: 'myc-progress-marker' },
 ]
 
@@ -44,6 +47,12 @@ export const LAYOUT_REGIONS = ['header', 'home', 'postList', 'article', 'footer'
 
 /** The slots a theme can fill with its own component (ADR 0005, section 4). */
 export const SLOT_NAMES = ['ThemeMark', 'ThemeHero', 'ThemeDivider', 'ThemeEmptyState', 'ThemeIllustration', 'ThemeProgressMarker', 'ThemeSupportArt'] as const
+
+/** What `mark` of `theme.json` says a declarative `ThemeMark` shows: `slots/ThemeMark.svg`, the site name, or both (ADR 0005, section 4). */
+export const MARK_FORMS = ['symbol', 'name', 'both'] as const
+
+/** One of `MARK_FORMS`. */
+export type MarkForm = typeof MARK_FORMS[number]
 
 /** A group of the slot APIs: the only parts of the core a slot may call or import (ADR 0005, amendment of 2026-10-06). */
 export interface SlotApiGroup {

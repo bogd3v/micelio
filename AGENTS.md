@@ -78,7 +78,7 @@ npm run test:landing      # Generate a landing (home page, no articles) against 
 npm run test:e2e          # Playwright e2e (e2e/): the mock Strapi and the dev server, or `.output`
                           # with `E2E_BUILD=1` after `npm run build`, as CI does.
                           # Set `MICELIO_SPECIMEN=1` and
-                          # `MICELIO_THEME_DIRS=test/fixtures/themes/alternates:test/fixtures/code-themes`
+                          # `MICELIO_THEME_DIRS=test/fixtures/themes/alternates:test/fixtures/code-themes:test/fixtures/drawn-marks`
                           # on the build and on the run: a build without them fails the theme specs.
                           # A spec that reads built CSS or the production CSP
                           # fails on the dev server.

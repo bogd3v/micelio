@@ -40,6 +40,14 @@ function slotFileProblems(dir: string): string[] {
   return [...problems, ...declarativeSlotProblems(files)]
 }
 
+/** `mark` is the declarative form of `ThemeMark` (one form per slot), and all of it but `name` needs the drawing. */
+function markProblems({ manifest: { mark }, dir }: InstalledTheme): string[] {
+  if (!mark) return []
+  if (existsSync(join(dir, 'slots/ThemeMark.vue'))) return [`mark "${mark}" and slots/ThemeMark.vue are two forms of ThemeMark; keep one`]
+  if (mark !== 'name' && !existsSync(join(dir, 'slots/ThemeMark.svg'))) return [`mark "${mark}" needs slots/ThemeMark.svg`]
+  return []
+}
+
 /** What the package itself must hold: referenced fonts, slot files that are slots, declarative slots that pass their check, and CSS that follows the rules. */
 function packageProblems(theme: InstalledTheme, hooks: Hooks): string[] {
   const { manifest, dir } = theme
@@ -64,6 +72,7 @@ function packageProblems(theme: InstalledTheme, hooks: Hooks): string[] {
     }
     problems.push(...slotFileProblems(dir))
   }
+  problems.push(...markProblems(theme))
   problems.push(...checkThemeCss({ themeId: manifest.id, themeDir: dir, hooks }))
   problems.push(...generatedRolesProblems(theme, hooks))
   return problems

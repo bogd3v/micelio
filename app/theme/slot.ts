@@ -3,6 +3,7 @@ import type { Component } from 'vue'
 import { declarativeSlot } from './drawing'
 import type { RegionVariant } from './layout/region'
 import type { ThemeData } from '~/interfaces'
+import { useSite } from '~/composables/useSite'
 import { useThemeData } from '~/composables/useThemeData'
 
 /** The components of one slot, from `#micelio/slots/<Name>.mjs` (`slotModule` in `modules/theme/slots.ts`). */
@@ -14,12 +15,13 @@ export interface SlotEntries {
 }
 
 /**
- * The component of a slot: at runtime it renders the active theme's own component, else the drawing of its entry, else the core
+ * The component of a slot: at runtime it renders the active theme's own component, else what its entry draws, else the core
  * default (ADR 0005, section 4; ADR 0009, #402).
  *
  * @remarks
  * The theme comes from `useThemeData().id`, and `defaultSlots` (a preview of a theme the image was not built with) skips every
- * component of the build. The drawings come from `useThemeData().declarativeSlots`, rendered by `declarativeSlot`. The build's
+ * component of the build. The drawings come from `useThemeData().declarativeSlots`, rendered by `declarativeSlot`; `ThemeMark` also
+ * reads `useThemeData().mark` and the site name, and a `mark` of `name` renders with no drawing. The build's
  * theme's component is bundled; any other is its own chunk, loaded with `defineAsyncComponent`, rendered by the server and hydrated by
  * the client. Attributes, listeners and Vue slots pass
  * through. `T` is the core default's type, which every theme's component of the slot matches (the slot API), so call
@@ -38,10 +40,13 @@ export function defineSlot<T>(name: string, entries: SlotEntries): T {
     setup(_props, { attrs, slots }) {
       const data = useThemeData()
       const own = data.defaultSlots ? undefined : themes[data.id]
-      const drawings = own ? undefined : toRaw(data).declarativeSlots?.[name as keyof NonNullable<ThemeData['declarativeSlots']>]
+      const { declarativeSlots, mark } = toRaw(data)
+      // A `mark` of `name` is the site name alone, so it is declarative with no file
+      const drawings = own ? undefined : declarativeSlots?.[name as keyof NonNullable<ThemeData['declarativeSlots']>] ?? (name === 'ThemeMark' && mark === 'name' ? {} : undefined)
       if (!drawings) return () => h(own ?? fallback, { ...attrs }, slots)
       const prefix = `${useId()}-`
-      return () => declarativeSlot(name, drawings, attrs, slots, prefix) ?? h(fallback, { ...attrs }, slots)
+      const site = name === 'ThemeMark' ? useSite() : undefined
+      return () => declarativeSlot(name, drawings, attrs, slots, prefix, site?.value.name, mark) ?? h(fallback, { ...attrs }, slots)
     },
   })
   return component as unknown as T

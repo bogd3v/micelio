@@ -6,7 +6,7 @@ Vue components for what CSS cannot express. The list is closed. A theme ships on
 
 ## `ThemeMark`
 
-The site logo or wordmark, in the header and the footer.
+The site logo or wordmark, in the header and the footer, inside a link whose label already holds the site name. Declarative: `mark` in `theme.json` (`symbol`, `name` or `both`; `both` with the file and no `mark`) says what the core renders from `slots/ThemeMark.svg`, which needs a `viewBox`: the symbol is as tall as `size` and its width follows the box. The site name is text of the page, and the whole mark is `aria-hidden`.
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ No props.
 
 ## `ThemeIllustration`
 
-Illustration of a category on the topic cards of the home guide and of topic blocks. Categories are data, so the slug can be one the theme never saw: render nothing (not whitespace, and not several root nodes) for a slug the theme has no art for, and the core hides the empty box.
+Illustration of a category on the topic cards of the home guide and of topic blocks. Categories are data, so the slug can be one the theme never saw: render nothing (not whitespace, and not several root nodes) for a slug the theme has no art for, and the core hides the empty box. Declarative: `slots/ThemeIllustration/<n>.svg`, numbered from 1; the core picks `n` as the sum of the code points of the slug modulo the number of files, plus 1, so every slug has a drawing and keeps it.
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |

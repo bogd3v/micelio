@@ -21,7 +21,7 @@ export interface SlotSpec {
 /** Contract of each slot (ADR 0005, section 4); the theme reference is generated from it and a test compares the props with the defaults. */
 export const SLOT_SPECS: Record<SlotName, SlotSpec> = {
   ThemeMark: {
-    purpose: 'The site logo or wordmark, in the header and the footer.',
+    purpose: 'The site logo or wordmark, in the header and the footer, inside a link whose label already holds the site name. Declarative: `mark` in `theme.json` (`symbol`, `name` or `both`; `both` with the file and no `mark`) says what the core renders from `slots/ThemeMark.svg`, which needs a `viewBox`: the symbol is as tall as `size` and its width follows the box. The site name is text of the page, and the whole mark is `aria-hidden`.',
     props: [
       { name: 'size', type: 'number', optional: true, description: 'Height in px the core passes: 30 in the header, 56 in the `columns` footer, 32 in the `minimal` footer.' },
       { name: 'context', type: '\'header\' | \'footer\'', optional: true, description: 'Where the mark is rendered.' },
@@ -44,7 +44,7 @@ export const SLOT_SPECS: Record<SlotName, SlotSpec> = {
     defaultRenders: 'A `div` around the default slot content.',
   },
   ThemeIllustration: {
-    purpose: 'Illustration of a category on the topic cards of the home guide and of topic blocks. Categories are data, so the slug can be one the theme never saw: render nothing (not whitespace, and not several root nodes) for a slug the theme has no art for, and the core hides the empty box.',
+    purpose: 'Illustration of a category on the topic cards of the home guide and of topic blocks. Categories are data, so the slug can be one the theme never saw: render nothing (not whitespace, and not several root nodes) for a slug the theme has no art for, and the core hides the empty box. Declarative: `slots/ThemeIllustration/<n>.svg`, numbered from 1; the core picks `n` as the sum of the code points of the slug modulo the number of files, plus 1, so every slug has a drawing and keeps it.',
     props: [
       { name: 'category', type: 'string', optional: false, description: 'The slug of a category of the CMS. It can be any slug: the core knows none, so render a neutral fallback or nothing for a slug the theme has no art for.' },
       { name: 'color', type: 'string', optional: false, description: 'The category\'s color role, `var(--category-N)`, from the same ranking as its tag (`categoryColor`); the neutral `var(--ink-muted)` for a slug the list does not have. The core always passes it.' },
