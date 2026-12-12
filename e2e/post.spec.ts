@@ -65,17 +65,25 @@ test('threads replies under their comment and hydrates cleanly', async ({ page }
   expect(errors).toEqual([])
 })
 
-test('scrolls to a comment linked by its anchor once the comments load, below the sticky header', async ({ page }) => {
+/** Follow a link to a comment and expect it to rest below the sticky header, measured once the scroll has stopped. */
+async function expectLinkedCommentBelowHeader(page: Page): Promise<void> {
   await page.goto('/blog/understanding-vue-composables#comment-cmt-reply')
   const reply = page.locator('#comment-cmt-reply')
   await expect(reply).toContainText('Thanks, glad it helped!')
   await expect(reply).toBeInViewport()
-  await expect.poll(async () => {
-    const header = await page.locator('.myc-header').boundingBox()
-    const box = await reply.boundingBox()
-    return Boolean(header && box && box.y >= header.y + header.height)
-  }).toBe(true)
+  await scrollSettled(page)
+  const headerBottom = await page.locator('.myc-header').evaluate(header => header.getBoundingClientRect().bottom)
+  expect((await reply.boundingBox())!.y).toBeGreaterThanOrEqual(headerBottom)
   await expect(page).toHaveURL(/#comment-cmt-reply$/)
+}
+
+test('scrolls to a comment linked by its anchor once the comments load, below the sticky header', async ({ page }) => {
+  await expectLinkedCommentBelowHeader(page)
+})
+
+test('scrolls to a comment linked by its anchor on a phone, below the sticky header', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expectLinkedCommentBelowHeader(page)
 })
 
 test('shows only the comments written in the language being read', async ({ page }) => {

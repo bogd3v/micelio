@@ -120,7 +120,7 @@ function cancelReply() {
   formData.threadOf = undefined
 }
 
-// The comments load after the page, so the browser has already looked for a `#comment-<documentId>` target and missed it; the header variants' `scroll-padding-top` keeps it clear of the sticky header
+// The comments load after the page, so the browser has already looked for a `#comment-<documentId>` target and missed it; the header variants' `scroll-padding-top` and the comment's `scroll-margin-top` (for the shift of `myc-reveal`) keep it clear of the sticky header
 function scrollToLinkedComment() {
   const fragment = window.location.hash.slice(1)
   if (!isCommentAnchor(fragment)) return
