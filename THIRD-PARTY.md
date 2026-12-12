@@ -58,7 +58,7 @@ The curated display fonts in `app/assets/fonts/display/` are subset from the var
 
 | File | What it is | Source | Licence |
 | --- | --- | --- | --- |
-| `server/lib/commonPasswords.data.ts` | The 3000 most common passwords of at least 10 characters, lower case, in order of frequency (ASVS V6.2.4). A new password that equals one of them is refused when registering and when resetting | `Passwords/Common-Credentials/Pwdb_top-100000.txt` of [SecLists](https://github.com/danielmiessler/SecLists) at commit `3a5f62f0e18a1b8a36b25399aff0077f3706e5af`, built by `scripts/common-passwords.mjs` | MIT, copyright 2018 Daniel Miessler (`LICENSES/MIT.txt`; the file carries its SPDX header). The list is a compilation of passwords that appeared in public leaks: SecLists does not state the terms of its upstream sources, and the maintainers accepted that risk on 2026-10-14 |
+| `server/lib/commonPasswords.json` | The 3000 most common passwords of at least 10 characters, lower case, in order of frequency (ASVS V6.2.4). A new password that equals one of them is refused when registering and when resetting | `Passwords/Common-Credentials/Pwdb_top-100000.txt` of [SecLists](https://github.com/danielmiessler/SecLists) at commit `3a5f62f0e18a1b8a36b25399aff0077f3706e5af`, built by `scripts/common-passwords.mjs` | MIT, copyright 2018 Daniel Miessler (`LICENSES/MIT.txt`; JSON holds no comment, so its licence line is in `REUSE.toml`). The list is a compilation of passwords that appeared in public leaks: SecLists does not state the terms of its upstream sources, and the maintainers accepted that risk on 2026-10-14 |
 
 ## Images
 
