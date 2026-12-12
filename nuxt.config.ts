@@ -176,7 +176,8 @@ export default defineNuxtConfig({
   },
   nitro: {
     static: staticSite,
-    typescript: { tsConfig: { extends: '@micelio/tsconfig' } },
+    // `server/**/*` skips the dot folder `.well-known`, so its routes are named
+    typescript: { tsConfig: { extends: '@micelio/tsconfig', include: ['../server/routes/.well-known/**/*'] } },
     // Nuxt's page error handler without Nitro's free-text report (server/errorHandler.ts, ASVS V16.2.4)
     errorHandler: fileURLToPath(new URL('./server/errorHandler.ts', import.meta.url)),
     alias: { '#nuxt-error-handler': fileURLToPath(new URL('./runtime/handlers/error.mjs', import.meta.resolve('@nuxt/nitro-server'))) },
@@ -219,7 +220,8 @@ export default defineNuxtConfig({
   // The theme packages' slots are checked with the app (ADR 0005, section 4)
   typescript: {
     tsConfig: { extends: '@micelio/tsconfig', include: ['../themes/**/*'] },
-    nodeTsConfig: { extends: '@micelio/tsconfig' },
+    // The Playwright and Vitest configurations sit at the root, where Nuxt's node project does not look
+    nodeTsConfig: { extends: '@micelio/tsconfig', include: ['../playwright*.config.ts', '../vitest*.config*.ts'] },
     sharedTsConfig: { extends: '@micelio/tsconfig' },
   },
   hooks: {
