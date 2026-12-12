@@ -68,3 +68,47 @@ test('the keys of the lightbox do not move the carousel behind it', async ({ pag
   await expect(slider.locator('.myc-slider-slide-active a')).toHaveAttribute('href', before ?? '')
   await expect(slider.locator('.myc-slider-slide-active a')).toBeFocused()
 })
+
+// The arrows and the counter of the slider (bogd3v/micelio#1103): a pointer that hovers shows them on hover, a touch screen at rest, and the keyboard the counter
+const SLIDER_PARTS = ['.myc-slider-prev', '.myc-slider-next', '.myc-slider-count'] as const
+
+test('on a touch screen the slider shows its arrows and its counter at rest', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, colorScheme: 'light' })
+  const page = await context.newPage()
+  await page.goto(ARTICLE)
+  expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true)
+  const slider = page.locator('figure.myc-slider').last()
+  await slider.scrollIntoViewIfNeeded()
+  for (const part of SLIDER_PARTS) {
+    await expect(slider.locator(part)).toHaveCSS('opacity', '1')
+  }
+  await context.close()
+})
+
+test('with a pointer that hovers the slider shows its arrows and counter only on hover', async ({ page }) => {
+  await page.goto(ARTICLE)
+  expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(true)
+  const slider = page.locator('figure.myc-slider').last()
+  await slider.scrollIntoViewIfNeeded()
+  await page.mouse.move(0, 0)
+  for (const part of SLIDER_PARTS) {
+    await expect(slider.locator(part)).toHaveCSS('opacity', '0')
+  }
+  await slider.locator('.myc-slider-media').hover()
+  for (const part of SLIDER_PARTS) {
+    await expect(slider.locator(part)).toHaveCSS('opacity', '1')
+  }
+})
+
+test('the slider shows its counter while focus is within it', async ({ page }) => {
+  await page.goto(ARTICLE)
+  const slider = page.locator('figure.myc-slider').last()
+  await slider.scrollIntoViewIfNeeded()
+  await page.mouse.move(0, 0)
+  const count = slider.locator('.myc-slider-count')
+  await expect(count).toHaveCSS('opacity', '0')
+  await slider.getByRole('button', { name: 'Ir a diapositiva 1' }).focus()
+  await expect(count).toHaveCSS('opacity', '1')
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await expect(count).toHaveCSS('opacity', '0')
+})

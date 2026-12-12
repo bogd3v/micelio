@@ -97,6 +97,13 @@
     }
 }
 
+/* A touch screen has no pointer to hover with: the arrows stay visible, so a tap near an edge never moves a slider that shows nothing there */
+@media (hover: none) {
+    .myc-slider-arrow {
+        opacity: 1;
+    }
+}
+
 .myc-slider-arrow:focus-visible {
     opacity: 1;
 }
@@ -202,6 +209,17 @@
 
 @media (hover: hover) {
     .myc-slider-media:hover .myc-slider-count {
+        opacity: 1;
+    }
+}
+
+/* The counter also shows while focus is within the slider, as the arrows do on their own focus, and at rest on a touch screen */
+.myc-slider:focus-within .myc-slider-count {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .myc-slider-count {
         opacity: 1;
     }
 }
