@@ -94,6 +94,8 @@
 .myc-comment {
     display: flex;
     gap: var(--space-4);
+    /* The distance `myc-in` moves the section: a linked comment is scrolled to before that shift goes away */
+    scroll-margin-top: 1.25rem;
 }
 
 .myc-comment .myc-avatar {
