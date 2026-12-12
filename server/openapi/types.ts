@@ -22,7 +22,7 @@ export interface ParameterSpec {
 }
 
 /** The successful answer of a route. A `303` has no body: it carries `Location` and, for `/_preview`, the grant cookie. */
-export interface SuccessResponse {
+interface SuccessResponse {
   status: 200 | 201 | 303
   /** The media type of the body; JSON when absent. */
   contentType?: 'application/json' | 'image/png' | 'application/jrd+json' | 'application/xml' | 'application/rss+xml' | 'text/plain' | 'application/octet-stream'
@@ -41,7 +41,7 @@ export interface SuccessResponse {
 }
 
 /** Who may call a route. `optional` serves the visitor with or without a session; `required` answers `unauthorized` or `notFound` without one. */
-export type SessionRequirement = 'required' | 'optional'
+type SessionRequirement = 'required' | 'optional'
 
 /** One route file of `server/api` or `server/routes` described for the OpenAPI document. */
 export interface RouteEntry {

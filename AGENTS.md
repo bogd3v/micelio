@@ -50,9 +50,10 @@ npm run build        # Production build
 npm run preview      # Preview production build locally
 
 # Type checking and linting
-npm run check        # The fast part of CI before a PR: typecheck, lint, test:coverage, lint:licenses and lint:standard (standard, section 15)
+npm run check        # The fast part of CI before a PR: typecheck, lint, test:coverage, lint:licenses, lint:standard and lint:unused (standard, section 15)
 npm run typecheck    # Nuxt type checking, then `vue-tsc -p test` for test/ and e2e/ (test/tsconfig.json)
 npm run lint         # ESLint (@micelio/eslint-config under @nuxt/eslint; its stylistic rules are the formatter), the primitives, class and placement checks, and the OpenAPI, theme schema, reference and theme:check drift checks
+npm run lint:unused  # knip: fails on an export or exported type that nothing imports (knip.json); it loads the Playwright configs, so the script gives them the starter theme (no pulled theme is needed) and a `PREVIEW_TLS_DIR` that is never read (no `openssl` is needed: `node:22.23-slim` has none)
 npm run openapi      # Regenerate docs/openapi.json from server/openapi/ and the zod schemas after adding or changing a route or a schema (`lint:openapi` fails on drift)
 npm run theme:schema # Regenerate themes/theme.schema.json, themes/admission-report.schema.json and themes/registry-index.schema.json after changing modules/theme/contract.ts, admission/report.ts or registry/registry-index.ts
 npm run theme:reference # Regenerate docs/themes/reference/ after changing roles, layout variants, hooks, slots or the TSDoc of a `@public` slot API
@@ -156,11 +157,11 @@ Branches, commits, signed-off commits (`git commit -s`), PR titles and descripti
 ```vue
 <script setup lang="ts">
 // Imports
-import type { Post } from '~/interfaces'
+import type { PostListItem } from '~/interfaces'
 
 // Props
 const props = defineProps<{
-  post: Post
+  post: PostListItem
   index?: number
 }>()
 

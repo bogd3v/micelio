@@ -5,7 +5,7 @@ import { responseSchema } from './response'
 const kilobytes = z.number().min(0)
 
 /** The share of one block in a weight report. */
-export const weightBlockSchema = responseSchema<WeightBlock>()(
+const weightBlockSchema = responseSchema<WeightBlock>()(
   z.strictObject({
     id: z.string().meta({ description: 'The block\'s catalogue id: its component name without the namespace.' }),
     kb: kilobytes.meta({ description: 'What the page weighs more with the block than without it, in KB as sent.' }),
@@ -14,7 +14,7 @@ export const weightBlockSchema = responseSchema<WeightBlock>()(
 )
 
 /** The weight report of a draft in one mode. */
-export const weightReportSchema = responseSchema<WeightReport>()(
+const weightReportSchema = responseSchema<WeightReport>()(
   z.strictObject({
     mode: z.enum(['dynamic', 'static']),
     htmlKb: kilobytes,

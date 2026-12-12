@@ -5,7 +5,7 @@ import type { NewsletterLanguage } from '~/interfaces/newsletter'
 import { escapeHtml } from '~/helpers/code'
 
 /** A nodemailer transport built from the SMTP settings of the runtime config. Each call builds a new one; nothing is pooled. */
-export function createTransporter(): Mail<SMTPSentMessageInfo, SMTPTransportOptions> {
+function createTransporter(): Mail<SMTPSentMessageInfo, SMTPTransportOptions> {
   const config = useRuntimeConfig()
 
   return nodemailer.createTransport(smtpTransportOptions({
@@ -22,7 +22,7 @@ export function createTransporter(): Mail<SMTPSentMessageInfo, SMTPTransportOpti
  * @remarks
  * Opens a new transport for each message. `options.headers` are added to the message as given. A failed delivery rejects with the transport error.
  */
-export async function sendEmail(options: {
+async function sendEmail(options: {
   to: string
   subject: string
   html: string

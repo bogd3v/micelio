@@ -53,7 +53,7 @@ const LOCALES = Object.values(Locale) as [Locale, ...Locale[]]
 const localeSchema = z.enum(LOCALES) as z.ZodType<Locale>
 
 /** An image, a video or a 3D model file of a page section. */
-export const pageMediaSchema = responseSchema<PageMedia>()(
+const pageMediaSchema = responseSchema<PageMedia>()(
   z.strictObject({
     url: z.string().meta({ description: 'A `/uploads/` path, or an http(s) URL on the CMS or a configured media origin.' }),
     alternativeText: z.string().optional(),
@@ -64,7 +64,7 @@ export const pageMediaSchema = responseSchema<PageMedia>()(
 )
 
 /** A link of a page section. */
-export const pageLinkSchema = responseSchema<PageLink>()(
+const pageLinkSchema = responseSchema<PageLink>()(
   z.strictObject({
     label: z.string(),
     url: z.string().meta({ description: 'An http(s) or `mailto:` URL, or a path on the site.' }),
@@ -76,7 +76,7 @@ export const pageLinkSchema = responseSchema<PageLink>()(
 )
 
 /** The search and share metadata of a page. */
-export const pageSeoSchema = responseSchema<PageSeo>()(
+const pageSeoSchema = responseSchema<PageSeo>()(
   z.strictObject({
     metaTitle: z.string(),
     metaDescription: z.string(),
@@ -88,7 +88,7 @@ export const pageSeoSchema = responseSchema<PageSeo>()(
 )
 
 /** The other locale of a page, for hreflang. */
-export const pageTranslationSchema = responseSchema<PostTranslation>()(
+const pageTranslationSchema = responseSchema<PostTranslation>()(
   z.strictObject({ locale: localeSchema, slug: z.string() }).meta({ id: 'PageTranslation', description: 'The same page in another locale.' }),
 )
 

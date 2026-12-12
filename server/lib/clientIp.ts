@@ -109,7 +109,7 @@ export function ipBucket(ip: string): string {
 }
 
 /** True for a valid IPv4 or IPv6 address, as written (no port or brackets). */
-export function isIpAddress(value: string | null | undefined): value is string {
+function isIpAddress(value: string | null | undefined): value is string {
   return typeof value === 'string' && isIP(value) !== 0
 }
 

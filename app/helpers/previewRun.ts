@@ -49,7 +49,7 @@ export function runnableAt(blocks: ReadonlyArray<unknown> | null | undefined, re
  * @remarks
  * `started` is true once the runtime had loaded, which tells an error of the code from a runtime that never came up.
  */
-export async function runForPreview(entry: PlaygroundEntry, block: RunnableBlock): Promise<PreviewRunOutcome> {
+async function runForPreview(entry: PlaygroundEntry, block: RunnableBlock): Promise<PreviewRunOutcome> {
   let started = false
   const outcome = await entry.workers().run({ ...block, onStarted: () => {
     started = true

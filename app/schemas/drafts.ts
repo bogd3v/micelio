@@ -32,7 +32,7 @@ export const draftListResponseSchema = responseSchema<DraftListResponse>()(
 )
 
 /** The Playground block of a page draft, with the language and the code that `micelio:run` runs. */
-export const draftPlaygroundSchema = responseSchema<DraftPlaygroundSection>()(
+const draftPlaygroundSchema = responseSchema<DraftPlaygroundSection>()(
   z.strictObject({
     __component: z.literal('shared.playground'),
     runtime: z.string(),
@@ -43,7 +43,7 @@ export const draftPlaygroundSchema = responseSchema<DraftPlaygroundSection>()(
 )
 
 /** A page draft: a page whose sections may include Playground blocks. */
-export const draftPageSchema = responseSchema<DraftPage>()(
+const draftPageSchema = responseSchema<DraftPage>()(
   z.strictObject({
     ...pageSchema.shape,
     sections: z.array(z.union([pageSectionSchema, draftPlaygroundSchema])).meta({ description: 'The sections that passed validation, in order, and the Playground blocks with a language and code; an invalid or unknown one is left out.' }),

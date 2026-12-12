@@ -35,7 +35,7 @@ export function strapiUrl(path: string): string {
 }
 
 /** The headers that name the visitor of `event` to the CMS; empty when forwarding is off. */
-export function strapiForwardHeaders(event: H3Event): Record<string, string> {
+function strapiForwardHeaders(event: H3Event): Record<string, string> {
   return forwardHeaders(strapiForwarderSecret(), clientIp(event))
 }
 

@@ -109,7 +109,7 @@ export function buildCitationIndex(blocks: StrapiBlock[] | null | undefined, ref
 }
 
 /** The link of a reference: its DOI resolver URL when it has a DOI, else its own URL, or undefined when it has neither. */
-export function referenceHref(reference: StrapiReference): string | undefined {
+function referenceHref(reference: StrapiReference): string | undefined {
   const doi = reference.doi?.trim()
   if (doi) return `https://doi.org/${doi}`
   return reference.url?.trim() || undefined

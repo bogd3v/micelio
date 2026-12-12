@@ -8,7 +8,7 @@ export const okResponseSchema = responseSchema<OkResponse>()(
 )
 
 /** A signed-in account as the client receives it. */
-export const authUserSchema = responseSchema<AuthUser>()(
+const authUserSchema = responseSchema<AuthUser>()(
   z.strictObject({
     username: z.string(),
     email: z.string(),

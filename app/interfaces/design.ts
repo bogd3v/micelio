@@ -211,38 +211,6 @@ export interface PaletteGroup {
 }
 
 /**
- * Parameters of a generated contour-line illustration. No code in this repository reads them yet.
- */
-export interface ContourOptions {
-  cx: number
-  cy: number
-  from: number
-  to: number
-  step: number
-  seed: number
-  scaleX: number
-  scaleY: number
-}
-
-/**
- * One closed ring of a contour illustration: its SVG path data and whether it is a major line. No code in this repository reads it yet.
- */
-export interface ContourRing {
-  d: string
-  major: boolean
-}
-
-/**
- * A named contour illustration with its size and the options that generated it. No code in this repository reads it yet.
- */
-export interface ContourSet {
-  name: string
-  width: number
-  height: number
-  options: ContourOptions
-}
-
-/**
  * A category shown in the home page field guide, with its post count.
  *
  * @public

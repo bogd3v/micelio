@@ -42,7 +42,7 @@ export async function spriteFor(requests: Iterable<IconRequest>, sources: IconSo
 }
 
 /** The `<symbol>` of each icon asked for by its id; what `spriteFor` wraps, and what a response carries (`withIconSymbols`). Resolves like `spriteFor`. */
-export async function symbolsFor(requests: Iterable<IconRequest>, sources: IconSources): Promise<Map<string, string>> {
+async function symbolsFor(requests: Iterable<IconRequest>, sources: IconSources): Promise<Map<string, string>> {
   const symbols = new Map<string, string>()
   for (const { name, style } of requests) {
     const id = iconSymbolId(name, style)

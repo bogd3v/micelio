@@ -1,0 +1,17 @@
+{
+  "entry": [
+    "app/islands/*.ts",
+    "app/islands/runtimes/*.ts",
+    "app/islands/workers/*.ts",
+    "app/islands/lib/sceneEngine.ts",
+    "app/helpers/carbon.ts",
+    "server/openapi/index.ts",
+    "playwright.*.config.ts",
+    "e2e/**/*.spec.ts",
+    "scripts/**/*.{mjs,ts}",
+    ".claude/skills/*/scripts/**/*.{mjs,ts}",
+    "test/fixtures/plugin-contract/preview.ts"
+  ],
+  "include": ["exports", "types"],
+  "tags": ["-public"]
+}
