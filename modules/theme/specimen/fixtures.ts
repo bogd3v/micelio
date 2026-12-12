@@ -305,8 +305,10 @@ const gallery = (variant: GallerySection['variant']): GallerySection => ({
   __component: 'section.gallery',
   variant,
   title: 'Through the year',
-  // A caption with a credit, a caption alone and neither; the slider and the lightbox show them. Three pictures at most: each is a Tab
-  // stop of /_theme, and e2e/theme/focus-order.spec.ts stops after 300 presses (test/specimenSections.test.ts)
+  // A caption with a credit, a caption alone and neither; the slider and the lightbox show them. Three pictures at most: in the grid and
+  // the masonry each is a Tab stop of /_theme; in the slider only the one on show is, and each other adds a press through its dot.
+  // e2e/theme/focus-order.spec.ts stops after 400 presses; the specimen may have 300 stops (SPECIMEN_MAX_STOPS in e2e/fixtures/focus.ts,
+  // test/specimenSections.test.ts)
   items: [
     { file: media('spring.svg'), caption: 'The first buds.', credit: { kind: 'illustration', author: 'Micelio', license: 'own-work' } },
     { file: media('summer.svg', { width: 800, height: 1000 }), caption: 'Long light on the beds.' },
