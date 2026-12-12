@@ -1,9 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { isCommonPassword } from '../server/lib/commonPasswords'
-import { COMMON_PASSWORDS } from '../server/lib/commonPasswords.data'
 
 describe('the common passwords list', () => {
-  const entries = COMMON_PASSWORDS.split('\n')
+  const entries = JSON.parse(readFileSync(new URL('../server/lib/commonPasswords.json', import.meta.url), 'utf8')) as string[]
 
   it('holds the 3000 most common passwords that meet the password policy, once each, in lower case', () => {
     expect(entries).toHaveLength(3000)

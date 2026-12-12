@@ -82,3 +82,9 @@ SPDX-License-Identifier = "AGPL-3.0-only WITH LicenseRef-Micelio-Theme-exception
 path = ["modules/theme/registry/trusted_root.json", "test/fixtures/sigstore/provenance.sigstore.json"]
 SPDX-FileCopyrightText = "The Sigstore Authors"
 SPDX-License-Identifier = "Apache-2.0"
+
+# The most common passwords, from SecLists (THIRD-PARTY.md)
+[[annotations]]
+path = "server/lib/commonPasswords.json"
+SPDX-FileCopyrightText = "2018 Daniel Miessler"
+SPDX-License-Identifier = "MIT"
