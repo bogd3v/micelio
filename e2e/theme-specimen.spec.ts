@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { openPage } from './theme/support'
 
 const PAGE_SECTIONS = ['hero', 'feature-grid', 'media-showcase', 'stats', 'logo-cloud', 'testimonials', 'pricing', 'faq', 'cta', 'post-list', 'newsletter', 'rich-text', 'gallery', 'scene']
 const GROUPS = ['foundations', 'controls', 'labels', 'cards', 'prose', 'forms', 'states', 'regions', ...PAGE_SECTIONS.map(kind => `page-${kind}`)]
@@ -190,4 +191,23 @@ test('takes no room for a band whose members draw nothing', async ({ page }) => 
   expect(empty).toEqual(['none', 0])
   expect(held[0]).toBe('flow-root')
   expect(held[1]).toBeGreaterThan(0)
+})
+
+test('every picture of the specimen loads', async ({ page }) => {
+  await openPage(page, { name: 'specimen', path: '/_theme' })
+  await expect(page.locator('.myc-specimen-group[data-section="page-gallery"] img')).toHaveCount(9)
+  // Bogotá's hero keeps a copy per breakpoint: the hidden one has no source and no box, and fetches nothing
+  const broken = await page.locator('img').evaluateAll(images => (images as HTMLImageElement[])
+    .filter(image => image.naturalWidth === 0 && (image.currentSrc || image.getClientRects().length > 0))
+    .map(image => ({ src: image.currentSrc || image.getAttribute('src'), group: image.closest('.myc-specimen-group')?.getAttribute('data-section') })))
+  expect(broken, 'broken pictures').toEqual([])
+})
+
+test('every picture of the specimen\'s galleries links to a file that exists', async ({ page, request }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const links = page.locator('.myc-specimen-group[data-section="page-gallery"] a[data-lightbox]')
+  await expect(links).toHaveCount(9)
+  const hrefs = await links.evaluateAll(anchors => (anchors as HTMLAnchorElement[]).map(anchor => anchor.href))
+  const answers = await Promise.all(hrefs.map(async href => ({ href, status: (await request.get(href)).status() })))
+  expect(answers.filter(answer => answer.status !== 200)).toEqual([])
 })

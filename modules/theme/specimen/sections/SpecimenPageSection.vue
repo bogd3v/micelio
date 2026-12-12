@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PageSectionKind } from '~/interfaces'
+import type { PageSection, PageSectionKind } from '~/interfaces'
 import SectionRenderer from '~/components/section/SectionRenderer.vue'
 import { TRUSTED_MEDIA_PREFIX } from '~/constants/media'
 import { PAGE_SECTIONS } from '../fixtures'
@@ -13,7 +13,17 @@ provide(TRUSTED_MEDIA_PREFIX, '/_theme/media/')
 const { t } = useI18n()
 const newsletter = useModule('newsletter')
 
-const entries = computed<typeof PAGE_SECTIONS>(() => PAGE_SECTIONS.filter(entry => entry.kind === props.kind))
+// The gallery takes its links and its slider's pictures from getMediaUrl(), which puts the CMS origin before a path. The specimen's files
+// are the site's own, so a gallery gets them as absolute URLs of the page's origin. A copy: every request shares the fixtures
+const { origin } = useRequestURL()
+function withOwnOrigin(section: PageSection): PageSection {
+  if (section.__component !== 'section.gallery') return section
+  return { ...section, items: section.items?.map(item => ({ ...item, file: { ...item.file, url: `${origin}${item.file.url}` } })) }
+}
+
+const entries = computed<typeof PAGE_SECTIONS>(() => PAGE_SECTIONS
+  .filter(entry => entry.kind === props.kind)
+  .map(entry => ({ ...entry, section: withOwnOrigin(entry.section) })))
 const unavailable = computed<boolean>(() => props.kind === 'newsletter' && !newsletter.value)
 </script>
 
