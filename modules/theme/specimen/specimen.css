@@ -125,8 +125,9 @@
     contain: layout;
 }
 
-/* A slider shows its arrows and its counter while the pointer is over it. The specimen shows them at rest, so a theme styles and
-   checks what it can see (e2e/theme/motion/apis-off.spec.ts reads a transparent element as one left hidden) */
+/* A slider shows its arrows and its counter while the pointer is over it and at rest on a touch screen; with the keyboard, each
+   arrow appears on its own focus and the counter while focus is within the slider. The specimen shows them at rest, so a theme
+   styles and checks what it can see (e2e/theme/motion/apis-off.spec.ts reads a transparent element as one left hidden) */
 .myc-specimen .myc-slider-arrow,
 .myc-specimen .myc-slider-count {
     opacity: 1;
