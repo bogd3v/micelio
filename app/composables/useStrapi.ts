@@ -12,7 +12,7 @@ import { toStrapiPost } from '~/helpers/post'
 import { toQueryString } from '~/helpers/query'
 
 /** The filters, page and sort of `fetchPosts`; each may be a ref, read again when the list refreshes. */
-export interface FetchPostsParams {
+interface FetchPostsParams {
   page?: MaybeRef<number | undefined>
   pageSize?: MaybeRef<number | undefined>
   locale?: MaybeRef<Locale | undefined>

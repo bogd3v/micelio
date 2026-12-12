@@ -22,7 +22,7 @@ export const PAGES: ThemePage[] = [
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
 
 /** Images come from a CDN the run does not rely on: a fixed pixel keeps layout and bytes stable. Any other external request is dropped. */
-export async function isolateNetwork(page: Page): Promise<void> {
+async function isolateNetwork(page: Page): Promise<void> {
   await page.route(url => !['127.0.0.1', 'localhost'].includes(url.hostname), (route) => {
     if (route.request().resourceType() === 'image') return route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL })
     return route.abort()

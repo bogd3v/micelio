@@ -8,7 +8,7 @@ import { responseSchema } from './response'
 const LOCALES = Object.values(Locale) as [Locale, ...Locale[]]
 
 /** An image of the site; `alternativeText`, `width` and `height` are absent when Strapi gives none. */
-export const siteImageSchema = responseSchema<SiteImage>()(
+const siteImageSchema = responseSchema<SiteImage>()(
   z.strictObject({
     url: z.string(),
     alternativeText: z.string().optional(),
@@ -18,17 +18,17 @@ export const siteImageSchema = responseSchema<SiteImage>()(
 )
 
 /** A link to one social network of the site. */
-export const socialLinkSchema = responseSchema<SocialLink>()(
+const socialLinkSchema = responseSchema<SocialLink>()(
   z.strictObject({ network: z.enum(SOCIAL_NETWORKS), url: z.string() }).meta({ id: 'SocialLink', description: 'A link to one social network or profile of the site.' }),
 )
 
 /** The author of the site. */
-export const siteAuthorSchema = responseSchema<SiteAuthor>()(
+const siteAuthorSchema = responseSchema<SiteAuthor>()(
   z.strictObject({ name: z.string(), url: z.string() }).meta({ id: 'SiteAuthor', description: 'The author of the site: a name and the address of their page.' }),
 )
 
 /** Whether each optional module is on, after the server switched off the ones it cannot serve. */
-export const siteModulesSchema = responseSchema<SiteModules>()(
+const siteModulesSchema = responseSchema<SiteModules>()(
   z.strictObject({
     newsletter: z.boolean(),
     comments: z.boolean(),
@@ -43,12 +43,12 @@ export const siteModulesSchema = responseSchema<SiteModules>()(
 const hexColor = z.string().regex(/^#[\da-f]{6}$/)
 
 /** The accent family of one mode. */
-export const accentColorsSchema = responseSchema<AccentColors>()(
+const accentColorsSchema = responseSchema<AccentColors>()(
   z.strictObject({ accent: hexColor, accentSoft: hexColor, accentHover: hexColor, onAccent: hexColor }).meta({ id: 'AccentColors', description: 'The accent family of one mode, as `#rrggbb` after the contrast correction.' }),
 )
 
 /** The theme overrides that apply to the built theme. */
-export const siteThemeSchema = responseSchema<SiteTheme>()(
+const siteThemeSchema = responseSchema<SiteTheme>()(
   z.strictObject({
     id: z.string(),
     defaultMode: z.string().optional(),

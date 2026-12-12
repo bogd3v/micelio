@@ -9,7 +9,7 @@ export const MAX_PAGE_SIZE = 50
 /** The page size of `GET /api/posts` when the request names none. */
 export const DEFAULT_PAGE_SIZE = 10
 /** The longest search text the query schemas accept; a longer one is a 400 `Search is too long`. */
-export const MAX_SEARCH_LENGTH = 200
+const MAX_SEARCH_LENGTH = 200
 
 // The alphabet of a Strapi uid, which does not lower-case what an editor types, and a length of 256 at most
 const POST_SLUG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.~-]{0,255}$/

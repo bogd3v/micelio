@@ -6,7 +6,7 @@ import type { ThemePin } from '../../../modules/theme/registry/types'
 import { BACKOFF_FIRST_MS, BACKOFF_MAX_MS, BACKOFF_TRACKED, INSTALLS_PER_HOUR, STORE_MAX_BYTES, STORE_MAX_ENTRIES } from './constants'
 
 /** Why an install may not start now. `backoff` is a pin that failed before; the reason it failed is kept, not replaced by this one. */
-export interface Refusal {
+interface Refusal {
   kind: 'backoff' | 'rate'
   message: string
 }

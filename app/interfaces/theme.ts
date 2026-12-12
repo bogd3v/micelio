@@ -140,7 +140,7 @@ export interface ThemeStatus {
 }
 
 /** Who stands behind a version of the registry (ADR 0008, decision 7). */
-export type CatalogueTier = 'official' | 'verified' | 'community'
+type CatalogueTier = 'official' | 'verified' | 'community'
 
 /** A theme of one of this server's stores, as the catalogue lists it. */
 export interface CatalogueInstalledTheme {

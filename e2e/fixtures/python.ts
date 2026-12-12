@@ -6,7 +6,7 @@ export const PYTHON = 5
 export const PYTHON_LOOP = 6
 
 /** Replaces the code of a playground, as a reader editing it would. */
-export async function setCode(page: Page, index: number, code: string): Promise<void> {
+async function setCode(page: Page, index: number, code: string): Promise<void> {
   await page.evaluate(([position, source]) => {
     document.querySelectorAll('micelio-playground')[Number(position)]!.querySelector('[data-playground-code]')!.textContent = String(source)
   }, [index, code])

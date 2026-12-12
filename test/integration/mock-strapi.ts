@@ -11,7 +11,7 @@ import { createRedirectsMock } from '../../e2e/fixtures/redirects.mjs'
 import { triangleGlb } from '../../e2e/fixtures/glb.mjs'
 import { findPages } from '../../e2e/fixtures/pages.mjs'
 
-export interface RecordedRequest {
+interface RecordedRequest {
   method: string
   path: string
   query: Record<string, unknown>

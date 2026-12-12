@@ -4,7 +4,7 @@
 
 Every push to `main` runs `.github/workflows/deploy.yml`:
 
-1. The `check` job: `npm audit` (critical), type check, lint (with `theme:check`), unit tests with coverage thresholds, licences, the copy of the standard and REUSE
+1. The `check` job: `npm audit` (critical), type check, lint (with `theme:check`), unused exports (`lint:unused`), unit tests with coverage thresholds, licences, the copy of the standard and REUSE
 2. Integration tests and Playwright e2e tests, which build with the default theme that `themes.lock.json` pins (`npm run theme:pull -- --frozen` first). The `Performance Budgets` job measures the budgets of `scripts/perf/budgets.json` for every theme of the lock (dynamic, dynamic with the heaviest display font, static; [docs/performance.md](../performance.md)). The core does not run theme admission on its own themes: `theme:check` of the starter is part of `lint`, and the theme repository (`micelio-themes`) calls `.github/workflows/theme-admission.yml` for each theme it publishes (`theme:check` and `theme:pack`, the performance budgets, visual regression and axe; [docs/theme-testing.md](../theme-testing.md))
 3. Build the Docker image (`Dockerfile`: Node 22 builder, distroless Node 22 runtime, non-root) and push it to GHCR as `:edge` and `:<short sha>`
 4. Ask Dokploy to redeploy the application, which pulls `:edge`
@@ -36,7 +36,7 @@ The checks every Micelio repository runs come from [`micelio-engineering`](https
 
 | Workflow | Source | Required status |
 | --- | --- | --- |
-| `deploy.yml`, job `check` | `check.yml` of `micelio-engineering`, with `test-script: test:coverage`, `standard` and `reuse` on, no `format:check` (the formatter is the stylistic rules of `@nuxt/eslint`, inside lint) and no build job (every browser job builds) | `check / Check` |
+| `deploy.yml`, job `check` | `check.yml` of `micelio-engineering`, with `test-script: test:coverage`, `unused`, `standard` and `reuse` on, no `format:check` (the formatter is the stylistic rules of `@nuxt/eslint`, inside lint) and no build job (every browser job builds) | `check / Check` |
 | `dco.yml` | `dco.yml` of `micelio-engineering` | `dco / Signed-off-by` |
 | `scorecard.yml` | `scorecard.yml` of `micelio-engineering` | none |
 | `add-to-project.yml` | `add-to-project.yml` of `bogd3v/.github` | none |

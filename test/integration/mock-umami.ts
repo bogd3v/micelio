@@ -1,7 +1,7 @@
 import { createServer, type IncomingHttpHeaders } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-export interface UmamiRequest {
+interface UmamiRequest {
   method: string
   path: string
   headers: IncomingHttpHeaders

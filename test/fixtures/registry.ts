@@ -29,7 +29,7 @@ export const stubVerifier: BundleVerifier = (bundle, options) => {
 }
 
 /** One request the fake registry received. */
-export interface Seen {
+interface Seen {
   host: string
   path: string
   authorization: string | undefined

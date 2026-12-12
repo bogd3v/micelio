@@ -14,7 +14,7 @@ import type { ThemeCatalogueHolder } from './types'
 // reports the index names, read in the background at boot and then at most once an hour, never inside a request (ADR 0009, sections 3 and 6).
 
 /** How often the index and the reports are read again. */
-export const CATALOGUE_REFRESH_MS = 60 * 60_000
+const CATALOGUE_REFRESH_MS = 60 * 60_000
 
 /** Most admission reports the catalogue reads and holds. */
 const MAX_REPORTS = 50

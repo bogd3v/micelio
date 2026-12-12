@@ -34,7 +34,7 @@ export function articlePaths(slug: string, locale: Locale, translations: PostTra
 }
 
 /** The site path of a section page in a locale: `/<slug>`, with the locale prefix except for the default locale. */
-export function pagePath(slug: string, locale: Locale): string {
+function pagePath(slug: string, locale: Locale): string {
   return localizedPath(`/${slug}`, locale)
 }
 

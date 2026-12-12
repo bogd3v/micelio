@@ -24,7 +24,7 @@ const MAX_ACCENT_OVERRIDES = 16
  * @remarks
  * A list outside that grammar does not parse. Whether the theme has the mode, and whether the color reaches contrast, is decided when it is resolved (`resolveTheme`).
  */
-export const accentOverridesSchema = z.array(z.object({ mode: z.string().max(64).regex(MODE_SLUG), color: z.string().regex(/^#[\da-f]{6}$/i) }))
+const accentOverridesSchema = z.array(z.object({ mode: z.string().max(64).regex(MODE_SLUG), color: z.string().regex(/^#[\da-f]{6}$/i) }))
   .max(MAX_ACCENT_OVERRIDES)
   .refine(items => new Set(items.map(item => item.mode)).size === items.length, 'a mode is named twice')
 
@@ -35,7 +35,7 @@ export const accentOverridesSchema = z.array(z.object({ mode: z.string().max(64)
  * `theme` is an installed theme, by id and exact version, to render the draft with instead of the active one; its grammar is the pin's (ADR 0009, section 2).
  * `accentOverrides` replace the site's saved accents for the draft response. Both are checked again whatever the CMS checked; any other member is dropped.
  */
-export const previewOverridesSchema = z.object({
+const previewOverridesSchema = z.object({
   theme: z.object({
     id: z.string().regex(THEME_ID),
     version: z.string().max(VERSION_MAX_LENGTH).regex(THEME_VERSION),

@@ -65,7 +65,7 @@ async function fetchFeedPosts({ locale, category }: FeedOptions): Promise<RawStr
  * @remarks
  * Reads up to 50 articles from the CMS and the site from `loadSite`, then builds the XML by hand, with escaped text and CDATA sections. The channel links to its own feed and to the feed of the other locale. Caching is set by `sendFeed`, not here.
  */
-export async function renderFeed(options: FeedOptions): Promise<string> {
+async function renderFeed(options: FeedOptions): Promise<string> {
   const { locale, category } = options
   const config = useRuntimeConfig()
   const baseUrl = config.public.siteUrl

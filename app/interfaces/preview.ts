@@ -67,7 +67,7 @@ export interface WeightReportResponse {
 }
 
 /** The dynamic zone of a draft whose blocks the preview reports; articles have none yet (ADR 0019, section 4). */
-export type PreviewZone = 'sections'
+type PreviewZone = 'sections'
 
 /**
  * Where a block is, as ADR 0019 addresses it: by position and catalogue id, never by Strapi's component id.
@@ -168,7 +168,7 @@ export interface BlocksReport {
 }
 
 /** The dynamic zones a block can be run in: the sections of a page draft and the blocks of an article draft (ADR 0019, amendment of 2026-11-06). */
-export type RunZone = 'sections' | 'blocks'
+type RunZone = 'sections' | 'blocks'
 
 /** Where the block to run is: a `BlockAddress` that also names the zone of an article. */
 export interface RunAddress {
@@ -187,7 +187,7 @@ export interface RunRequest {
 }
 
 /** Why a run did not end well: the closed list of `micelio:runResult` (ADR 0019, amendment of 2026-11-06). */
-export type RunFailure = 'codeError' | 'timeout' | 'runtimeUnavailable' | 'notRunnable'
+type RunFailure = 'codeError' | 'timeout' | 'runtimeUnavailable' | 'notRunnable'
 
 /** Frame → admin: how the run ended. `output` holds the message of a `codeError`, as plain text. */
 export type RunResultPayload

@@ -80,7 +80,7 @@ const homePage = z.object({ slug: z.string().regex(PAGE_SLUG_PATTERN) })
  * @remarks
  * Every field is optional and falls back alone when it is invalid, so one bad value never drops the rest. `parseSiteSettings` is the only reader.
  */
-export const siteSettingsSchema = z.object({
+const siteSettingsSchema = z.object({
   name: lenient(text),
   description: lenient(text),
   url: lenient(httpUrl),

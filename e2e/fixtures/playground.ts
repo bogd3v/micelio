@@ -57,7 +57,7 @@ export async function workerUrl(request: APIRequestContext, path: string = PLAYG
 }
 
 // A script that tries what a Worker with the playground's policy must not do; it reports what each attempt gave
-export const PROBE_SCRIPT = `
+const PROBE_SCRIPT = `
 const outcome = async (attempt) => {
   try { await attempt(); return 'allowed' } catch (error) { return 'blocked' }
 }

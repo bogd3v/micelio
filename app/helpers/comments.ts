@@ -30,7 +30,7 @@ function toPublicAuthor(author: CommentAuthor | undefined): CommentAuthor {
 }
 
 /** Whether a comment is shown to the public. Pending and rejected comments are not. */
-export function isVisibleComment(comment: Comment): boolean {
+function isVisibleComment(comment: Comment): boolean {
   return !HIDDEN_STATUSES.has(comment.approvalStatus ?? '')
 }
 
