@@ -1,0 +1,5 @@
+{
+  // For the typed lint rules only, which need a project that includes the files below the first level of `modules/`. `npm run typecheck` does not run this one: `vue-tsc -p modules` reports errors that come from loading the modules outside the node project of Nuxt, which checks `modules/*`, `modules/theme/*` and what they import (`test/tsconfig.json` adds the files the suites import; `modules/theme/install/worker.ts` and `modules/theme/specimen/sections.ts` are in neither).
+  "extends": "../test/tsconfig.json",
+  "include": ["../.nuxt/nuxt.d.ts", "./**/*.ts"]
+}

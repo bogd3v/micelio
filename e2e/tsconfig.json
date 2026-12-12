@@ -1,0 +1,5 @@
+{
+  // The typed lint rules read this project for the files of `e2e/`, which no Nuxt-generated project holds (standard, section 4). `npm run typecheck` checks them through `test/tsconfig.json`.
+  "extends": "../test/tsconfig.json",
+  "include": ["../.nuxt/nuxt.d.ts", "./**/*.ts"]
+}
