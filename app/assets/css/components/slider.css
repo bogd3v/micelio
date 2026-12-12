@@ -58,6 +58,22 @@
     pointer-events: none;
 }
 
+/* Focus on the picture, drawn on the frame: the frame clips a ring around the link and the scrim would darken one in the slide. Two tones show on any
+   photo, the outer one the opposite of the page. A rule of its own: a browser without :has() drops it alone */
+.myc-slider-frame:has(a:focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    box-shadow: inset 0 0 0 2px var(--myc-slider-black), inset 0 0 0 4px var(--myc-slider-white);
+    forced-color-adjust: none;
+    pointer-events: none;
+}
+
+:root:not([data-scheme="light"]) .myc-slider-frame:has(a:focus-visible)::after {
+    box-shadow: inset 0 0 0 2px var(--myc-slider-white), inset 0 0 0 4px var(--myc-slider-black);
+}
+
 .myc-slider-arrow {
     position: absolute;
     top: 50%;
@@ -118,7 +134,15 @@
 .myc-slider-arrow:focus-visible,
 .myc-slider-dot:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--myc-slider-white) 50%, transparent), 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+}
+
+/* A ring inside the button, between two bands of its own background and in its icon's color: the photo cannot touch its contrast */
+.myc-slider-arrow:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2px solid currentColor;
+    border-radius: inherit;
 }
 
 .myc-slider-arrow .myc-icon,
@@ -158,8 +182,9 @@
     width: 2.5rem;
 }
 
+/* Two tones, so one of them shows on any photo */
 .myc-slider-dot:focus-visible {
-    box-shadow: 0 0 0 2px transparent, 0 0 0 4px color-mix(in oklab, var(--myc-slider-white) 50%, transparent);
+    box-shadow: 0 0 0 2px var(--myc-slider-black), 0 0 0 4px var(--myc-slider-white);
 }
 
 @media (hover: hover) {
@@ -247,9 +272,8 @@
 }
 
 @media (forced-colors: active) {
-    .myc-slider-arrow:focus-visible,
+    /* Forced colors would drop the dot's shadows */
     .myc-slider-dot:focus-visible {
-        outline: 2px solid Highlight;
-        outline-offset: 2px;
+        forced-color-adjust: none;
     }
 }

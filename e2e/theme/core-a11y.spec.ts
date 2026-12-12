@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { PRIVACY_NOTICE_STORAGE_KEY } from '../../app/helpers/privacy'
 import { PAGES, openPage } from './support'
 
 // Core markup that every theme renders the same way (bogd3v/micelio#782): the Spanish article's citations, the specimen's frames
@@ -127,3 +128,95 @@ for (const forcedColors of ['none', 'active'] as const) {
     }
   })
 }
+
+// The photo behind a control of the slider can be any: painted white, black and the middle gray that is the worst case for a ring of one tone
+const PHOTOS = { white: 'brightness(0) invert(1)', black: 'brightness(0)', gray: 'brightness(0) invert(0.46)' }
+
+/** The pixels of two captures of the same size that differ by a contrast of 3:1 or more: all of them, and those within 4 px of each side. */
+async function contrastingPixels(page: Page, before: string, after: string) {
+  return page.evaluate(async ([first, second]) => {
+    async function read(png: string): Promise<ImageData> {
+      const bytes = Uint8Array.from(atob(png), character => character.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const context = canvas.getContext('2d')!
+      context.drawImage(bitmap, 0, 0)
+      return context.getImageData(0, 0, bitmap.width, bitmap.height)
+    }
+    function luminance(data: Uint8ClampedArray, index: number): number {
+      const [red, green, blue] = [0, 1, 2].map((offset) => {
+        const channel = data[index + offset]! / 255
+        return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!
+    }
+    const [one, two] = [await read(first!), await read(second!)]
+    const count = { total: 0, top: 0, bottom: 0, left: 0, right: 0 }
+    for (let index = 0; index < one.data.length; index += 4) {
+      const [high, low] = [luminance(one.data, index), luminance(two.data, index)].sort((a, b) => b! - a!)
+      if ((high! + 0.05) / (low! + 0.05) < 3) continue
+      const [x, y] = [(index / 4) % one.width, Math.floor(index / 4 / one.width)]
+      count.total++
+      if (y < 4) count.top++
+      if (y >= one.height - 4) count.bottom++
+      if (x < 4) count.left++
+      if (x >= one.width - 4) count.right++
+    }
+    return count
+  }, [before, after])
+}
+
+/**
+ * The pixels of `area`, grown by `margin`, that change by 3:1 or more when the keyboard focuses `stop`, with the box of `area`.
+ */
+async function focusChange(page: Page, stop: Locator, area: Locator, margin: number) {
+  async function capture() {
+    await area.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    const box = (await area.boundingBox())!
+    const clip = { x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin }
+    return { box, png: (await page.screenshot({ clip })).toString('base64') }
+  }
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  const before = await capture()
+  await stop.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  expect(await stop.evaluate(element => element.matches(':focus-visible'))).toBe(true)
+  const after = await capture()
+  return { ...await contrastingPixels(page, before.png, after.png), box: before.box }
+}
+
+async function expectSliderFocus(page: Page, forcedColors: 'none' | 'active'): Promise<void> {
+  await page.emulateMedia({ forcedColors })
+  // The privacy notice is a fixed layer that could cover the dots on a narrow screen
+  await page.addInitScript(key => localStorage.setItem(key, '1'), PRIVACY_NOTICE_STORAGE_KEY)
+  await openSpecimen(page)
+  const slider = page.locator('.myc-specimen-group[data-section="page-gallery"] .myc-slider')
+  const link = slider.locator('.myc-slider-slide-active a')
+  for (const [photo, filter] of Object.entries(PHOTOS)) {
+    await page.addStyleTag({ content: `.myc-slider-img { filter: ${filter} !important; }` })
+    // A picture that did not load would leave the surface behind it, not the photo this asks for
+    await expect.poll(() => link.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+
+    // The picture: at least one whole edge of the frame on each of its four sides
+    const picture = await focusChange(page, link, slider.locator('.myc-slider-frame'), 0)
+    for (const side of ['top', 'bottom'] as const) expect.soft(picture[side], `picture, ${side}, ${photo}`).toBeGreaterThanOrEqual(Math.round(picture.box.width))
+    for (const side of ['left', 'right'] as const) expect.soft(picture[side], `picture, ${side}, ${photo}`).toBeGreaterThanOrEqual(Math.round(picture.box.height))
+
+    // An arrow: the length of the edge of its 44 px circle
+    const arrow = slider.locator('.myc-slider-prev')
+    expect.soft((await focusChange(page, arrow, arrow, 8)).total, `arrow, ${photo}`).toBeGreaterThanOrEqual(138)
+
+    // A dot: the edge of its 24 by 4 px box
+    const dot = slider.locator('.myc-slider-dot').nth(1)
+    expect.soft((await focusChange(page, dot, dot, 8)).total, `dot, ${photo}`).toBeGreaterThanOrEqual(56)
+  }
+}
+
+test('the slider shows a focus indicator of 3:1 on any photo (forced colors none)', async ({ page }) => {
+  await expectSliderFocus(page, 'none')
+})
+
+test('the slider shows a focus indicator of 3:1 on any photo (forced colors active)', async ({ page }) => {
+  await expectSliderFocus(page, 'active')
+})
