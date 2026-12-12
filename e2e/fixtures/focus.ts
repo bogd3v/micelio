@@ -34,10 +34,18 @@ export interface TabStop {
 }
 
 /**
+ * The most Tab stops `/_theme` may have on desktop with the theme of the `test:e2e:main` build (`e2e/theme-specimen-tab-stops.spec.ts`).
+ * A published theme adds stops of its own, and `tabStops` gives up after 400 presses, so a section that adds stops fails the pull request that adds it,
+ * with about 100 stops of room left for the themes.
+ */
+export const SPECIMEN_MAX_STOPS = 300
+
+/**
  * Press Tab from the top of the page until focus leaves it (the body, the browser's own UI) or wraps to the first stop and return every stop in order.
  * The page is scrolled `scrolled` px first, so the shown-on-scroll layers (the Back to top button) are in the page.
+ * `limit` only stops a page that traps focus or wraps without repeating a stop: a theme passes with at most `limit - 1` stops on a page (`SPECIMEN_MAX_STOPS` keeps the specimen 100 under it).
  */
-export async function tabStops(page: Page, scrolled: number, limit = 300): Promise<TabStop[]> {
+export async function tabStops(page: Page, scrolled: number, limit = 400): Promise<TabStop[]> {
   await page.evaluate(y => window.scrollTo(0, y), scrolled)
   const stops: TabStop[] = []
   for (let step = 0; step < limit; step++) {

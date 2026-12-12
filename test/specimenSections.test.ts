@@ -37,7 +37,8 @@ describe('the /_theme page sections', () => {
     }
   })
 
-  // Every picture of a gallery links to its file, so it is one more Tab press of the specimen; the helper of focus-order.spec.ts gives up at 300
+  // In the grid and the masonry every picture links to its file, a Tab stop; in the slider only the picture on show is, and each other
+  // picture adds a press through its dot; the helper of focus-order.spec.ts gives up at 400 presses, and e2e/theme-specimen-tab-stops.spec.ts keeps the specimen at 300 stops
   it('gives each gallery at most three pictures, which are Tab stops of the specimen', () => {
     const galleries = PAGE_SECTIONS.flatMap(entry => entry.section.__component === 'section.gallery' ? [entry.section] : [])
     expect(galleries).toHaveLength(3)
