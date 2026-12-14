@@ -24,18 +24,19 @@ Options: `--theme <id>` (default `starter`), `--axe <file>` (default `.micelio/a
 
 - The axe results of `npm run test:theme` (`docs/theme-testing.md`), which run `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` on every page, mode and viewport of the theme.
 - The manual record of the theme, `accessibility/starter.json` in this repository (`docs/themes/accessibility-checklist.md`, "Where the result is recorded"): one result per line of the checklist.
+- The known failures of the core that no line of the checklist checks, `KNOWN_FAILURES` in `scripts/a11y/conformance.mjs`, by success criterion, each with the issue that tracks it. An entry goes with the change that fixes its failure.
 
-Each criterion takes the worst result of the lines that check it (the mapping is in `scripts/a11y/conformance.mjs`).
+Each criterion takes the worst result of the lines that check it (the mapping is in `scripts/a11y/conformance.mjs`); a criterion with a known failure of the core does not support, whatever its lines say.
 
 ## How to read it
 
 | Result | Meaning |
 | --- | --- |
 | Supports | Every line that checks the criterion passes. |
-| Does not support | At least one line fails. The row names the issue that tracks it; `(core)` marks a failure the core causes. |
+| Does not support | At least one line fails, or the criterion has a known failure of the core that no line checks. The row names the issue that tracks it; `(core)` marks a failure the core causes. |
 | Not verified | No line failed, but at least one was not checked, and the row says why (for example, no real screen reader was used). |
 
-The summary says **Conforms** only when every line of the record passes and axe found no violation. A single `fail` or `not-verified` line, a missing record or a missing axe result makes it say **Does not claim conformance**, with the counts. The report never claims more than the record: a person who repeats the checklist updates the record, and the next release shows it.
+The summary says **Conforms** only when every line of the record passes, the core has no such known failure and axe found no violation. A single `fail` or `not-verified` line, a known failure of the core, a missing record or a missing axe result makes it say **Does not claim conformance**, with the counts. The report never claims more than the record: a person who repeats the checklist updates the record, and the next release shows it.
 
 The report covers the criteria its table lists, on the pages of the theme tests. It is not a certification, and criteria outside the table (media alternatives, forms, authentication) are not assessed. A site's own content and the theme it runs are its owner's to check.
 
