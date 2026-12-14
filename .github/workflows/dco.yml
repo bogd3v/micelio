@@ -10,4 +10,4 @@ permissions:
 jobs:
   # Every commit carries its author's Signed-off-by (section 11 of the standard). Its status for the ruleset is `dco / Signed-off-by`.
   dco:
-    uses: bogd3v/micelio-engineering/.github/workflows/dco.yml@7a08987aa28218e8d5c6df8bf3629e1094a7a371 # main
+    uses: bogd3v/micelio-engineering/.github/workflows/dco.yml@9cc06cdcd1985a370d46f085a55d59b2bbab6988 # main
