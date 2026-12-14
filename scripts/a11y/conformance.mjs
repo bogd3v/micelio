@@ -1,6 +1,7 @@
 // Writes the accessibility conformance report of the core with one theme (#845): a Markdown file with a result per WCAG 2.2 success
-// criterion, from the axe run of `npm run test:theme` (Playwright's JSON report) and the theme's manual record
-// (docs/themes/accessibility-checklist.md). The report never claims more than the record: see docs/operate/accessibility-report.md.
+// criterion, from the axe run of `npm run test:theme` (Playwright's JSON report), the theme's manual record
+// (docs/themes/accessibility-checklist.md) and the known failures of the core that no line checks. The report never claims more than
+// the record: see docs/operate/accessibility-report.md.
 //
 //   npm run a11y:report -- [--theme starter] [--axe <report.json>] [--record <record.json>] [--out <report.md>]
 //
@@ -44,6 +45,14 @@ export const CRITERIA = [
   { id: '4.1.2', name: 'Name, Role, Value', level: 'A', lines: ['screen-reader.names'] },
   { id: '4.1.3', name: 'Status Messages', level: 'AA', lines: ['screen-reader.announcements'] },
 ]
+
+/**
+ * The failures of the core that no line of the checklist checks, by success criterion: a criterion with an entry does not support,
+ * whatever its lines say, and the report does not claim conformance. An entry goes with the change that fixes its failure.
+ */
+export const KNOWN_FAILURES = {
+  '2.2.2': { issue: 'https://github.com/bogd3v/micelio/issues/1136', note: 'The slider of a gallery moves by itself every 6 s and has no control to pause or stop it; the keyboard focus on it does not pause it' },
+}
 
 /** The note on the Colombian standard: a mapping to the WCAG criteria above, never a second claim. */
 export const NTC_5854_NOTE = 'NTC 5854 (the Colombian accessibility standard for web pages) takes its requirements from the WCAG success criteria listed above, so the results here map to it. This report makes no separate claim of conformance to NTC 5854.'
@@ -111,14 +120,15 @@ function worst(results) {
  * The result of every criterion, the counts of the record's lines and the verdict.
  * @param {ReturnType<typeof readRecord>['lines']} lines
  * @param {ReturnType<typeof readAxe>} axe
+ * @param {Record<string, { issue: string, note: string }>} [known] the failures of the core that no line checks, by criterion
  * @returns {{ criteria: (typeof CRITERIA[number] & { result: string })[], counts: Record<string, number>, conforms: boolean }}
  */
-export function evaluate(lines, axe) {
+export function evaluate(lines, axe, known = KNOWN_FAILURES) {
   const counts = { 'pass': 0, 'fail': 0, 'not-verified': 0 }
   for (const line of LINES) counts[lines[line].result]++
-  const criteria = CRITERIA.map(criterion => ({ ...criterion, result: worst(criterion.lines.map(line => lines[line].result)) }))
+  const criteria = CRITERIA.map(criterion => ({ ...criterion, result: known[criterion.id] ? 'fail' : worst(criterion.lines.map(line => lines[line].result)) }))
   const axeClean = axe !== null && axe.failed.length === 0
-  return { criteria, counts, conforms: counts.fail === 0 && counts['not-verified'] === 0 && axeClean }
+  return { criteria, counts, conforms: counts.fail === 0 && counts['not-verified'] === 0 && Object.keys(known).length === 0 && axeClean }
 }
 
 const LABEL = { 'pass': 'Supports', 'fail': 'Does not support', 'not-verified': 'Not verified' }
@@ -130,16 +140,16 @@ function cell(text) {
 
 /**
  * The Markdown report.
- * @param {{ theme: string, core: string, themeVersion: string | null, record: unknown, axe: unknown }} input `record` and `axe` are parsed JSON, or `undefined` when the file is missing
+ * @param {{ theme: string, core: string, themeVersion: string | null, record: unknown, axe: unknown, known?: Record<string, { issue: string, note: string }> }} input `record` and `axe` are parsed JSON, or `undefined` when the file is missing; `known` is `KNOWN_FAILURES` unless given
  * @returns {string}
  */
-export function buildReport({ theme, core, themeVersion, record, axe: axeReport }) {
+export function buildReport({ theme, core, themeVersion, record, axe: axeReport, known = KNOWN_FAILURES }) {
   const { lines, meta } = readRecord(record)
   const axe = readAxe(axeReport)
-  const { criteria, counts, conforms } = evaluate(lines, axe)
+  const { criteria, counts, conforms } = evaluate(lines, axe, known)
   const out = []
   out.push(`# Accessibility conformance report: Micelio ${core} with the \`${theme}\` theme`, '')
-  out.push('Target: WCAG 2.2, level AA (section 9 of the engineering standard). Sources: the axe run of `npm run test:theme` and the manual record of the theme (`docs/themes/accessibility-checklist.md`).', '')
+  out.push('Target: WCAG 2.2, level AA (section 9 of the engineering standard). Sources: the axe run of `npm run test:theme`, the manual record of the theme (`docs/themes/accessibility-checklist.md`) and the known failures of the core that no line of that record checks.', '')
   out.push('## Summary', '')
   if (conforms) {
     out.push(`**Conforms to WCAG 2.2 level AA on the pages and for the criteria this report covers.** All ${LINES.length} lines of the record pass and axe found no violation in ${axe.total} runs. Criteria outside the table below are not assessed.`)
@@ -147,6 +157,8 @@ export function buildReport({ theme, core, themeVersion, record, axe: axeReport 
     const reasons = []
     if (counts.fail) reasons.push(`${counts.fail} line${counts.fail === 1 ? '' : 's'} of the record fail${counts.fail === 1 ? 's' : ''}`)
     if (counts['not-verified']) reasons.push(`${counts['not-verified']} ${counts['not-verified'] === 1 ? 'line is' : 'lines are'} not verified`)
+    const unchecked = Object.keys(known).length
+    if (unchecked) reasons.push(`${unchecked} ${unchecked === 1 ? 'criterion has a known failure' : 'criteria have known failures'} of the core that no line checks`)
     if (axe === null) reasons.push('there is no axe result')
     else if (axe.failed.length) reasons.push(`axe failed in ${axe.failed.length} of ${axe.total} runs`)
     out.push(`**Does not claim conformance:** ${reasons.join('; ')}.`)
@@ -179,6 +191,8 @@ export function buildReport({ theme, core, themeVersion, record, axe: axeReport 
       if (entry.result === 'not-verified') return [`${line}: ${entry.note}`]
       return []
     })
+    const failure = known[criterion.id]
+    if (failure) detail.unshift(`${failure.issue} (core), ${failure.note}`)
     out.push(`| ${criterion.id} ${criterion.name} | ${criterion.level} | ${LABEL[criterion.result]} | ${criterion.lines.map(l => `\`${l}\``).join(', ')} | ${cell(detail.join('; ') || '-')} |`)
   }
   out.push('', '## NTC 5854', '', NTC_5854_NOTE, '')

@@ -7,7 +7,7 @@
   "lines": {
     "keyboard.operable": { "result": "pass", "note": "Carried from the script run of 2026-10-19 (docs/themes/accessibility-checklist.md, Results); not repeated by a person" },
     "keyboard.order": { "result": "not-verified", "note": "The run of 2026-10-19 did not verify the keyboard order of the privacy notice, and no person repeated it" },
-    "keyboard.focus-visible": { "result": "pass", "note": "e2e/theme/focus-visible.spec.ts: card link and blog search field, every mode" },
+    "keyboard.focus-visible": { "result": "fail", "issue": "https://github.com/bogd3v/micelio/issues/1138", "note": "Checked by script on 2026-12-13, core 598c4a49. 1280 px, both modes, five pages: the language and theme switches clip their ring, and two of their four buttons show none of it at 3:1 (bogd3v/micelio#1142). 390 px: the ring of the filter chips of the home and the blog, and of the topics row of About, is cut (the issue linked). 390 px with touch, light mode, measured with each page opened in a new tab: where no ring is set, the browser's own reaches 2.1:1 to 2.4:1, on 30 of 155 stops of the Spanish article, not counting the slider's pictures and arrows (bogd3v/micelio#1142)" },
     "keyboard.focus-not-hidden": { "result": "pass", "note": "e2e/theme/focus-not-obscured.spec.ts at 390 px, tab bar included (bogd3v/micelio#615, closed)" },
     "keyboard.skip-link": { "result": "pass", "note": "Carried from the script run of 2026-10-19; not repeated by a person" },
     "keyboard.overlays": { "result": "not-verified", "note": "Only the apis-off motion specs open the menu, the search palette and the account menu with the keyboard; nobody checked that focus returns to the trigger" },

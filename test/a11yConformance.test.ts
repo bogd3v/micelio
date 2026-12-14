@@ -41,18 +41,28 @@ describe('the conformance report', () => {
   })
 
   it('the summary claims conformance only when every line passes', () => {
-    const clean = buildReport(input(record(), axeReport(['expected', 'expected'])))
+    const report = (rec: unknown, axe: unknown) => buildReport({ ...input(rec, axe), known: {} })
+    const clean = report(record(), axeReport(['expected', 'expected']))
     expect(clean).toContain('**Conforms to WCAG 2.2 level AA')
-    const unverified = buildReport(input(record({ 'zoom.text-spacing': { result: 'not-verified', note: 'no bookmarklet' } }), axeReport(['expected'])))
+    const unverified = report(record({ 'zoom.text-spacing': { result: 'not-verified', note: 'no bookmarklet' } }), axeReport(['expected']))
     expect(unverified).not.toContain('Conforms')
     expect(unverified).toContain('1 line is not verified')
     expect(unverified).toMatch(/\| 1\.4\.12 Text Spacing \| AA \| Not verified \|.*no bookmarklet/)
-    const failed = buildReport(input(record({ 'pointer.dragging': { result: 'fail', issue: 'https://example.com/1' } }), axeReport(['expected'])))
+    const failed = report(record({ 'pointer.dragging': { result: 'fail', issue: 'https://example.com/1' } }), axeReport(['expected']))
     expect(failed).not.toContain('Conforms')
     // every line passing is not enough while axe failed or did not run
-    expect(buildReport(input(record(), axeReport(['expected', 'unexpected'])))).not.toContain('Conforms')
-    expect(buildReport(input(record(), undefined))).not.toContain('Conforms')
-    expect(buildReport(input(record(), axeReport(['skipped'])))).not.toContain('Conforms')
+    expect(report(record(), axeReport(['expected', 'unexpected']))).not.toContain('Conforms')
+    expect(report(record(), undefined)).not.toContain('Conforms')
+    expect(report(record(), axeReport(['skipped']))).not.toContain('Conforms')
+  })
+
+  it('a known failure of the core is reported as does not support, though its line passes', () => {
+    const text = buildReport(input(record(), axeReport(['expected'])))
+    const row = text.split('\n').find(line => line.startsWith('| 2.2.2'))
+    expect(row).toContain('Does not support')
+    expect(row).toContain('https://github.com/bogd3v/micelio/issues/1136 (core), ')
+    expect(text).toContain('**Does not claim conformance:** 1 criterion has a known failure of the core that no line checks.')
+    expect(text).toContain(`${LINES.length} pass, 0 fail`)
   })
 
   it('a missing record claims nothing', () => {
