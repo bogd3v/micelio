@@ -12,7 +12,7 @@ const { t } = useI18n()
 
 const activeId = ref<string>(props.headings[0]?.id ?? '')
 
-const { y } = useWindowScroll()
+const y = useWindowScrollTop()
 
 const updateActive = useThrottleFn(() => {
   let current = props.headings[0]?.id ?? ''

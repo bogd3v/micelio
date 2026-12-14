@@ -36,3 +36,17 @@ test('back to top is a button that exists only after scrolling', async ({ page }
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await expect(back).toHaveCount(0)
 })
+
+test('the table of contents marks the heading the reader scrolled to', async ({ page }) => {
+  await page.goto(ARTICLE, { waitUntil: 'networkidle' })
+  const links = page.locator('.myc-toc-link')
+  const count = await links.count()
+  expect(count).toBeGreaterThan(1)
+  await expect(links.first()).toHaveAttribute('aria-current', 'true')
+  const id = (await links.nth(count - 1).getAttribute('href'))!.slice(1)
+  await page.evaluate(i => window.scrollTo(0, document.getElementById(i)!.getBoundingClientRect().top + window.scrollY - 100), id)
+  await expect(links.nth(count - 1)).toHaveAttribute('aria-current', 'true')
+  await expect(page.locator('.myc-toc-link[aria-current]')).toHaveCount(1)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(links.first()).toHaveAttribute('aria-current', 'true')
+})
