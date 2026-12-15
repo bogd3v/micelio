@@ -5,6 +5,6 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["../.nuxt/nuxt.d.ts", "./**/*.ts", "../e2e/**/*.ts", "../scripts/**/*.ts", "../app/**/*"],
+  "include": ["../.nuxt/nuxt.d.ts", "./**/*.ts", "../e2e/**/*.ts", "../scripts/**/*.ts", "../app/**/*", "../modules/theme/install/worker.ts", "../modules/theme/specimen/sections.ts"],
   "exclude": ["../node_modules"]
 }
