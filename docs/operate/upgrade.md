@@ -84,12 +84,23 @@ Pull and start the new frontend image, with the same environment. The frontend h
   and reads the reusable blocks a page references from `GET /api/reusable-blocks`.
   A `micelio-cms` older than 0.10.0 has neither component and answers `400`,
   so every page of the site answers `502`.
-  From the release after 0.10.0, the frontend also asks for the `code` block (`shared.code`), which `micelio-cms` 0.10.0 adds,
-  in the request of every page and of every article and article draft,
-  so with an older CMS every article answers `502` too.
-  It asks for the `table` block (`shared.table`), which `micelio-cms` 0.10.0 also adds, in the same requests.
   Upgrade the CMS to 0.10.0 first, then the frontend.
   The read tokens need `plugin::micelio.reusable-block.find`, which `micelio-cms` 0.10.0 grants at boot.
+- **The frontend joins release line 0.11 (0.11.0).**
+  Upgrade the frontend first this time, then the CMS:
+  `micelio-cms` 0.11 moves every gallery and slider to a new shape,
+  which a frontend older than 0.11.0 does not draw.
+  This frontend draws both shapes and runs on `micelio-cms` 0.10.
+  From a `micelio-cms` older than 0.10.0, upgrade the CMS to 0.10.0 before this frontend:
+  it asks for the `code` and `table` blocks and for the `items` of a gallery,
+  which an older CMS does not have, so every page, every article and the About page would answer `502`.
+  On `micelio-cms` 0.10 the optional check `frontend-release-line` reports `fail` for this frontend,
+  on the status page and in `npx micelio doctor`, until the CMS is on 0.11. The check never stops a boot.
+  If you build an image with a theme of your own, run `npm run theme:check` first:
+  an `.svg` in `slots/` that is not a declarative slot file, or that fills a slot which also has a component,
+  now fails the check and the build. Move it to `images/`, or keep one form of the slot.
+  A post list with no articles shows its title and a sentence, where it showed nothing,
+  and `GET /api/pages/:slug` leaves `posts` out of a list the server did not resolve, where it sent an empty list.
 
 ## Image tags
 
