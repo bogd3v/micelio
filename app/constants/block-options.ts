@@ -10,10 +10,11 @@ export const CONTENT_OPTION_NAMES: Readonly<Record<string, readonly string[]>> =
 export const SIX_COLUMNS_BLOCK = 'section.logo-cloud'
 
 /**
- * The names of the options vocabulary that the theme contract does not render yet: no `data-<name>` hook, no core rule, and no block offers them here (ADR-0018, section 1).
+ * The names of the options vocabulary that have no `data-<name>` hook: no attribute on a block's root and no core rule (ADR-0018, section 1).
  *
  * @remarks
- * `iconPosition` is a field of a link (`PageLink`), not an option of a block: `SectionLink.vue` renders it with no hook.
- * The generated hooks reference and the theme contract tests of `test/blockOptions.test.ts` skip them; a name leaves the list when the theme contract renders it.
+ * Both are rendered without one: `iconStyle`, which a section exposes, chooses the drawing that enters the page's sprite, and `iconPosition`,
+ * a field of a link (`PageLink`) and no option of a block, is read by `SectionLink.vue`.
+ * `optionAttributes`, the generated hooks reference and the theme contract tests of `test/blockOptions.test.ts` skip them; a name leaves the list when the theme contract gives it a hook.
  */
-export const UNRENDERED_OPTION_NAMES: readonly string[] = ['iconStyle', 'iconPosition']
+export const UNHOOKED_OPTION_NAMES: readonly string[] = ['iconStyle', 'iconPosition']

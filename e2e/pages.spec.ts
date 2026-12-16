@@ -145,6 +145,27 @@ test('/link-fields draws the links of its sections with their icon, external and
   expect(Object.keys(body.iconSymbols ?? {}).sort()).toEqual(ids)
 })
 
+test('after a client-side navigation a filled link icon has its symbol in the page', async ({ page }) => {
+  // The first page has a sprite of its own, in outline: the filled symbol can only come with the response of the second
+  await page.goto('/link-fields', { waitUntil: 'networkidle' })
+  const symbol = page.locator('svg#myc-icons > symbol#myc-i-heart-filled')
+  await expect(symbol).toHaveCount(0)
+  // A mark that a full page load would lose
+  await page.evaluate(() => {
+    document.documentElement.dataset.sameDocument = 'yes'
+  })
+  await page.evaluate(async () => {
+    const root = document.querySelector('#__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $router: { push: (path: string) => Promise<unknown> } } } } }
+    await root.__vue_app__.config.globalProperties.$router.push('/link-fields-filled')
+  })
+  const link = page.locator('[data-section="cta"]').getByRole('link', { name: 'Read the notes', exact: true })
+  await expect(link.locator('use')).toHaveAttribute('href', '#myc-i-heart-filled')
+  await expect(symbol).toHaveCount(1)
+  expect(await symbol.locator('path').count()).toBeGreaterThan(0)
+  await expect(page.locator('html')).toHaveAttribute('data-same-document', 'yes')
+  await expect(page.locator('[data-section="cta"]')).not.toHaveAttribute('data-iconStyle')
+})
+
 test('/showcase emits one FAQPage JSON-LD with the questions of its FAQ block, in Spanish too', async ({ request }) => {
   for (const [path, first] of [['/showcase', 'Do I need a garden?'], ['/es/muestra', '¿Necesito un jardín?']] as const) {
     const html = await (await request.get(path)).text()

@@ -7788,6 +7788,13 @@
               "accent"
             ]
           },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
           "group": {
             "$ref": "#/components/schemas/SectionGroup"
           },
@@ -7858,6 +7865,13 @@
               "default",
               "raised",
               "accent"
+            ]
+          },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
             ]
           },
           "eyebrow": {
@@ -8881,6 +8895,13 @@
               "full"
             ]
           },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
           "group": {
             "$ref": "#/components/schemas/SectionGroup"
           },
@@ -8964,6 +8985,13 @@
               "m",
               "l",
               "full"
+            ]
+          },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
             ]
           },
           "eyebrow": {
@@ -9292,6 +9320,13 @@
               "auto"
             ]
           },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
           "group": {
             "$ref": "#/components/schemas/SectionGroup"
           },
@@ -9357,6 +9392,13 @@
               "4:3",
               "1:1",
               "auto"
+            ]
+          },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
             ]
           },
           "blockId": {
@@ -10246,6 +10288,13 @@
               "accent"
             ]
           },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
           "group": {
             "$ref": "#/components/schemas/SectionGroup"
           },
@@ -10316,6 +10365,13 @@
               "default",
               "raised",
               "accent"
+            ]
+          },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
             ]
           },
           "eyebrow": {

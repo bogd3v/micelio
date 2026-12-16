@@ -15,7 +15,8 @@ and the ordering rule of sections 1 and 2
 2026-11-30: `code` enters section 6 (A5, bogd3v/micelio-cms#448);
 2026-12-02: the options vocabulary gains `iconPosition` (A1, bogd3v/micelio-cms#462);
 2026-12-07: `table` enters section 6 (A5, bogd3v/micelio-cms#449);
-2026-12-09: `slider` leaves section 6, merged into `gallery`, which is allowed in `article.blocks` (A5, bogd3v/micelio-cms#446)
+2026-12-09: `slider` leaves section 6, merged into `gallery`, which is allowed in `article.blocks` (A5, bogd3v/micelio-cms#446);
+2026-12-16: `iconStyle` is rendered through the sprite and has no hook (bogd3v/micelio#1079)
 
 **Amendment (2026-11-12, bogd3v/micelio#871): the block catalogue plan.** The maintainer approved the amendments to this record that `docs/architecture/block-catalogue-plan.md` proposes, in the section "Amendments to ADR-0018 for the maintainer to approve". Each takes effect when the issue that makes it ships (the numbers are lines of the plan's issue list) and binds nothing before; this note changes no sentence of the record. The seven are:
 
@@ -59,6 +60,8 @@ A block's content and its presentation are separate. `schema` never holds a pres
 **Amendment (2026-11-13, bogd3v/micelio-plugin-core#198, A2 of the block catalogue plan): `iconStyle`.** The vocabulary below gains a ninth name, `iconStyle` (`outline`, `filled`; default `outline`), as [ADR-0021](0021-icons-in-the-block-contract.md) section 1 decided: it is a MINOR of the block contract (section 2), and `filled` falls back to `outline` for an icon name that has no filled drawing. It is in `contract/options.ts` of `micelio-plugin-core` and in `app/interfaces/block-options.ts` here, and no block offers it yet (the issues of lines 10, 17, 18, 33 and 41 of the plan do), nor does the builder show it to an editor until the theme contract renders it (below). The sentence and the table that follow keep their words, which this note amends.
 
 **Amendment (2026-12-02, bogd3v/micelio-cms#462, A1 of the block catalogue plan, its part for `iconPosition`): `iconPosition`.** The vocabulary below gains a tenth name, `iconPosition` (`start`, `end`, `only`; default `start`): where the icon of a link sits beside its label. It is a MINOR of the block contract (section 2). It is a field of the part `section.link`, next to `icon`, `external` and `download`, and not an option of a block: no block exposes it, it is no hook of the theme contract, and the ordering rule below does not hold it back. With `only` the icon stands alone and the `label`, still required, is its accessible name ([ADR-0021](0021-icons-in-the-block-contract.md) section 1). The other name of A1, `treatment`, is not part of this note. The sentence and the table that follow keep their words, which this note amends.
+
+**Amendment (2026-12-16, bogd3v/micelio#1079): `iconStyle` has no hook.** `hero`, `media-showcase`, `cta` and `pricing` offer `iconStyle`, the drawing of the icons of their links, and the core renders it through the sprite: the value chooses which symbol enters the page's sprite ([ADR-0021](0021-icons-in-the-block-contract.md) section 3) and which one each icon points at. It is not a look that CSS gives, so there is no `data-iconStyle` attribute, no core rule and nothing for a theme to select, and the theme contract does not change. It is the exception to "a value is a hook the theme contract renders" of this section and to the ordering rule below, which no longer holds it back. A hook can be added later as a minor of the theme contract. This replaces what the note of 2026-11-13 says of which blocks offer it and of what it waits for.
 
 The presentation options are a closed vocabulary of eight names.
 Their values are stored as Strapi enumerations, and a block offers only some of the names:

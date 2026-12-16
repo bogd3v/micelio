@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { MycButton, NuxtLink } from '#components'
 import type { ButtonVariant, PageLink } from '~/interfaces'
+import type { IconStyle } from '~/interfaces/icons'
 import { resolveSectionLink } from '~/helpers/links'
 
 const props = defineProps<{
@@ -9,6 +10,8 @@ const props = defineProps<{
   variant?: ButtonVariant
   /** An arrow after the label, unless the link's icon takes that place or stands alone */
   arrow?: boolean
+  /** The `iconStyle` of the section the link is in: the drawing of the link's icon, outline when absent */
+  iconStyle?: IconStyle
 }>()
 
 const { getLocalePrefix, localizePath } = useLocaleUtils()
@@ -29,8 +32,8 @@ const button = computed(() => props.variant ? { variant: props.variant, arrow: p
 <template>
   <component :is="variant ? MycButton : NuxtLink" v-if="link && target" :href="target.href" :rel="rel" v-bind="{ ...button, ...download }">
     <template v-if="!link.icon">{{ link.label }}</template>
-    <MycIcon v-else-if="iconPosition === 'only'" :name="link.icon" :label="link.label" />
-    <template v-else-if="iconPosition === 'end'">{{ link.label }} <MycIcon :name="link.icon" /></template>
-    <template v-else><MycIcon :name="link.icon" /> {{ link.label }}</template>
+    <MycIcon v-else-if="iconPosition === 'only'" :name="link.icon" :icon-style="iconStyle ?? 'outline'" :label="link.label" />
+    <template v-else-if="iconPosition === 'end'">{{ link.label }} <MycIcon :name="link.icon" :icon-style="iconStyle ?? 'outline'" /></template>
+    <template v-else><MycIcon :name="link.icon" :icon-style="iconStyle ?? 'outline'" /> {{ link.label }}</template>
   </component>
 </template>

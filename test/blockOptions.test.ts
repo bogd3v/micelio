@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ARTICLE_BLOCK_UIDS, UNRENDERED_OPTION_NAMES } from '../app/constants/block-options'
+import { ARTICLE_BLOCK_UIDS, UNHOOKED_OPTION_NAMES } from '../app/constants/block-options'
 import { BLOCK_EXPOSES, BLOCK_OPTIONS, BLOCK_OPTION_NAMES } from '../app/interfaces/block-options'
 import { exposedOptions, optionAttributes, optionValues, parseOption } from '../app/helpers/blockOptions'
 import { PAGE_SECTION_COMPONENTS } from '../app/interfaces'
@@ -60,14 +60,34 @@ describe('the vocabulary', () => {
 })
 
 describe('iconStyle', () => {
-  // ADR-0018 amendment A2, decided by ADR-0021: the name is in the vocabulary, and no block offers it yet
+  // ADR-0018 amendment A2, decided by ADR-0021: the sections whose links have icons offer it, and it has no hook
   it('accepts iconStyle outline and filled and refuses another value', () => {
     expect(optionValues('section.feature-grid', 'iconStyle')).toEqual(['outline', 'filled'])
     expect(BLOCK_OPTIONS.iconStyle.default).toBe('outline')
     expect(optionValues('section.feature-grid', 'iconStyle')).not.toContain('duotone')
-    expect(optionAttributes({ __component: 'section.feature-grid', iconStyle: 'filled' })).toEqual({ 'data-iconStyle': 'filled' })
-    // No block exposes it before the theme contract renders it (ADR-0018, section 1): the server keeps none
-    for (const uid of Object.keys(BLOCK_EXPOSES)) expect(parseOption(uid, 'iconStyle', 'filled'), uid).toBeUndefined()
+    expect(optionAttributes({ __component: 'section.feature-grid', iconStyle: 'filled' })).toEqual({})
+    // The four sections whose links have icons expose it, and no other block: the server keeps the value for them alone
+    const offering = ['section.hero', 'section.media-showcase', 'section.cta', 'section.pricing']
+    for (const uid of Object.keys(BLOCK_EXPOSES)) expect(parseOption(uid, 'iconStyle', 'filled'), uid).toBe(offering.includes(uid) ? 'filled' : undefined)
+  })
+
+  it('keeps iconStyle on hero, media-showcase, cta and pricing, and writes no attribute for it', () => {
+    const stored = [
+      { __component: 'section.hero', variant: 'centered', title: 'T' },
+      { __component: 'section.media-showcase', variant: 'left', media: image },
+      { __component: 'section.cta', variant: 'card', title: 'T' },
+      { __component: 'section.pricing', variant: 'cards', plans: [{ name: 'A', price: '$1', features: 'One' }] },
+    ]
+    for (const raw of stored) {
+      const parsed = parseSection({ ...raw, iconStyle: 'filled', tone: 'accent' }, context)
+      expect(parsed, raw.__component).toMatchObject({ iconStyle: 'filled' })
+      expect(pageSectionSchema.safeParse(parsed).data, raw.__component).toMatchObject({ iconStyle: 'filled' })
+      expect(pageSectionSchema.safeParse({ ...parsed, iconStyle: 'duotone' }).success, raw.__component).toBe(false)
+      expect(optionAttributes(parsed as { __component: string }), raw.__component).toEqual({ 'data-tone': 'accent' })
+      expect((parseSection({ ...raw, iconStyle: null }, context) as { iconStyle?: string }).iconStyle, raw.__component).toBeUndefined()
+      expect((parseSection({ ...raw, iconStyle: 'duotone' }, context) as { iconStyle?: string }).iconStyle, raw.__component).toBeUndefined()
+    }
+    expect(parseSection({ __component: 'section.stats', variant: 'row', items: [{ value: '1', label: 'a' }], iconStyle: 'filled' }, context)).not.toHaveProperty('iconStyle')
   })
 })
 
@@ -199,8 +219,8 @@ describe('the instance ids of the article and About blocks', () => {
 
 describe('the theme contract', () => {
   const attributes = hooks.attributes as unknown as Record<string, { values: string[] }>
-  // The names the theme contract does not render yet (`iconStyle`, ADR-0018 section 1) have no hook, no rule and no block
-  const rendered = BLOCK_OPTION_NAMES.filter(name => !UNRENDERED_OPTION_NAMES.includes(name))
+  // The names with no `data-<name>` hook (`iconStyle` and `iconPosition`, ADR-0018 section 1) have no hook and no rule
+  const rendered = BLOCK_OPTION_NAMES.filter(name => !UNHOOKED_OPTION_NAMES.includes(name))
 
   it('implements 2.2 and names the seven new hooks as the additions of 2.1', () => {
     expect(CONTRACT_VERSION).toEqual({ major: 2, minor: 5 })

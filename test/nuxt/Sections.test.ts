@@ -1070,6 +1070,39 @@ describe('presentation options', () => {
   })
 })
 
+describe('iconStyle of the links', () => {
+  // As the page route builds them: the stored section goes through `parseSection`, then is rendered
+  const icon = (name: string, iconPosition: string): Record<string, string> => ({ label: name, url: '/blog', icon: name, iconPosition })
+  const file = { url: '/uploads/a.png', width: 800, height: 600, mime: 'image/png', alternativeText: 'A' }
+  const plan = (name: string, position: string): Record<string, unknown> => ({ name, price: '$1', features: 'One', link: icon(name, position) })
+  const stored: Array<[string, Record<string, unknown>, string[]]> = [
+    ['hero', { variant: 'centered', title: 'T', primaryLink: icon('leaf', 'start'), secondaryLink: icon('mail', 'end') }, ['leaf', 'mail']],
+    ['media-showcase', { variant: 'left', title: 'T', media: file, link: icon('heart', 'only') }, ['heart']],
+    ['cta', { variant: 'card', title: 'T', primaryLink: icon('leaf', 'end'), secondaryLink: icon('mail', 'only') }, ['leaf', 'mail']],
+    ['pricing', { variant: 'cards', title: 'T', plans: [plan('leaf', 'start'), plan('mail', 'end'), plan('heart', 'only')] }, ['leaf', 'mail', 'heart']],
+    ['pricing', { variant: 'table', title: 'T', plans: [plan('leaf', 'start'), plan('mail', 'end'), plan('heart', 'only')] }, ['leaf', 'mail', 'heart']],
+  ]
+  const context = { render: (markdown: string): string => `<p>${markdown}</p>`, siteUrl: 'https://site.test/', mediaOrigins: [] }
+  const drawn = async (name: string, section: Record<string, unknown>, options: Record<string, unknown>): Promise<{ hrefs: Array<string | undefined>, attribute: string | undefined }> => {
+    const wrapper = await render(parseSection({ __component: `section.${name}`, ...section, ...options }, context) as unknown as PageSection, '/')
+    return { hrefs: wrapper.findAll('.myc-icon use').map(use => use.attributes('href')), attribute: root(wrapper).attributes('data-iconstyle') ?? root(wrapper).attributes('data-iconStyle') }
+  }
+
+  it('a hero, a media-showcase, a cta and a pricing draw the icons of their links in the section\'s iconStyle', async () => {
+    for (const [name, section, icons] of stored) {
+      expect(await drawn(name, section, { iconStyle: 'filled' }), `${name} ${String(section.variant)}`).toEqual({ hrefs: icons.map(glyph => `#myc-i-${glyph}-filled`), attribute: undefined })
+    }
+  })
+
+  it('without iconStyle, or with outline, the icons of the links are drawn in outline', async () => {
+    for (const [name, section, icons] of stored) {
+      for (const options of [{}, { iconStyle: null }, { iconStyle: 'outline' }]) {
+        expect(await drawn(name, section, options), `${name} ${String(section.variant)} ${JSON.stringify(options)}`).toEqual({ hrefs: icons.map(glyph => `#myc-i-${glyph}`), attribute: undefined })
+      }
+    }
+  })
+})
+
 describe('groups and references (ADR 0022)', () => {
   const grouped = (section: PageSection, groupId: string, tone: 'default' | 'raised' | 'accent', extra: Record<string, unknown> = {}): PageSection => ({ ...section, ...extra, group: { groupId, tone } }) as PageSection
   const reference = (block: PageSection | undefined, extra: Record<string, unknown> = {}): PageSection => ({

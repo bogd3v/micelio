@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { MediaShowcaseSection } from '~/interfaces'
 
@@ -16,7 +17,7 @@ const titleId = useId()
         <!-- eslint-disable-next-line vue/no-v-html -- sanitized on the server (app/helpers/markdown.ts) -->
         <div v-if="section.html" class="myc-section-text" v-html="section.html" />
         <div v-if="section.link" class="myc-section-actions">
-          <SectionLink :link="section.link" variant="secondary" arrow />
+          <SectionLink v-bind="withoutUndefined({ iconStyle: section.iconStyle })" :link="section.link" variant="secondary" arrow />
         </div>
       </div>
     </div>

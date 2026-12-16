@@ -1,4 +1,4 @@
-import { ARTICLE_BLOCK_UIDS, SIX_COLUMNS_BLOCK } from '../constants/block-options'
+import { ARTICLE_BLOCK_UIDS, SIX_COLUMNS_BLOCK, UNHOOKED_OPTION_NAMES } from '../constants/block-options'
 import { BLOCK_EXPOSES, BLOCK_OPTIONS, BLOCK_OPTION_NAMES } from '../interfaces/block-options'
 import type { BlockOptionName, OptionAttributes, OptionBlockUid } from '../interfaces/block-options'
 
@@ -30,12 +30,14 @@ export function parseOption(uid: string, name: BlockOptionName, raw: unknown): s
  * The server has already kept only the options the block exposes and the values it offers (`parsePage`, `publicArticle`, `publicAbout`),
  * so this copies the strings it finds: the core's CSS has no rule for the default value, so it looks like an absent attribute, and a
  * theme that does not style a value renders the core's look, not the first value of the list. It is all the browser carries of the vocabulary.
+ * An option with no hook (`UNHOOKED_OPTION_NAMES`, such as `iconStyle`) is not written.
  *
  * @param block - The block as the server sent it; only the option fields are read.
  */
 export function optionAttributes<B extends { __component: string }>(block: B): OptionAttributes {
   const attributes: OptionAttributes = {}
   for (const name of BLOCK_OPTION_NAMES) {
+    if (UNHOOKED_OPTION_NAMES.includes(name)) continue
     const value = (block as Record<string, unknown>)[name]
     if (typeof value === 'string') attributes[`data-${name}`] = value
   }
