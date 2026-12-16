@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10-23
+**Amended:** 2026-10-25 (#745), 2026-10-26 (#744), 2026-11-02 (#732), 2026-11-04 (#837), 2026-11-06 (#851), 2026-11-23 (#976), 2026-11-25 (#988), 2026-12-16 (#898)
 **Deciders:** Micelio maintainer
 
 ## Context
@@ -551,3 +552,101 @@ The records above are not rewritten.
   that a body outside the grammar is refused, that a token without one answers none,
   and that a system grant answers none; the frontend's, that an override changes only the draft response of the grant that carries it
   and is ignored on any answer whose actor is not `admin`.
+
+**Amendment (2026-12-16, [bogd3v/micelio#898](https://github.com/bogd3v/micelio/issues/898)):
+a block is addressed by its `blockId`, and an item by its `itemId`.**
+Section 4 addresses a block by position and catalogue id, because Strapi may recreate component ids on save.
+Since bogd3v/micelio-cms#440 every block and every repeatable item has an id that a save keeps
+(`blockId` and `itemId`, [ADR-0018](0018-blocks-as-a-contract.md), amendment of 2026-11-12),
+and amendment A7 of that record left addressing by them to this one.
+By position, a selection does not survive a reorder, a group of [ADR-0022](0022-page-composition.md)
+cannot be pointed at as one thing and a per-block check has nothing durable to hang on.
+This amendment changes the address of section 4 and of the amendments of 2026-11-02, 2026-11-04 and 2026-11-06,
+and adds one attribute to the markers of section 5.
+It moves no code. The records above are not rewritten.
+
+- **The address of a block.** `{ zone, blockId, index, block, version }`.
+  `blockId` is the block's own, in the draft the frame shows.
+  The receiver finds the block of `zone` that carries it and checks that its catalogue id is `block`;
+  `index` does not take part in the search, so a block the admin has moved and not saved yet is still found.
+  A `blockId` that no block of the zone carries, or whose block is of another kind, drops the message
+  (for `micelio:run`, a `blockId` that the draft's data does not have answers `notRunnable`):
+  it is never retried by position, or a message for a deleted block would reach its neighbour.
+  A reference to a reusable block is addressed by the `blockId` of the reference in the page,
+  never by the target's, which is the same wherever the target is shown.
+- **The address of an item.** `itemId`, inside the block the address names:
+  next to `item` in `micelio:select`, `micelio:hover`, `micelio:selected` and `micelio:hovered`,
+  and next to `index` in the `items` of `micelio:blocks` and of `micelio:patch`.
+  It is found as a `blockId` is, among the items of that block, and an `itemId` that is not there
+  drops the message (a patch is refused whole).
+  `blockId` and `itemId` address content and are never writable by a patch.
+- **The gap.** `micelio:insertGap` gains `afterId`, the `blockId` of the block the gap opens after,
+  found as above. `after` stays for a block with no id, and `after: null` is still the top of the zone.
+- **The fallback.** A block that has no `blockId` in the draft the frame shows
+  (content the boot migration of `micelio-cms` has not reached) is addressed by `{ zone, index }`,
+  with `block` and `version` as section 4 has them.
+  An item with no `itemId` is addressed by its position in its block.
+  An id that two blocks of the zone, or two items of a block, share counts as no id.
+  The fallback is for those and for nothing else:
+  the frame drops an address without a `blockId` at a position whose block has one,
+  and the admin sends no message for a block that the saved draft does not have, such as one it has just inserted.
+- **The `version` check does not change.** A message whose `version` is not the `updatedAt` of the draft the frame shows
+  is dropped, with an id or without. A selection survives a save because the admin keeps the `blockId`
+  and selects it again, with the new `version`, after the next `ready`.
+- **Markers.** `data-myc-block` keeps the catalogue id and `data-myc-index` the position.
+  A second internal attribute, `data-myc-id`, carries the instance id:
+  the `blockId` on the root of a block and the `itemId` on the root of an item, and nothing on either without one.
+  It is written as the amendment of 2026-11-02 writes the others, in the browser and on a page shown in the admin's frame only.
+  It is not a public hook of [ADR-0005](0005-theme-contract.md), it never appears in public or cached HTML,
+  and the `theme:check` rule of section 5 covers it when that rule exists.
+- **A group** is addressed by its `groupId` ([ADR-0022](0022-page-composition.md), section 2),
+  as a selection of its members: `{ zone, groupId, version }`, with no `item`.
+  Only `micelio:select` and `micelio:hover` take it, and their answers carry it back,
+  with a `box` that encloses the boxes of the members; `reveal` brings the first member into view.
+  The members are the blocks whose `group` key has that `groupId` in the draft the frame shows,
+  and a `groupId` that none has drops the message.
+  A group gains no marker and no entry of its own in `micelio:blocks`,
+  a click in the frame still selects a block, and a patch, a gap, a render mode and a run still name one block.
+  This replaces "the group is not an address" in section 3 of ADR-0022;
+  what that record decides about storage and rendering does not change.
+- **The protocol version is raised to `2`.** It changes how a receiver resolves an address,
+  which is a change of meaning, so section 4 gives it a new `v`.
+  Everything above is `v: 2`; a `v: 1` message is what it is today and carries no `blockId`, `itemId`, `afterId` or `groupId`.
+  `ready` and `load-draft` do not change and keep the `v: 1` envelope, so any two releases can meet:
+  the frame lists `[1, 2]` in the payload of `ready`.
+  An admin that speaks 2 and reads 2 there sends its first message with `v: 2`:
+  `micelio:select`, with `address: null` when nothing is selected.
+  Until the frame accepts a `v: 2` message it speaks 1; from then until it reloads it speaks 2,
+  starting with a new `micelio:blocks` if the page has blocks. A reload starts at 1 again.
+- **Different versions.**
+
+| Admin | Frontend | What they do |
+| --- | --- | --- |
+| Speaks 2 | Speaks 2 | Address by `blockId` and `itemId`, with the fallback above |
+| Speaks 2 | Speaks only 1 | The admin reads `[1]` in `ready` and speaks 1: by position, as today. A group is selected one member at a time |
+| Speaks only 1 | Speaks 2 | The admin reads 1 in `ready` and speaks 1. No `v: 2` message arrives, so the frame never leaves 1: by position, as today |
+| Speaks only 1 | Speaks only 1 | As today |
+
+  No pair needs the other side upgraded first, so this is not a breaking change.
+  When the two share no `v`, section 4 decides, as before.
+  The admin keeps speaking the previous MINOR's `v` (section 4) and the frontend keeps answering `v: 1` for one release line;
+  dropping 1 on either side is a change of its own.
+- **Options considered.** *`blockId` as an optional field of `v: 1`*, which section 4 would call a MINOR:
+  an older receiver ignores the field and acts on `index`, while the sender believes it named a block,
+  so after an unsaved reorder it would outline or patch the wrong one. Rejected.
+  *The id alone, without `index` and `block`*: two fields less, and the fallback would need a second shape of address
+  and the receiver would lose the check of the block's kind. Rejected.
+  *A group as a list of its members' `blockId`s*, with no address of its own:
+  no new shape, but the frame could not tell a selected group from several selected blocks,
+  and a member with no id could not be in it. Rejected.
+- **Trade-offs.** Both sides carry two ways to resolve an address while `v: 1` is spoken,
+  and the frame holds one bit of state per load, the `v` it speaks.
+  An id repeated by mistake falls back to position, with the weakness this amendment removes elsewhere.
+- **Follow-ups**, in the epic bogd3v/micelio-plugin-core#215:
+  - The implementation in `micelio-plugin-core` and `micelio`:
+    `feat(preview): address a block by blockId, with the position as fallback` (bogd3v/micelio-plugin-core#211).
+    The messages in `contract/preview.ts` with `PREVIEW_PROTOCOL_VERSION` at `2`, the builder's selection by id,
+    and in the frontend `data-myc-id` and both versions of the messages.
+  - The per-block checks:
+    `feat(builder): per-block checks in the panel: accessibility, reduced motion, keyboard, third parties`
+    (bogd3v/micelio-plugin-core#212), which anchors each check to a `blockId`.
