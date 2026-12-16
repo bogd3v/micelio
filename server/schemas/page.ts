@@ -6,6 +6,8 @@ import { ICON_NAME } from '~/constants/icons'
 import { PAGE_SLUG_PATTERN } from '~/constants/pages'
 import { isGlbUrl } from '~/helpers/scene'
 import { optionInputShape } from '~/schemas/blockOptions'
+import { asInterface } from '~/schemas/response'
+import type { OptionalMayBeUndefined } from '~/interfaces/schema'
 import { BLOCK_OPTIONS } from '~/interfaces/block-options'
 import { highlightLines } from '~/helpers/code'
 import { CODE_LANGUAGES, highlightCodeLines } from '~/helpers/highlight'
@@ -131,7 +133,7 @@ function html(render: RenderMarkdown): z.ZodType<string> {
   return text.transform(render).refine(value => value.length > 0, 'Empty text')
 }
 
-function sectionSchemas(context: PageContext, { media, link, imageCredit }: ReturnType<typeof sharedSchemas>): Record<string, z.ZodType<PageSection>> {
+function sectionSchemas(context: PageContext, { media, link, imageCredit }: ReturnType<typeof sharedSchemas>): Record<string, z.ZodType<OptionalMayBeUndefined<PageSection>>> {
   const markdown = html(context.render)
   const slugRelation = optional(z.object({ slug: text }).transform(relation => relation.slug))
 
@@ -141,7 +143,7 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
   // The `group` key (ADR 0022, section 2). A key with no `groupId` makes no member and one with a `tone` the contract does not know cannot be placed: both drop the key alone and the block stays, outside any group. Stored content is not re-checked by the CMS, so the contiguity of a group is left to the renderer
   const group = optional(z.object({ groupId: text, tone: z.enum(BLOCK_OPTIONS.tone.values) }))
 
-  const schemas: Record<string, z.ZodType<PageSection>> = {
+  const schemas: Record<string, z.ZodType<OptionalMayBeUndefined<PageSection>>> = {
     'section.hero': z.object({
       __component: z.literal('section.hero'),
       ...optionInputShape('section.hero'),
@@ -271,7 +273,7 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
       category: slugRelation,
       tag: slugRelation,
       count: z.number().catch(POST_LIST_DEFAULT).transform(count => Math.min(POST_LIST_MAX, Math.max(POST_LIST_MIN, Math.trunc(count)))),
-    }).transform((section): PostListSection => {
+    }).transform((section): OptionalMayBeUndefined<PostListSection> => {
       // The CMS refuses both; if one gets through, the category wins
       const { tag, ...rest } = section
       return { ...rest, ...(section.category ? {} : { tag }), posts: [] }
@@ -361,7 +363,8 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
 
 /** One section, or null when its component is unknown or it fails its schema. */
 export function parseSection(raw: unknown, context: PageContext): PageSection | null {
-  return parseWith(raw, sectionSchemas(context, sharedSchemas(context)))
+  const section = parseWith(raw, sectionSchemas(context, sharedSchemas(context)))
+  return section && asInterface<PageSection>(section)
 }
 
 /**
@@ -415,7 +418,7 @@ const draftPlayground = z.object({
   setup: optional(z.string()),
 }).transform(({ setup, ...rest }): DraftPlaygroundSection => ({ ...rest, position: 0, ...(setup && { setup }) }))
 
-function parsePageWith<T extends DraftPageSection>(data: unknown, context: PageContext, extra: Record<string, z.ZodType<T>>, place?: (section: T, position: number, raw: unknown) => T): (Omit<Page, 'sections'> & { sections: T[] }) | null {
+function parsePageWith<T extends OptionalMayBeUndefined<DraftPageSection>>(data: unknown, context: PageContext, extra: Record<string, z.ZodType<T>>, place?: (section: T, position: number, raw: unknown) => T): (OptionalMayBeUndefined<Omit<Page, 'sections'>> & { sections: T[] }) | null {
   const shared = sharedSchemas(context)
   const header = pageHeader(shared.seo).safeParse(data)
   if (!header.success) return null
@@ -440,7 +443,8 @@ function parsePageWith<T extends DraftPageSection>(data: unknown, context: PageC
  * Null when the page itself has no title or slug.
  */
 export function parsePage(data: unknown, context: PageContext): Page | null {
-  return parsePageWith<PageSection>(data, context, {})
+  const page = parsePageWith<OptionalMayBeUndefined<PageSection>>(data, context, {})
+  return page && asInterface<Page>(page)
 }
 
 /**
@@ -453,10 +457,11 @@ export function parsePage(data: unknown, context: PageContext): Page | null {
  */
 export function parseDraftPage(data: unknown, context: PageContext, options: { targets?: boolean } = {}): DraftPage | null {
   // A Playground block keeps its place in the CMS's list, which a section dropped before it does not shift (`micelio:run` addresses it so)
-  return parsePageWith<DraftPageSection>(data, context, { 'shared.playground': draftPlayground }, (section, position, raw) => {
+  const page = parsePageWith<OptionalMayBeUndefined<DraftPageSection>>(data, context, { 'shared.playground': draftPlayground }, (section, position, raw) => {
     if (section.__component === 'shared.playground') return { ...section, position }
     if (!options.targets || section.__component !== 'section.reusable') return section
     const block = parseReusableTarget((raw as { reusableBlock?: unknown }).reusableBlock, context)
     return block ? { ...section, block } : section
   })
+  return page && asInterface<DraftPage>(page)
 }

@@ -5,6 +5,7 @@ import { Locale } from '~/interfaces/locale'
 import { PAGE_SLUG_PATTERN } from '~/constants/pages'
 import { DISPLAY_FONTS, PRIVACY_JURISDICTIONS, SITE_MODULES, SOCIAL_NETWORKS } from '~/interfaces/site'
 import type { SiteModules } from '~/interfaces/site'
+import { asInterface } from '~/schemas/response'
 import type { ParsedSiteSettings } from '../lib/types'
 
 // Every field is optional and drops itself when invalid, so one bad value falls back alone (docs/api.md)
@@ -120,5 +121,5 @@ const siteSettingsSchema = z.object({
 /** The site settings from a CMS body, or null when the body is not an object. */
 export function parseSiteSettings(data: unknown): ParsedSiteSettings | null {
   const parsed = siteSettingsSchema.safeParse(data)
-  return parsed.success ? parsed.data : null
+  return parsed.success ? asInterface<ParsedSiteSettings>(parsed.data) : null
 }

@@ -41,6 +41,24 @@ describe('responseSchema', () => {
     responseSchema<Pair>()(z.strictObject({ a: z.string() }))
   })
 
+  // Without `exactOptionalPropertyTypes` the two are one type, so only under that option do the accepted calls test the comparison
+  it('reads an optional field and an optional field that may be undefined as the same', () => {
+    interface Item { id: number, label?: string, parent?: { id: number, note?: string }, extra?: unknown }
+    const schema = z.strictObject({ id: z.number(), label: z.string().optional(), parent: z.strictObject({ id: z.number(), note: z.string().optional() }).optional(), extra: z.unknown().optional() })
+    expect(responseSchema<Item>()(schema)).toBe(schema)
+    expect(responseSchema<Item[]>()(z.array(schema)).parse([{ id: 1, label: undefined }])).toEqual([{ id: 1, label: undefined }])
+    // @ts-expect-error a required field made optional
+    responseSchema<{ a: string }>()(z.strictObject({ a: z.string().optional() }))
+    // @ts-expect-error a required field of a nested object made optional
+    responseSchema<{ a: { b: string } }>()(z.strictObject({ a: z.strictObject({ b: z.string().optional() }) }))
+    // @ts-expect-error an optional field made required
+    responseSchema<{ a?: string }>()(z.strictObject({ a: z.string() }))
+    // @ts-expect-error a required field that may be undefined is not an optional field
+    responseSchema<{ a: string | undefined }>()(z.strictObject({ a: z.string().optional() }))
+    // @ts-expect-error an index signature has no optional field: its values may not become undefined
+    responseSchema<Record<string, string>>()(z.record(z.string(), z.union([z.string(), z.undefined()])))
+  })
+
   // `commentSchema` adds `children` by annotation, which checks it one way only (app/schemas/comments.ts); this pins the other way: the
   // interface's `children` must stay exactly an optional list of comments, as the schema's getter builds it
   it('keeps `Comment.children` an optional list of comments (a type-level check)', () => {
