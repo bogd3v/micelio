@@ -19,8 +19,9 @@ export function specimenEnabled(ctx: ThemeContext): boolean {
  * @remarks
  * Runs at build time. `micelio/specimen.css` is always written, and it imports the specimen styles only when the page exists.
  * When `specimenEnabled` is true, the setup also registers the page's `en` and `es` messages, serves its media at
- * `/_theme/media/`, writes the `#micelio/specimen-variants` module with every variant and its type declarations, and
- * adds the page route. `#micelio/specimen` tells the server whether the page exists, in every build.
+ * `/_theme/media/`, writes the `#micelio/specimen-variants` module with every variant, and adds the page route.
+ * In every build, `#micelio/specimen` tells the server whether the page exists, and the type declarations of
+ * `#micelio/specimen-variants` are written for `npm run typecheck`.
  */
 export function setupSpecimen(ctx: ThemeContext): void {
   const enabled = specimenEnabled(ctx)
@@ -42,6 +43,21 @@ export function setupSpecimen(ctx: ThemeContext): void {
     getContents: () => enabled ? `@import "${join(DIR, 'specimen.css')}";\n` : '',
   })
 
+  // In every build: `npm run typecheck` checks the specimen's sections with the specimen off
+  addTypeTemplate({
+    filename: 'types/micelio-specimen-variants.d.ts',
+    getContents: () => `declare module '#micelio/specimen-variants' {
+  export interface SpecimenVariant {
+    region: keyof import('~/interfaces').ThemeData['layout']
+    variant: string
+    component: string
+  }
+  export const variants: SpecimenVariant[]
+  export default variants
+}
+`,
+  })
+
   if (!enabled) return
   // The page's messages ship only with the page
   const langDir = join(DIR, 'locales')
@@ -56,19 +72,6 @@ export function setupSpecimen(ctx: ThemeContext): void {
     filename: 'micelio/specimen-variants.mjs',
     write: true,
     getContents: () => `export const variants = ${JSON.stringify(specimenVariants(), null, 2)}\nexport default variants\n`,
-  })
-  addTypeTemplate({
-    filename: 'types/micelio-specimen-variants.d.ts',
-    getContents: () => `declare module '#micelio/specimen-variants' {
-  export interface SpecimenVariant {
-    region: keyof import('~/interfaces').ThemeData['layout']
-    variant: string
-    component: string
-  }
-  export const variants: SpecimenVariant[]
-  export default variants
-}
-`,
   })
   extendPages((pages) => {
     pages.push({ name: 'theme-specimen', path: '/_theme', file: join(DIR, 'page.vue') })

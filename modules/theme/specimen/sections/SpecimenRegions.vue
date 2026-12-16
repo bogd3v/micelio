@@ -52,6 +52,8 @@ function renameIds(frame: HTMLElement, index: number): void {
 
 onMounted(() => copies.value.forEach((frame, index) => renameIds(frame, index)))
 const regions: Array<[string, string]> = Object.entries(layout)
+// Counted here: a member access on a binding in the template makes vue-tsc read it as a ref and fail on its `.value`
+const postCount = POSTS.length
 const counts: Record<string, number> = Object.fromEntries(CATEGORIES_SAMPLE.map(category => [category.slug, category.count]))
 const topics: FieldGuideTopic[] = fieldGuideTopics(CATEGORIES_SAMPLE, CATEGORIES_SAMPLE.length)
 </script>
@@ -80,7 +82,7 @@ const topics: FieldGuideTopic[] = fieldGuideTopics(CATEGORIES_SAMPLE, CATEGORIES
       <h3 class="myc-specimen-label">{{ t(`specimen.regions.${region}Variant`, { variant: t(`specimen.regions.variantNames.${variant}`) }) }}</h3>
       <div ref="copies" class="myc-specimen-frame">
         <component :is="view" v-if="region === 'postList'" :posts="POSTS" view="grid" :federated="false" />
-        <component :is="view" v-else-if="region === 'home'" :featured-post="FEATURED_POST" :total="POSTS.length" :counts="counts" :topics="topics" />
+        <component :is="view" v-else-if="region === 'home'" :featured-post="FEATURED_POST" :total="postCount" :counts="counts" :topics="topics" />
         <component :is="view" v-else :post="ARTICLE" share-url="https://example.com/blog/specimen" draft />
       </div>
     </div>
@@ -98,7 +100,7 @@ const topics: FieldGuideTopic[] = fieldGuideTopics(CATEGORIES_SAMPLE, CATEGORIES
     <div>
       <h3 class="myc-specimen-label">{{ t('specimen.regions.home') }}</h3>
       <div class="myc-specimen-frame">
-        <RegionHome :featured-post="FEATURED_POST" :total="POSTS.length" :counts="counts" :topics="topics" />
+        <RegionHome :featured-post="FEATURED_POST" :total="postCount" :counts="counts" :topics="topics" />
       </div>
     </div>
 

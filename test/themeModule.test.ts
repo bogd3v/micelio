@@ -343,3 +343,29 @@ export default {
     expect(source).toContain('  minimal: { load: () => import(\'~/theme/layout/footer/Minimal.vue\') },')
   })
 })
+
+describe('setupSpecimen', () => {
+  it('declares the types of #micelio/specimen-variants without the specimen, and adds neither the module nor the page', async () => {
+    const addTemplate = vi.fn<(template: { filename: string }) => void>()
+    const addTypeTemplate = vi.fn<(template: { filename: string, getContents: () => string }) => void>()
+    const extendPages = vi.fn()
+    vi.resetModules()
+    vi.doMock('nuxt/kit', () => ({ addTemplate, addTypeTemplate, extendPages }))
+    const previous = process.env.MICELIO_SPECIMEN
+    delete process.env.MICELIO_SPECIMEN
+    try {
+      const { setupSpecimen } = await import('../modules/theme/specimen/setup')
+      const alias: Record<string, string> = {}
+      setupSpecimen({ nuxt: { options: { buildDir: '/build', alias, dev: false }, hook: () => {} } } as unknown as ThemeContext)
+      const declaration = addTypeTemplate.mock.calls.map(([template]) => template).find(template => template.filename === 'types/micelio-specimen-variants.d.ts')
+      expect(declaration?.getContents()).toContain(`declare module '#micelio/specimen-variants'`)
+      expect(alias).toEqual({})
+      expect(addTemplate.mock.calls.map(([template]) => template.filename)).toEqual(['micelio/specimen.css'])
+      expect(extendPages).not.toHaveBeenCalled()
+    } finally {
+      vi.doUnmock('nuxt/kit')
+      if (previous === undefined) delete process.env.MICELIO_SPECIMEN
+      else process.env.MICELIO_SPECIMEN = previous
+    }
+  })
+})
