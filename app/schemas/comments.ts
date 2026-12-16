@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { Comment, CommentAuthor, CommentReport, CommentsResponse } from '~/interfaces/comment'
 import { paginationMetaSchema } from './posts'
 import { responseSchema } from './response'
+import type { OptionalMayBeUndefined } from '~/interfaces/schema'
 
 // What the comment routes send: every comment goes through `toPublicComment` (app/helpers/comments.ts), which builds it from a list of
 // public fields, so every object is strict. The envelope of the flat list is rebuilt by `publicCommentsPage` (server/lib/publicShapes.ts).
@@ -57,8 +58,8 @@ const commentFieldsSchema = responseSchema<Omit<Comment, 'children'>>()(
  * @remarks
  * Recursive: `children` holds comments of the same shape. Pending and rejected comments are left out of every list.
  */
-export const commentSchema: z.ZodType<Comment> = commentFieldsSchema.extend({
-  get children(): z.ZodOptional<z.ZodArray<z.ZodType<Comment>>> {
+export const commentSchema: z.ZodType<OptionalMayBeUndefined<Comment>> = commentFieldsSchema.extend({
+  get children(): z.ZodOptional<z.ZodArray<z.ZodType<OptionalMayBeUndefined<Comment>>>> {
     return z.array(commentSchema).optional()
   },
 }).meta({ id: 'Comment', description: 'A comment on an article, as the comments API returns it.' })
