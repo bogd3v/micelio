@@ -5,10 +5,14 @@ import type { LocationQuery } from 'vue-router'
  *
  * @public
  */
-export enum Locale {
-  English = 'en',
-  SpanishColombia = 'es',
-}
+export const Locale = { English: 'en', SpanishColombia: 'es' } as const
+
+/**
+ * One of the locales of `Locale`.
+ *
+ * @public
+ */
+export type Locale = (typeof Locale)[keyof typeof Locale]
 
 /**
  * A locale code as the CMS sends it; not limited to the values of `Locale`.

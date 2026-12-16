@@ -4,7 +4,6 @@ import { DISPLAY_FONTS, PRIVACY_JURISDICTIONS, SOCIAL_NETWORKS } from '~/interfa
 import type { AccentColors, Site, SiteAuthor, SiteImage, SiteModules, SiteTheme, SocialLink } from '~/interfaces/site'
 import { responseSchema } from './response'
 
-// A zod enum over a TypeScript enum yields the union of its members, which the exact-type tie reads as a different type, so `defaultLocale` is cast to `Locale` (the runtime check is unchanged)
 const LOCALES = Object.values(Locale) as [Locale, ...Locale[]]
 
 /** An image of the site; `alternativeText`, `width` and `height` are absent when Strapi gives none. */
@@ -63,7 +62,7 @@ export const siteSchema = responseSchema<Site>()(
     name: z.string(),
     description: z.string(),
     url: z.string(),
-    defaultLocale: z.enum(LOCALES) as z.ZodType<Locale>,
+    defaultLocale: z.enum(LOCALES),
     author: siteAuthorSchema,
     logo: siteImageSchema.nullable(),
     favicon: siteImageSchema.nullable(),

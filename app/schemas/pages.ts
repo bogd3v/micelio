@@ -48,9 +48,8 @@ import { responseSchema } from './response'
 // What `GET /api/pages/{slug}` sends: the output of `parsePage` (server/schemas/page.ts), which rebuilds the page key by key, so every object is strict.
 // A section the server dropped is simply absent; `variant` is always present because the server fills the default.
 
-// A zod enum over a TypeScript enum yields the union of its members, which the exact-type tie reads as a different type (see `siteSchema`)
 const LOCALES = Object.values(Locale) as [Locale, ...Locale[]]
-const localeSchema = z.enum(LOCALES) as z.ZodType<Locale>
+const localeSchema = z.enum(LOCALES)
 
 /** An image, a video or a 3D model file of a page section. */
 const pageMediaSchema = responseSchema<PageMedia>()(

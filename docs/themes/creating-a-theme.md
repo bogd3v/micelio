@@ -275,6 +275,10 @@ The `@public` types that describe CMS data now say what the CMS has always sent:
 
 `Page.locale` is now `Locale` (`en` or `es`) instead of `string`. `CommentAuthor.email`, `CommentsResponse.meta` and `PostCommentResponse` are removed: the server never sent the first two (the public comment drops the email, and the plugin puts the pagination in `CommentsResponse.pagination`) and nothing used the third. A slot that read one of them stops compiling; read `pagination` instead of `meta.pagination`.
 
+### `Locale` is a const and a type
+
+`Locale`, from `~/interfaces`, is an `as const` object and a type of the same name instead of an `enum` (#1161). What stays the same: the values (`'en'` and `'es'`), `Locale.English`, `Object.values(Locale)` and the type `Locale`. The type now also accepts the literals `'en'` and `'es'`. The one change: an enum member used as a type (`let locale: Locale.English`) stops compiling and is written `typeof Locale.English`.
+
 ## 6. Accessibility handled by the core
 
 A theme gets these without doing anything, and cannot override most of them:
