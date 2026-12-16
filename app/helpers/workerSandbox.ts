@@ -35,7 +35,7 @@ export function removeNetworkGlobals(scope: object, names: readonly string[] = N
   const navigator = (scope as { navigator?: object }).navigator
   if (navigator) removeNetworkGlobals(navigator, NAVIGATOR_MEMBERS)
   for (const name of names) {
-    for (let target: object | null = scope; target; target = Object.getPrototypeOf(target)) {
+    for (let target: object | null = scope; target; target = Reflect.getPrototypeOf(target)) {
       if (!Object.hasOwn(target, name)) continue
       if (Reflect.deleteProperty(target, name)) continue
       try {
@@ -44,7 +44,7 @@ export function removeNetworkGlobals(scope: object, names: readonly string[] = N
         // Neither deleted nor redefined: the CSP is the layer for it
       }
     }
-    if ((scope as Record<string, unknown>)[name] === undefined) removed.push(name)
+    if (Reflect.get(scope, name) === undefined) removed.push(name)
   }
   return removed
 }

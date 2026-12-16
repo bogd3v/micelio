@@ -2,9 +2,13 @@ import { ARTICLE_BLOCK_UIDS, SIX_COLUMNS_BLOCK, UNHOOKED_OPTION_NAMES } from '..
 import { BLOCK_EXPOSES, BLOCK_OPTIONS, BLOCK_OPTION_NAMES } from '../interfaces/block-options'
 import type { BlockOptionName, OptionAttributes, OptionBlockUid } from '../interfaces/block-options'
 
+function isOptionBlockUid(uid: string): uid is OptionBlockUid {
+  return Object.hasOwn(BLOCK_EXPOSES, uid)
+}
+
 /** The options a block exposes, in the vocabulary's order; none for a component that is not in the catalogue. */
 export function exposedOptions(uid: string): readonly BlockOptionName[] {
-  return Object.hasOwn(BLOCK_EXPOSES, uid) ? BLOCK_EXPOSES[uid as OptionBlockUid] : []
+  return isOptionBlockUid(uid) ? BLOCK_EXPOSES[uid] : []
 }
 
 /** The values a block offers for an option: the vocabulary's, less `width: full` on an article block and `columns: 6` on all but `logo-cloud`. */

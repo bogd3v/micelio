@@ -34,5 +34,6 @@ export function defineRegion<T>(region: keyof ThemeData['layout'], name: string,
       return () => h(view, { ...attrs })
     },
   })
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `T` is the type of the variants, which the caller names and a wrapper cannot infer
   return component as unknown as T
 }

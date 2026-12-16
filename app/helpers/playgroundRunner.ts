@@ -20,14 +20,16 @@ export function capOutput(text: string, maxBytes: number = MAX_OUTPUT_BYTES): Ca
   return { text: new TextDecoder().decode(bytes.subarray(0, maxBytes)).replace(/�+$/, ''), truncated: true }
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 /** Whether `value` is a reply the Worker may send; anything else is ignored. */
 export function isWorkerReply(value: unknown): value is WorkerReply {
-  if (typeof value !== 'object' || value === null) return false
-  const reply = value as Record<string, unknown>
-  if (typeof reply.id !== 'number') return false
-  if (reply.type === 'started') return true
-  if (reply.type === 'done') return typeof reply.output === 'string' && typeof reply.truncated === 'boolean'
-  return reply.type === 'error' && typeof reply.message === 'string'
+  if (!isObject(value) || typeof value.id !== 'number') return false
+  if (value.type === 'started') return true
+  if (value.type === 'done') return typeof value.output === 'string' && typeof value.truncated === 'boolean'
+  return value.type === 'error' && typeof value.message === 'string'
 }
 
 /** `1.2 MB` or `640 KB` from kilobytes. */

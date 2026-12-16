@@ -31,6 +31,10 @@ function empty(value: unknown): boolean {
   return typeof value !== 'string' || !value.trim()
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 function missing(values: Record<string, unknown> | undefined, names: Record<string, string>): string[] {
   return Object.entries(names).filter(([key]) => empty(values?.[key])).map(([, name]) => name)
 }
@@ -66,10 +70,11 @@ const SMTP_SETTINGS = ['smtpHost', 'smtpUser', 'smtpPass', 'newsletterFrom'] as 
 
 /** Whether the server has what the newsletter (SMTP or external form) and fediverse modules need. */
 export function moduleRequirements(config: CheckedRuntimeConfig): ModuleRequirements {
+  const provider = config.public?.newsletterProvider
   return {
     smtp: SMTP_SETTINGS.every(key => !empty(config[key])),
     fediverse: missing(config.public, OPTIONAL_PUBLIC_RUNTIME_SETTINGS).length === 0,
-    formAction: !empty((config.public?.newsletterProvider as { action?: unknown } | undefined)?.action),
+    formAction: !empty(isObject(provider) ? provider.action : undefined),
   }
 }
 

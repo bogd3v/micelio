@@ -214,17 +214,17 @@ export async function startPreviewBridge(frame: PreviewFrame, options?: PreviewB
     const observer = new ResizeObserver(() => reportSoon())
     observer.observe(zone)
     observer.observe(document.body)
-    const listeners: Array<[EventTarget, string, EventListener, AddEventListenerOptions]> = [
-      [window, 'scroll', reportSoon, { passive: true }],
-      [document, 'pointermove', onPointerMove as EventListener, { passive: true }],
-      [document.documentElement, 'pointerleave', onPointerLeave, {}],
-      [document, 'click', onClick as EventListener, { capture: true }],
-    ]
-    for (const [target, type, listener, listenerOptions] of listeners) target.addEventListener(type, listener, listenerOptions)
+    window.addEventListener('scroll', reportSoon, { passive: true })
+    document.addEventListener('pointermove', onPointerMove, { passive: true })
+    document.documentElement.addEventListener('pointerleave', onPointerLeave, {})
+    document.addEventListener('click', onClick, { capture: true })
     stop = () => {
       observer.disconnect()
       reportSoon.cancel()
-      for (const [target, type, listener, listenerOptions] of listeners) target.removeEventListener(type, listener, listenerOptions)
+      window.removeEventListener('scroll', reportSoon)
+      document.removeEventListener('pointermove', onPointerMove)
+      document.documentElement.removeEventListener('pointerleave', onPointerLeave)
+      document.removeEventListener('click', onClick, { capture: true })
       zone = null
     }
     reportBlocks()

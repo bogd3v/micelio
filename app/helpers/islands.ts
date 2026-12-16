@@ -46,11 +46,15 @@ export function heavyDeclarationJson(declaration: HeavyDeclaration, config: obje
   return JSON.stringify({ ...config, ...declaration }).replaceAll('<', '\\u003c')
 }
 
+function isDeclarationFields(value: unknown): value is Partial<Record<keyof HeavyDeclaration, unknown>> {
+  return typeof value === 'object' && value !== null
+}
+
 /** The declaration in a script's text, or undefined when it is malformed or points anywhere but /_islands/. */
 export function parseHeavyDeclaration(json: string | null | undefined): HeavyDeclaration | undefined {
   try {
-    const data = JSON.parse(json ?? '') as Partial<HeavyDeclaration> | null
-    if (typeof data?.id !== 'string' || typeof data.src !== 'string' || !ISLAND_ID.test(data.id) || !ENTRY_PATH.test(data.src)) return undefined
+    const data: unknown = JSON.parse(json ?? '')
+    if (!isDeclarationFields(data) || typeof data.id !== 'string' || typeof data.src !== 'string' || !ISLAND_ID.test(data.id) || !ENTRY_PATH.test(data.src)) return undefined
     if (data.trigger !== 'visible' && data.trigger !== 'interaction') return undefined
     const features = Array.isArray(data.features) ? data.features.filter((feature): feature is string => typeof feature === 'string' && FEATURE.test(feature)) : []
     const declaration: HeavyDeclaration = { id: data.id, trigger: data.trigger, saveData: data.saveData === 'load' ? 'load' : 'skip', src: data.src, features }

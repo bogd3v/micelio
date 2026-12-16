@@ -70,6 +70,6 @@ const TRUE_VALUES = new Set(['1', 'true'])
 
 /** Whether a `content` query value turns on content search: `1` or `true`, in any case. */
 export function isContentSearch(value: unknown): boolean {
-  const raw = Array.isArray(value) ? value[0] : value
+  const raw: unknown = Array.isArray(value) ? value[0] : value
   return typeof raw === 'string' && TRUE_VALUES.has(raw.trim().toLowerCase())
 }

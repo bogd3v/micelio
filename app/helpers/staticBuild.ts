@@ -77,12 +77,8 @@ export function categoryRoute(slug: string, locale: Locale): string {
 export function categorySlugsByLocale(own: Readonly<Record<Locale, readonly string[]>>): Record<Locale, string[]> {
   const usable = (slugs: readonly string[]): string[] => slugs.filter(slug => SLUG_PATTERN.test(slug))
   const base = usable(own[defaultLocale] ?? [])
-  const result = {} as Record<Locale, string[]>
-  for (const locale of Object.values(Locale)) {
-    const slugs = locale === defaultLocale ? base : [...base, ...usable(own[locale] ?? [])]
-    result[locale] = [...new Set(slugs)].sort()
-  }
-  return result
+  const listed = (locale: Locale): string[] => [...new Set(locale === defaultLocale ? base : [...base, ...usable(own[locale] ?? [])])].sort()
+  return { [Locale.English]: listed(Locale.English), [Locale.SpanishColombia]: listed(Locale.SpanishColombia) }
 }
 
 /**

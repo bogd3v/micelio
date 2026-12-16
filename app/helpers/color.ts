@@ -28,7 +28,7 @@ export function resolveRefs(value: string, lookup: (name: string) => string | un
     let missing = false
     let replaced = false
     const next = current.replace(/\{([\w-]+)\}|var\(\s*--([\w-]+)\s*\)/g, (_all, brace: string | undefined, variable: string | undefined) => {
-      const found = lookup((brace ?? variable) as string)
+      const found = lookup(String(brace ?? variable))
       replaced = true
       if (found === undefined) missing = true
       return found ?? ''
@@ -60,8 +60,14 @@ export function luminance(color: Rgb): number {
 
 /** WCAG 2 contrast ratio, 1..21. */
 export function contrastRatio(a: Rgb, b: Rgb): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
-  return (hi + 0.05) / (lo + 0.05)
+  const [la, lb] = [luminance(a), luminance(b)]
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+}
+
+// What `parseHex(toHex(color))` reads back, without the text in between
+function toEightBits(color: Rgb): Rgb {
+  const channel = (value: number): number => Math.round(clamp01(value) * 255) / 255
+  return { r: channel(color.r), g: channel(color.g), b: channel(color.b) }
 }
 
 /** `#rrggbb` of a color: channels are clamped to 0..1 and rounded to 8 bits. */
@@ -162,12 +168,10 @@ export function nearestWhere(fg: Rgb, passes: (candidate: Rgb) => boolean, contr
   for (let step = 1; step * LIGHTNESS_STEP <= 1; step++) {
     const delta = step * LIGHTNESS_STEP
     const candidates = [l - delta, l + delta].filter(value => value >= 0 && value <= 1).map(value => atLightness(value, c, h))
-    const passing = candidates.map(color => parseHex(toHex(color)) as Rgba).filter(color => passes(color))
-    if (passing.length) {
-      // Both directions can pass on the same step: more contrast on `contrastOn`, else the darker (first)
-      const best = (contrastOn ? passing.sort((x, y) => contrastRatio(y, contrastOn) - contrastRatio(x, contrastOn)) : passing)[0] as Rgba
-      return { r: best.r, g: best.g, b: best.b }
-    }
+    const passing = candidates.map(toEightBits).filter(color => passes(color))
+    // Both directions can pass on the same step: more contrast on `contrastOn`, else the darker (first)
+    const [best] = contrastOn ? passing.sort((x, y) => contrastRatio(y, contrastOn) - contrastRatio(x, contrastOn)) : passing
+    if (best) return best
   }
   return null
 }

@@ -71,7 +71,7 @@ export function passwordStrength(value: string): PasswordStrength {
  * Only a path that starts with one `/`, has no backslash and no character below U+0020 is kept. An array takes its first value.
  */
 export function safeRedirect(value: unknown): string | null {
-  const target = Array.isArray(value) ? value[0] : value
+  const target: unknown = Array.isArray(value) ? value[0] : value
   if (typeof target !== 'string' || !target.startsWith('/')) return null
   if (target.startsWith('//') || target.includes('\\')) return null
   if ([...target].some(char => char.charCodeAt(0) < 32)) return null
@@ -85,7 +85,7 @@ export function safeRedirect(value: unknown): string | null {
  * An array takes its first value.
  */
 export function authNotice(value: unknown): AuthNotice | null {
-  const notice = Array.isArray(value) ? value[0] : value
+  const notice: unknown = Array.isArray(value) ? value[0] : value
   return AUTH_NOTICES.find(item => item === notice) ?? null
 }
 

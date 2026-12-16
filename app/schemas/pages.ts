@@ -48,8 +48,7 @@ import { responseSchema } from './response'
 // What `GET /api/pages/{slug}` sends: the output of `parsePage` (server/schemas/page.ts), which rebuilds the page key by key, so every object is strict.
 // A section the server dropped is simply absent; `variant` is always present because the server fills the default.
 
-const LOCALES = Object.values(Locale) as [Locale, ...Locale[]]
-const localeSchema = z.enum(LOCALES)
+const localeSchema = z.enum(Object.values(Locale))
 
 /** An image, a video or a 3D model file of a page section. */
 const pageMediaSchema = responseSchema<PageMedia>()(

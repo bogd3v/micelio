@@ -48,6 +48,7 @@ const PUBLIC_FIELDS = ['id', 'documentId', 'content', 'blocked', 'blockedThread'
 export function toPublicComment(comment: Comment): Comment {
   const picked = Object.fromEntries(PUBLIC_FIELDS.filter(field => comment[field] !== undefined).map(field => [field, comment[field]]))
   return {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `fromEntries` cannot say that its keys are the fields of `PUBLIC_FIELDS`
     ...(picked as Pick<Comment, typeof PUBLIC_FIELDS[number]>),
     reports: [],
     threadOf: comment.threadOf ? { id: comment.threadOf.id } : null,

@@ -1,11 +1,21 @@
 import { defaultLocale } from '../interfaces/locale'
-import { SITE_MODULES } from '../interfaces/site'
 import type { AppSiteConfig, Site, SiteImage, SiteModules, SiteSettings, SocialLink } from '../interfaces/site'
 
 /** Every site module switched on, frozen: copy it before switching one off. */
-export const ALL_MODULES_ON: Readonly<SiteModules> = Object.freeze(
-  Object.fromEntries(SITE_MODULES.map(module => [module, true])) as SiteModules,
-)
+export const ALL_MODULES_ON: Readonly<SiteModules> = Object.freeze(modulesFrom(() => true))
+
+// The modules of `SITE_MODULES`, in its order
+function modulesFrom(isOn: (module: keyof SiteModules) => boolean): SiteModules {
+  return {
+    newsletter: isOn('newsletter'),
+    comments: isOn('comments'),
+    accounts: isOn('accounts'),
+    drafts: isOn('drafts'),
+    fediverse: isOn('fediverse'),
+    search: isOn('search'),
+    support: isOn('support'),
+  }
+}
 
 /** The site's own values, with the active theme's favicon when app.config.ts has none (ADR 0005, section 4). */
 export function siteFromAppConfig(config: AppSiteConfig, themeFavicon?: string): Site {
@@ -81,9 +91,7 @@ export function mergeSite(defaults: Site, settings: SiteSettings | null | undefi
     privacyJurisdiction: pick(settings.privacyJurisdiction, defaults.privacyJurisdiction),
     timezone: pick(settings.timezone, defaults.timezone),
     supportHandle: pick(settings.supportHandle, defaults.supportHandle),
-    modules: Object.fromEntries(
-      SITE_MODULES.map(module => [module, pick(settings.modules?.[module], defaults.modules[module])]),
-    ) as SiteModules,
+    modules: modulesFrom(module => pick(settings.modules?.[module], defaults.modules[module])),
     ...(settings.homePage && { homePage: { slug: settings.homePage.slug } }),
   }
 }

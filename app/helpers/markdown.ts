@@ -105,6 +105,7 @@ function createCitationExtension(state: CitationState, citeLabel: (n: number) =>
       return { type: 'citation', raw: match[0], keys: splitCitationGroup(match[1]!) }
     },
     renderer(token: Tokens.Generic): string {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- marked hands a renderer the token of the tokenizer with its name, typed as any token
       return (token as CitationToken).keys.map(renderCitation).join('')
     },
   }
@@ -225,9 +226,20 @@ export function renderBlocks(blocks: StrapiBlock[] | null | undefined, renderer:
         return { ...block, rows: block.rows?.map(row => ({ ...row, cells: tableCells(row.cells) })) ?? null }
       case 'about.open-source':
         return { ...block, ...withoutUndefined({ guide: block.guide?.map(item => ({ ...item, html: renderer.renderInlineMarkdown(item.text) })) }) }
-      default:
-        return block
+      case 'about.contact':
+      case 'about.principles':
+      case 'about.profile':
+      case 'about.projects':
+      case 'about.statement':
+      case 'about.topics':
+      case 'section.gallery':
+      case 'shared.media':
+      case 'shared.playground':
+      case 'shared.slider':
+        break
     }
+    // A block with nothing to render, or one of a component this version does not know
+    return block
   })
 }
 

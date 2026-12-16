@@ -12,7 +12,7 @@ function time(value: string | null | undefined): number {
 
 /** Whether a value is a state that a draft can have: `never-published` or `modified`. */
 export function isDraftState(value: unknown): value is DraftState {
-  return DRAFT_STATES.includes(value as DraftState)
+  return DRAFT_STATES.some(state => state === value)
 }
 
 /**

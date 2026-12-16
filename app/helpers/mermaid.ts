@@ -49,16 +49,26 @@ export interface MermaidConfig {
 const VARIABLE_NAME = /^[A-Za-z][A-Za-z0-9]*$/
 const ROLE_NAME = /^[a-z][a-z0-9-]*$/
 
+function isConfigFields(value: unknown): value is Partial<Record<keyof MermaidConfig, unknown>> {
+  return typeof value === 'object' && value !== null
+}
+
+function isOverride(entry: [string, unknown]): entry is [string, string] {
+  const [name, role] = entry
+  return VARIABLE_NAME.test(name) && typeof role === 'string' && ROLE_NAME.test(role)
+}
+
 /** Parses the JSON of the config element; anything malformed falls back to the defaults. */
 export function parseMermaidConfig(json: string | null | undefined, fallbackLabel = ''): MermaidConfig {
   const empty: MermaidConfig = { label: fallbackLabel, overrides: {} }
   if (!json) return empty
   try {
-    const data = JSON.parse(json) as Partial<MermaidConfig> | null
-    const overrides = data && typeof data.overrides === 'object' && data.overrides ? data.overrides : {}
+    const data: unknown = JSON.parse(json)
+    const fields = isConfigFields(data) ? data : {}
+    const overrides = typeof fields.overrides === 'object' && fields.overrides ? fields.overrides : {}
     return {
-      label: typeof data?.label === 'string' && data.label ? data.label : fallbackLabel,
-      overrides: Object.fromEntries(Object.entries(overrides).filter(([name, role]) => VARIABLE_NAME.test(name) && typeof role === 'string' && ROLE_NAME.test(role))),
+      label: typeof fields.label === 'string' && fields.label ? fields.label : fallbackLabel,
+      overrides: Object.fromEntries(Object.entries(overrides).filter(isOverride)),
     }
   } catch {
     return empty

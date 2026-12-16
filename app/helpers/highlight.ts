@@ -38,7 +38,7 @@ hljs.registerLanguage('markdown', markdown)
  * @remarks
  * Read from the highlighter itself (`hljs.listLanguages()`), so the enumeration of the response schema and of the OpenAPI document cannot drift from what the server can highlight. `micelio-cms` stores the same list in its `shared.code` component, and `micelio-plugin-core` in `CODE_LANGUAGES`.
  */
-export const CODE_LANGUAGES = hljs.listLanguages() as [string, ...string[]]
+export const CODE_LANGUAGES: readonly string[] = hljs.listLanguages()
 
 // What highlight.js writes (a `span` with classes such as `hljs-title function_`) and nothing else
 const sanitizeOptions: sanitizeHtml.IOptions = {
