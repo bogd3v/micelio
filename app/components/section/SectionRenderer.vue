@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { Component, FunctionalComponent } from 'vue'
 import type { PageSection, SectionGroup } from '~/interfaces'
 import { heroLeadsPage, knownSections as filterKnown } from '~/helpers/pages'
@@ -84,7 +85,7 @@ const drawnSections = computed<PageSection[]>(() => knownSections.value.map(draw
 const runs = computed<DrawnRun[]>(() => {
   const seen = new Map<string, number>()
   return sectionRuns(knownSections.value).map(({ group, members }) => {
-    const drawn = members.map(({ index }) => ({ index, key: keyOf(knownSections.value[index]!, index), section: drawnAt(index, Boolean(group)) }))
+    const drawn = members.map(({ index }) => ({ index, key: keyOf(knownSections.value[index]!, index), ...withoutUndefined({ section: drawnAt(index, Boolean(group)) }) }))
     if (!group) return { key: drawn[0]!.key, members: drawn }
     const count = (seen.get(group.groupId) ?? 0) + 1
     seen.set(group.groupId, count)

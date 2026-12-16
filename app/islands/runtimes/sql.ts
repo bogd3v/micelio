@@ -73,7 +73,7 @@ export default async function load(): Promise<Runtime> {
               size += cells.reduce<number>((sum, cell) => sum + cellLength(cell) + 3, 1)
               // Enough rows for the cap: a query that never ends stops here instead of filling memory
               full = size > limits.outputBytes * 2
-              if (full) return false
+              return full ? false : undefined
             },
           })
           if (set.columns.length) {

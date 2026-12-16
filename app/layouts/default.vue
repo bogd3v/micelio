@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { HeaderSection } from '~/interfaces'
 import { defineAsyncComponent } from 'vue'
 import { headerSection, isReadingPath } from '~/helpers/header'
@@ -33,9 +34,8 @@ onMounted(() => {
     <LayoutSkipLinks />
 
     <RegionHeader
-      :active="active"
+      v-bind="withoutUndefined({ active, section: section || undefined })"
       :reading="reading"
-      :section="section || undefined"
       :menu-open="isMobileMenuOpen"
       @search="isSearchOpen = true"
       @menu="isMobileMenuOpen = true"
@@ -44,7 +44,7 @@ onMounted(() => {
     <MycMenuSheet
       v-if="!isStatic"
       :open="isMobileMenuOpen"
-      :active="active"
+      v-bind="withoutUndefined({ active })"
       @close="isMobileMenuOpen = false"
     />
 
@@ -63,7 +63,7 @@ onMounted(() => {
     <LayoutBackToTop />
 
     <MycTabBar
-      :active="active"
+      v-bind="withoutUndefined({ active })"
       :menu-open="isMobileMenuOpen"
       @search="isSearchOpen = true"
       @menu="isMobileMenuOpen = true"

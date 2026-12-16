@@ -1,5 +1,6 @@
 // The 3D side of <micelio-scene> (ADR 0006, section 6): only the Three.js modules a turntable needs, loaded on demand by
 // `app/islands/scene.ts`. It owns every GPU object and releases all of them in `dispose()`.
+import { withoutUndefined } from '~/helpers/site'
 import { AmbientLight, Box3, DirectionalLight, Group, HemisphereLight, LoadingManager, PerspectiveCamera, Scene, TextureLoader, Vector3, WebGLRenderer } from 'three'
 import type { Object3D, Material, Mesh } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -39,7 +40,7 @@ function embeddedImages(parser: GLTFParser): GLTFLoaderPlugin {
       await Promise.all(images.map(async (image) => {
         if (image.bufferView === undefined) return
         const bytes = await parser.getDependency('bufferView', image.bufferView) as ArrayBuffer
-        image.uri = await readDataUrl(new Blob([bytes], { type: image.mimeType }))
+        image.uri = await readDataUrl(new Blob([bytes], withoutUndefined({ type: image.mimeType })))
         delete image.bufferView
       }))
     },

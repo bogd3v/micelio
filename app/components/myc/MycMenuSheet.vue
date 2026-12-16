@@ -4,12 +4,10 @@ import type { HeaderSection } from '~/interfaces'
 
 const SWIPE_CLOSE_DISTANCE = 80
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   open: boolean
   active?: HeaderSection
-}>(), {
-  active: undefined,
-})
+}>()
 
 const emit = defineEmits<{
   close: []

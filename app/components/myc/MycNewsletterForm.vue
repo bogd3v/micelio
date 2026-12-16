@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { NewsletterStatus } from '~/interfaces'
 
 const props = withDefaults(defineProps<{
@@ -17,15 +18,7 @@ const props = withDefaults(defineProps<{
   /** The page already heads the form: no eyebrow and no title */
   hideHeading?: boolean
 }>(), {
-  title: undefined,
-  description: undefined,
-  eyebrow: undefined,
-  placeholder: undefined,
-  buttonLabel: undefined,
-  successMessage: undefined,
-  consentText: undefined,
   status: 'idle',
-  message: undefined,
   id: 'myc-news-email',
   hideHeading: false,
 })
@@ -93,7 +86,7 @@ watch(() => [props.status, props.message] as const, ([status, message]) => {
     :show-description="!hideHeading || Boolean(description)"
     :placeholder="placeholderText"
     :button-label="buttonText"
-    :consent-text="consentText"
+    v-bind="withoutUndefined({ consentText })"
   />
   <form v-else class="myc-news" novalidate :aria-busy="submitting" @submit.prevent="handleSubmit">
     <span v-if="!hideHeading" class="myc-eyebrow myc-news-eyebrow">{{ eyebrowText }}</span>

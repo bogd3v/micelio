@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { LogoCloudSection } from '~/interfaces'
 import { resolveSectionLink } from '~/helpers/links'
@@ -19,7 +20,7 @@ function logoHref(url: string | undefined): string | undefined {
 <template>
   <section class="myc-section" data-section="logo-cloud" v-bind="optionAttributes(section)" :data-variant="section.variant" :aria-labelledby="section.title ? (section.anchor || titleId) : undefined">
     <div class="myc-section-inner">
-      <SectionHead :title="section.title" :eyebrow="section.eyebrow" :anchor="section.anchor" :title-id="titleId" />
+      <SectionHead v-bind="withoutUndefined({ title: section.title, eyebrow: section.eyebrow, anchor: section.anchor })" :title-id="titleId" />
       <div class="myc-section-logo-track" :data-variant="section.variant">
         <ul class="myc-section-items">
           <li v-for="(logo, index) in section.logos" :key="logo.itemId ?? index" class="myc-section-item">

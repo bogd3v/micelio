@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { blogPath } from '~/helpers/blog'
 import type { Locale, PaletteGroup, PaletteOption, SearchPostResult } from '~/interfaces'
 import { formatDotDate } from '~/helpers/formatDate'
@@ -41,8 +42,10 @@ const groups = computed<PaletteGroup[]>(() => {
         id: `article-${post.documentId}`,
         kind: 'article',
         label: post.title,
-        snippet: post.matchedIn === 'title' ? undefined : post.snippet || undefined,
-        hint: formatDotDate(post.publishedAt, site.value.timezone) || undefined,
+        ...withoutUndefined({
+          snippet: post.matchedIn === 'title' ? undefined : post.snippet || undefined,
+          hint: formatDotDate(post.publishedAt, site.value.timezone) || undefined,
+        }),
         color: post.category?.slug ? colorOf(post.category.slug) : 'var(--link)',
         to: `${localizePath('/blog')}/${post.slug}`,
       }))
@@ -247,7 +250,7 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
             <span class="myc-eyebrow myc-result-kind" aria-hidden="true">{{ t(`myc.search.kinds.${option.kind}`) }}</span>
             <span v-if="option.color" class="myc-result-dot" :style="{ background: option.color }" aria-hidden="true" />
             <span class="myc-result-text">
-              <span class="myc-result-label"><MycHighlight :text="option.label" :query="option.kind === 'article' ? trimmed : undefined" /></span>
+              <span class="myc-result-label"><MycHighlight :text="option.label" v-bind="withoutUndefined({ query: option.kind === 'article' ? trimmed : undefined })" /></span>
               <span v-if="option.snippet" class="myc-result-snippet"><MycHighlight :text="option.snippet" :query="trimmed" /></span>
             </span>
             <span v-if="option.hint" class="myc-meta myc-result-hint">{{ option.hint }}</span>

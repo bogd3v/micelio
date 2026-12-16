@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { StrapiAuthorRef } from '~/interfaces'
 
 defineProps<{
@@ -12,7 +13,7 @@ const themeMessage = useThemeMessage()
 
 <template>
   <section class="myc-author-card" aria-labelledby="myc-author-name">
-    <BlogAuthorBadge :author="author" size="lg" />
+    <BlogAuthorBadge v-bind="withoutUndefined({ author })" size="lg" />
     <div class="myc-author-card-body">
       <p class="myc-eyebrow myc-home-eyebrow">{{ t('post.writtenBy') }}</p>
       <h2 id="myc-author-name" class="myc-author-card-name">{{ author?.name || t('post.anonymous') }}</h2>

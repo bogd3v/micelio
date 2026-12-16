@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { CodeSection } from '~/interfaces'
 
@@ -11,11 +12,7 @@ defineProps<{ section: CodeSection }>()
     <div class="myc-section-inner">
       <MycCodeBlock
         :code="section.code"
-        :lang="section.language"
-        :filename="section.filename"
-        :caption="section.caption"
-        :highlight="section.highlight"
-        :lines="section.lines"
+        v-bind="withoutUndefined({ lang: section.language, filename: section.filename, caption: section.caption, highlight: section.highlight, lines: section.lines })"
       />
     </div>
   </section>

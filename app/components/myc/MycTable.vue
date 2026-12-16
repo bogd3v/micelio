@@ -8,7 +8,6 @@ const props = withDefaults(defineProps<{
   /** The first column is a header: the first cell of each row names its row */
   headerColumn?: boolean
 }>(), {
-  caption: undefined,
   headerColumn: false,
 })
 

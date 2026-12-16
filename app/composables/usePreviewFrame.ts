@@ -1,3 +1,4 @@
+import { withoutUndefined } from '~/helpers/site'
 import { removeResponseHeader } from 'h3'
 import manifest from '#build/micelio/islands'
 import { islandSrc } from '~/helpers/islands'
@@ -30,7 +31,7 @@ export function usePreviewFrame(frame: PreviewFrame, options?: PreviewFrameOptio
     if (!runSrc) throw new Error('The playground island was not built')
     return await import(/* @vite-ignore */ runSrc) as PlaygroundEntry
   }
-  const bridgeOptions: PreviewBridgeOptions | undefined = options && { ...options, run: options.run && { ...options.run, load } }
+  const bridgeOptions: PreviewBridgeOptions | undefined = options && withoutUndefined({ ...options, run: options.run && { ...options.run, load } })
 
   if (import.meta.server) {
     const event = useRequestEvent()

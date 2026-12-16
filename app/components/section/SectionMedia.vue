@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { PageMedia } from '~/interfaces'
 import { isTrustedMedia } from '~/helpers/trustedMedia'
 import { TRUSTED_MEDIA_PREFIX } from '~/constants/media'
@@ -16,10 +17,8 @@ const props = withDefaults(defineProps<{
   fallbackAlt?: string
   rootClass?: string
 }>(), {
-  media: undefined,
   sizes: '100vw',
   eager: false,
-  poster: undefined,
   decorative: false,
   fallbackAlt: '',
   rootClass: 'myc-section-media',
@@ -86,12 +85,11 @@ const ratio = computed<string | undefined>(() => width.value && height.value ? `
       v-else
       :src="src"
       :alt="alt"
-      :width="width"
-      :height="height"
+      v-bind="withoutUndefined({ width, height })"
       :sizes="sizes"
       format="avif,webp"
       :loading="eager ? 'eager' : 'lazy'"
-      :img-attrs="{ fetchpriority: eager ? 'high' : undefined, decoding: 'async' }"
+      :img-attrs="withoutUndefined({ fetchpriority: eager ? 'high' as const : undefined, decoding: 'async' as const })"
     />
   </div>
 </template>

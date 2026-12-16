@@ -1,14 +1,11 @@
 <script setup lang="ts">
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   /** Slug of a category of the CMS; its name and color come from `useCategories()` */
   category: string
   /** The name the post came with; shown when the CMS list does not have the category */
   name?: string
   href?: string
-}>(), {
-  name: undefined,
-  href: undefined,
-})
+}>()
 
 const { categories, colorOf, labelOf } = useCategories()
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { FeatureGridSection } from '~/interfaces'
 
@@ -12,7 +13,7 @@ const itemLevel = computed<string>(() => props.section.title ? 'h3' : 'h2')
 <template>
   <section class="myc-section" data-section="feature-grid" v-bind="optionAttributes(section)" :data-variant="section.variant" :aria-labelledby="section.title ? (section.anchor || titleId) : undefined">
     <div class="myc-section-inner">
-      <SectionHead :title="section.title" :eyebrow="section.eyebrow" :anchor="section.anchor" :text="section.text" :title-id="titleId" />
+      <SectionHead v-bind="withoutUndefined({ title: section.title, eyebrow: section.eyebrow, anchor: section.anchor, text: section.text })" :title-id="titleId" />
       <ul class="myc-section-items">
         <li v-for="(item, index) in section.items" :key="item.itemId ?? index" class="myc-section-item">
           <SectionMedia v-if="item.icon" :media="item.icon" root-class="myc-section-icon" sizes="64px" decorative />

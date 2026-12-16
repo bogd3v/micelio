@@ -5,7 +5,7 @@ import { isLocale } from '~/helpers/locale'
 import { toStrapiPost } from '~/helpers/post'
 import { withoutIndex } from '~/helpers/preview'
 import { articlePath } from '~/helpers/translations'
-import { pageTitle } from '~/helpers/site'
+import { pageTitle, withoutUndefined } from '~/helpers/site'
 
 definePageMeta({ middleware: 'editor', previewGrant: true })
 
@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
     <DraftsStrip
       v-if="!data?.preview"
       :state="state"
-      :updated-at="data?.article.updatedAt"
+      v-bind="withoutUndefined({ updatedAt: data?.article.updatedAt })"
       :author="post.author?.name ?? ''"
       :published-path="publishedPath"
     />

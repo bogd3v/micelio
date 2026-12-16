@@ -9,7 +9,6 @@ const props = withDefaults(defineProps<{
   label?: string
 }>(), {
   iconStyle: 'outline',
-  label: undefined,
 })
 
 const href = computed<string>(() => useIconSprite(props.name, props.iconStyle))

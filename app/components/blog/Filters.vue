@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { BlogFilters, StrapiTagRef } from '~/interfaces'
 import { blogLocation, hasActiveFilters } from '~/helpers/blog'
 import { tagLabel } from '~/helpers/tags'
@@ -33,8 +34,8 @@ const { isStatic } = useStaticSite()
 const blogBase = computed<string>(() => localizePath('/blog'))
 
 // One filter per URL: a chip replaces the other filter and goes back to the first page
-function filterLocation(patch: Pick<BlogFilters, 'category' | 'tag'>): ReturnType<typeof blogLocation> {
-  return blogLocation({ ...props.filters, ...patch, page: 1 }, blogBase.value)
+function filterLocation(category: string | undefined, tag: string | undefined): ReturnType<typeof blogLocation> {
+  return blogLocation(withoutUndefined({ ...props.filters, category, tag, page: 1 }), blogBase.value)
 }
 
 // The category being viewed stays a chip even when it has no articles, so the page shows where it is
@@ -87,7 +88,7 @@ const resultLabel = computed<string>(() =>
         <NuxtLink
           v-for="chip in categoryChips"
           :key="chip.id ?? 'all'"
-          :to="filterLocation({ category: chip.id, tag: undefined })"
+          :to="filterLocation(chip.id, undefined)"
           class="myc-chip"
           :aria-current="filters.category === chip.id && !filters.tag ? 'page' : undefined"
         >
@@ -102,7 +103,7 @@ const resultLabel = computed<string>(() =>
         <NuxtLink
           v-for="tag in tags"
           :key="tag.slug"
-          :to="filterLocation({ category: undefined, tag: filters.tag === tag.slug ? undefined : tag.slug })"
+          :to="filterLocation(undefined, filters.tag === tag.slug ? undefined : tag.slug)"
           class="myc-chip myc-blog-tag"
           :aria-current="filters.tag === tag.slug ? 'page' : undefined"
         >

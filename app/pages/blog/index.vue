@@ -5,7 +5,7 @@ import { BLOG_SORTS, blogLocation, blogPageSize, blogPath, hasActiveFilters, isB
 import { feedPath } from '~/helpers/feed'
 import { padCount } from '~/helpers/search'
 import { popularTags as pickPopularTags } from '~/helpers/tags'
-import { pageTitle } from '~/helpers/site'
+import { pageTitle, withoutUndefined } from '~/helpers/site'
 
 // A category that is not a slug, or a page that has its own URL (/blog), is a 404 on every navigation; a slug the CMS does not have is a 404 once the list has loaded
 definePageMeta({ key: 'blog-list', validate: route => isBlogRouteValid(route.params) })
@@ -32,7 +32,7 @@ const fediverseOn = useModule('fediverse')
 const { isStatic } = useStaticSite()
 
 // Without the switch the view is not part of the URL
-const filters = computed<BlogFilters>(() => ({
+const filters = computed<BlogFilters>(() => withoutUndefined({
   ...parseBlogRoute(route.params, route.query),
   ...(viewSwitch ? {} : { view: undefined }),
 }))
@@ -93,12 +93,10 @@ if (isUnknownCategory()) throw notFound()
 
 const applySearch = useDebounceFn(() => {
   const search = searchTerm(searchInput.value)
-  if (search !== filters.value.search) navigate({ search, page: 1 }, true)
+  if (search !== filters.value.search) navigate(withoutUndefined({ ...filters.value, search, page: 1 }), true)
 }, SEARCH_DEBOUNCE_MS)
 
-function navigate(patch: Partial<BlogFilters>, replace = false): void {
-  // One filter per path: choosing a category drops the tag and the other way round
-  const next: BlogFilters = { ...filters.value, ...patch }
+function navigate(next: BlogFilters, replace = false): void {
   const location = blogLocation(next, blogBase.value)
   if (replace) router.replace(location)
   else router.push(location)
@@ -106,27 +104,29 @@ function navigate(patch: Partial<BlogFilters>, replace = false): void {
 
 function selectView(next: BlogView): void {
   if (next === view.value) return
-  navigate({ view: next === 'log' ? 'log' : undefined, page: 1 })
+  navigate(withoutUndefined({ ...filters.value, view: next === 'log' ? next : undefined, page: 1 }))
 }
 
 function selectSort(event: Event): void {
   const next = parseSort((event.target as HTMLSelectElement).value) ?? 'recent'
   if (next === sort.value) return
-  navigate({ sort: next === 'recent' ? undefined : next, page: 1 })
+  navigate(withoutUndefined({ ...filters.value, sort: next === 'recent' ? undefined : next, page: 1 }))
 }
 
 function toggleContent(enabled: boolean): void {
-  navigate({ content: enabled || undefined, page: 1 })
+  navigate(withoutUndefined({ ...filters.value, content: enabled || undefined, page: 1 }))
 }
 
 function removeFilter(filter: 'category' | 'tag' | 'search'): void {
   if (filter === 'search') searchInput.value = ''
-  navigate({ [filter]: undefined, page: 1 })
+  const next: BlogFilters = { ...filters.value, page: 1 }
+  Reflect.deleteProperty(next, filter)
+  navigate(next)
 }
 
 function clearFilters(): void {
   searchInput.value = ''
-  navigate({ category: undefined, tag: undefined, search: undefined, page: 1 })
+  navigate(withoutUndefined({ ...filters.value, category: undefined, tag: undefined, search: undefined, page: 1 }))
 }
 
 watch(searchInput, () => applySearch())
@@ -219,7 +219,7 @@ useSeoMeta({
       :filters="filters"
       :total="total"
       :tags="popularTags"
-      :result-count="resultCount"
+      v-bind="withoutUndefined({ resultCount })"
       @content="toggleContent"
       @remove="removeFilter"
       @clear="clearFilters"
@@ -227,7 +227,7 @@ useSeoMeta({
 
     <div class="myc-blog-body">
       <div id="posts" class="myc-blog-main" :aria-busy="status === 'pending'">
-        <RegionPostList v-if="posts.length" :posts="posts" :view="view" :federated="federated" :highlight="filters.search" />
+        <RegionPostList v-if="posts.length" :posts="posts" :view="view" :federated="federated" v-bind="withoutUndefined({ highlight: filters.search })" />
 
         <ThemeEmptyState v-else class="myc-latest-empty myc-blog-empty">
           <h2 class="myc-latest-empty-title">{{ t("blog.noPosts") }}</h2>
@@ -252,7 +252,7 @@ useSeoMeta({
         />
       </div>
 
-      <BlogSidebar :recent-posts="recentPosts" :category="filters.category" />
+      <BlogSidebar :recent-posts="recentPosts" v-bind="withoutUndefined({ category: filters.category })" />
     </div>
   </div>
 </template>

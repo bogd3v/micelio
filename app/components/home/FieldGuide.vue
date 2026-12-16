@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { FieldGuideTopic } from '~/interfaces'
 
 const props = defineProps<{
@@ -30,7 +31,7 @@ const pillars = computed<Record<string, number>>(() => {
         :key="topic.category"
         :category="topic.category"
         :count="topic.count"
-        :pillar="pillars[topic.category]"
+        v-bind="withoutUndefined({ pillar: pillars[topic.category] })"
         :figure="index"
       />
     </div>

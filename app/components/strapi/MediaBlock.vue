@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { StrapiMedia } from '~/interfaces'
 import { formatFigureNumber, mediaCaption } from '~/helpers/figures'
@@ -22,7 +23,7 @@ const caption = computed<string>(() => mediaCaption(props.block))
         :src="src"
         :alt="block.file.alternativeText || 'Media'"
         :width="block.file.width || 1000"
-        :height="block.file.height ?? undefined"
+        v-bind="withoutUndefined({ height: block.file.height ?? undefined })"
         format="webp"
         loading="lazy"
       />

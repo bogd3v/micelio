@@ -61,8 +61,10 @@ export class WorkerPool {
   private nextId = 0
   private readonly runMs: number
   private readonly loadMs: number
+  private readonly createWorker: (runtime: string) => WorkerLike
 
-  constructor(private readonly createWorker: (runtime: string) => WorkerLike, options: PoolOptions = {}) {
+  constructor(createWorker: (runtime: string) => WorkerLike, options: PoolOptions = {}) {
+    this.createWorker = createWorker
     this.runMs = options.runMs ?? RUN_TIMEOUT_MS
     this.loadMs = options.loadMs ?? LOAD_TIMEOUT_MS
   }

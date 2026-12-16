@@ -35,7 +35,6 @@ const formData = reactive<CommentFormData>({
     avatar: '',
   },
   content: '',
-  threadOf: undefined,
 })
 
 const filter = ref<CommentFilter>('all')
@@ -87,7 +86,7 @@ async function handleSubmit() {
 
 function resetForm() {
   formData.content = ''
-  formData.threadOf = undefined
+  delete formData.threadOf
   replyingTo.value = null
   replyingToName.value = ''
 }
@@ -117,7 +116,7 @@ function selectFilter(value: CommentFilter) {
 function cancelReply() {
   replyingTo.value = null
   replyingToName.value = ''
-  formData.threadOf = undefined
+  delete formData.threadOf
 }
 
 // The comments load after the page, so the browser has already looked for a `#comment-<documentId>` target and missed it; the header variants' `scroll-padding-top` and the comment's `scroll-margin-top` (for the shift of `myc-reveal`) keep it clear of the sticky header

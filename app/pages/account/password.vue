@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { authErrorCodeOf, isPasswordTooLong, isValidPassword } from '~/helpers/auth'
 
 definePageMeta({ middleware: 'auth' })
@@ -28,11 +29,11 @@ async function submit(): Promise<void> {
   if (submitting.value) return
   error.value = ''
   saved.value = false
-  errors.value = {
+  errors.value = withoutUndefined({
     current: current.value ? undefined : t('account.errors.currentRequired'),
     password: !isValidPassword(password.value) ? t(isPasswordTooLong(password.value) ? 'account.errors.passwordLong' : 'account.errors.password') : password.value === current.value ? t('account.errors.samePassword') : undefined,
     confirmation: confirmation.value === password.value ? undefined : t('account.errors.mismatch'),
-  }
+  })
   const invalid = errors.value.current ? currentRef : errors.value.password ? passwordRef : errors.value.confirmation ? confirmationRef : null
   if (invalid) {
     await nextTick()
@@ -79,7 +80,7 @@ async function submit(): Promise<void> {
         v-model="current"
         :label="t('account.changePassword.current')"
         autocomplete="current-password"
-        :error="errors.current"
+        v-bind="withoutUndefined({ error: errors.current })"
       />
       <AccountPasswordField
         id="myc-new-pw"
@@ -88,7 +89,7 @@ async function submit(): Promise<void> {
         :label="t('account.changePassword.new')"
         autocomplete="new-password"
         :help="t('account.changePassword.newHelp')"
-        :error="errors.password"
+        v-bind="withoutUndefined({ error: errors.password })"
         meter
       />
       <AccountPasswordField
@@ -97,7 +98,7 @@ async function submit(): Promise<void> {
         v-model="confirmation"
         :label="t('account.changePassword.confirm')"
         autocomplete="new-password"
-        :error="errors.confirmation"
+        v-bind="withoutUndefined({ error: errors.confirmation })"
         :toggle="false"
       />
       <div class="myc-account-actions myc-account-actions-start">

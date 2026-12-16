@@ -1,3 +1,4 @@
+import { withoutUndefined } from '~/helpers/site'
 import { toValue, type MaybeRef } from 'vue'
 import type { AsyncData, NuxtError } from '#app'
 import type {
@@ -65,7 +66,7 @@ export function useStrapi(): StrapiHelpers {
         `/api/posts?${buildQuery()}`,
       )
 
-      const data: PostListItem[] = response.data.map(post => ({
+      const data: PostListItem[] = response.data.map(post => withoutUndefined({
         id: post.id,
         documentId: post.documentId,
         title: post.title,

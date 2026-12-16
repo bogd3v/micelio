@@ -1,5 +1,6 @@
 // Dedicated Worker of the playground (ADR 0004, worker containment). It is served from /_islands/workers/ with its own CSP, loads the
 // runtime of its first request, removes the network globals and then only runs code. One Worker serves one runtime.
+import { withoutUndefined } from '~/helpers/site'
 import { MAX_OUTPUT_BYTES, RUN_TIMEOUT_MS } from '../runtimes/constants'
 import type { RunLimits, Runtime, WorkerReply, WorkerRequest } from '../types'
 import { capOutput } from '../../helpers/playgroundRunner'
@@ -43,9 +44,9 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
     runtime = await load(String(request.runtime))
     reply({ type: 'started', id: request.id })
     const { text, truncated } = capOutput(await runtime.run(String(request.code), String(request.setup), LIMITS))
-    reply({ type: 'done', id: request.id, output: text, truncated, recycle: runtime.recycle?.() })
+    reply({ type: 'done', id: request.id, output: text, truncated, ...withoutUndefined({ recycle: runtime.recycle?.() }) })
   } catch (error) {
     // A message is output too: it never goes out whole
-    reply({ type: 'error', id: request.id, message: capOutput(error instanceof Error ? error.message : String(error)).text, recycle: runtime?.recycle?.() })
+    reply({ type: 'error', id: request.id, message: capOutput(error instanceof Error ? error.message : String(error)).text, ...withoutUndefined({ recycle: runtime?.recycle?.() }) })
   }
 })

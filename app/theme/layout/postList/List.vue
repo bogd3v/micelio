@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { PostListItem } from '~/interfaces'
 import { formatDotDate } from '~/helpers/formatDate'
 
@@ -29,11 +30,11 @@ const postStats = usePostStats(toRef(props, 'posts'), toRef(props, 'federated'))
           <h3 class="myc-post-row-title">
             <NuxtLink :to="`${localizePath('/blog')}/${post.slug}`" class="myc-post-row-link">{{ post.title }}</NuxtLink>
           </h3>
-          <p v-if="post.snippet" class="myc-post-row-excerpt"><MycHighlight :text="post.snippet" :query="highlight" /></p>
+          <p v-if="post.snippet" class="myc-post-row-excerpt"><MycHighlight :text="post.snippet" v-bind="withoutUndefined({ query: highlight })" /></p>
           <p v-else-if="post.description" class="myc-post-row-excerpt">{{ post.description }}</p>
         </div>
         <div class="myc-meta myc-post-row-meta">
-          <MycCategoryTag v-if="post.category?.slug" :category="post.category.slug" :name="post.category.name ?? undefined" />
+          <MycCategoryTag v-if="post.category?.slug" :category="post.category.slug" v-bind="withoutUndefined({ name: post.category.name ?? undefined })" />
           <span v-if="postStats(post)">
             <span aria-hidden="true">◆</span>
             {{ postStats(post)!.likes }} {{ t('post.fediverse.likes', postStats(post)!.likes) }}

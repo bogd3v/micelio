@@ -1,3 +1,4 @@
+import { withoutUndefined } from './site'
 import type { Comment, CommentAuthor, CommentFilter } from '../interfaces/comment'
 
 const HIDDEN_STATUSES = new Set(['PENDING', 'REJECTED'])
@@ -23,7 +24,7 @@ export function webUrlOrNull(value: unknown): string | null {
 
 function toPublicAuthor(author: CommentAuthor | undefined): CommentAuthor {
   return {
-    id: author?.id,
+    ...withoutUndefined({ id: author?.id }),
     name: author?.name ?? '',
     avatar: author?.avatar ?? null,
   }

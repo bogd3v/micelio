@@ -1,3 +1,4 @@
+import { withoutUndefined } from './site'
 import type { CalloutTone } from '../interfaces/design'
 import { escapeHtml } from './code'
 
@@ -32,7 +33,7 @@ export function parseCalloutMarker(text: string): CalloutMarker | null {
   const match = MARKER.exec(first.trim())
   const tone = match ? MARKER_TONES[match[1]!.toUpperCase()] : undefined
   if (!match || !tone) return null
-  return { tone, title: match[2]!.trim() || undefined, body: rest.join('\n') }
+  return { tone, ...withoutUndefined({ title: match[2]!.trim() || undefined }), body: rest.join('\n') }
 }
 
 /**

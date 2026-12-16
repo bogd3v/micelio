@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { PostListSection } from '~/interfaces'
 import { formatDotDate } from '~/helpers/formatDate'
@@ -25,7 +26,7 @@ const showExcerpt = computed(() => props.section.showExcerpt !== false)
 <template>
   <section v-if="shown" class="myc-section" data-section="post-list" v-bind="optionAttributes(section)" :data-pagefind-ignore="isStatic ? '' : undefined" :data-variant="section.variant" :aria-labelledby="section.title ? (section.anchor || titleId) : undefined">
     <div class="myc-section-inner">
-      <SectionHead :title="section.title" :eyebrow="section.eyebrow" :anchor="section.anchor" :title-id="titleId" />
+      <SectionHead v-bind="withoutUndefined({ title: section.title, eyebrow: section.eyebrow, anchor: section.anchor })" :title-id="titleId" />
       <p v-if="!posts?.length" class="myc-section-text myc-section-empty">{{ t('sections.postListEmpty') }}</p>
       <ul v-else-if="section.variant === 'list'" class="myc-section-items">
         <li v-for="post in posts" :key="post.id" class="myc-section-item">
@@ -39,7 +40,7 @@ const showExcerpt = computed(() => props.section.showExcerpt !== false)
       <ul v-else class="myc-section-items">
         <li v-for="(post, index) in posts" :key="post.id" class="myc-section-item">
           <!-- The featured variant gives the first card the featured card's look; its heading stays the section's item level, with no eyebrow -->
-          <MycPostCard v-bind="toPostCard(post)" :class="{ 'myc-card-featured': section.variant === 'featured' && index === 0 }" :excerpt="showExcerpt ? post.description ?? undefined : undefined" :heading-level="itemLevel" />
+          <MycPostCard v-bind="withoutUndefined({ ...toPostCard(post), excerpt: showExcerpt ? post.description ?? undefined : undefined })" :class="{ 'myc-card-featured': section.variant === 'featured' && index === 0 }" :heading-level="itemLevel" />
         </li>
       </ul>
     </div>

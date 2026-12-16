@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { StrapiCode } from '~/interfaces'
 
@@ -13,11 +14,15 @@ defineProps<{
   <MycCodeBlock
     v-if="block.code"
     :code="block.code"
-    :lang="block.language ?? undefined"
-    :filename="block.filename ?? undefined"
-    :caption="block.caption?.trim() || undefined"
-    :highlight="block.highlight ?? undefined"
-    :lines="block.lines"
-    v-bind="optionAttributes(block)"
+    v-bind="{
+      ...withoutUndefined({
+        lang: block.language ?? undefined,
+        filename: block.filename ?? undefined,
+        caption: block.caption?.trim() || undefined,
+        highlight: block.highlight ?? undefined,
+        lines: block.lines,
+      }),
+      ...optionAttributes(block),
+    }"
   />
 </template>

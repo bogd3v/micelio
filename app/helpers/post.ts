@@ -1,3 +1,4 @@
+import { withoutUndefined } from './site'
 import type { RawStrapiArticle, StrapiPost } from '../interfaces/strapi-post'
 import { publishedTranslations } from './translations'
 
@@ -5,11 +6,11 @@ import { publishedTranslations } from './translations'
  * Maps a raw Strapi article to the `StrapiPost` the pages use.
  *
  * @remarks
- * `seo` becomes `undefined` when it is `null` or missing, `blocks` and `references` become empty arrays when missing, and `localizations`
+ * `seo` is left out when it is `null` or missing, `blocks` and `references` become empty arrays when missing, and `localizations`
  * become the published `translations`. The blocks are not rendered here.
  */
 export function toStrapiPost(article: RawStrapiArticle): StrapiPost {
-  return {
+  return withoutUndefined({
     id: article.id,
     documentId: article.documentId,
     title: article.title,
@@ -26,5 +27,5 @@ export function toStrapiPost(article: RawStrapiArticle): StrapiPost {
     blocks: article.blocks ?? [],
     references: article.references ?? [],
     translations: publishedTranslations(article.localizations),
-  }
+  })
 }

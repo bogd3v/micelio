@@ -2,7 +2,7 @@
 import type { DraftFilter, DraftListResponse, DraftState } from '~/interfaces'
 import { DRAFT_FILTERS, countDrafts, draftStateKey, filterDrafts } from '~/helpers/drafts'
 import { formatDotDateTime } from '~/helpers/formatDate'
-import { pageTitle } from '~/helpers/site'
+import { pageTitle, withoutUndefined } from '~/helpers/site'
 
 interface DraftRow {
   key: string
@@ -136,7 +136,7 @@ onMounted(() => {
                 <span class="myc-meta myc-drafts-article-meta">{{ [row.path, row.author].filter(Boolean).join(' · ') }}</span>
               </span>
             </td>
-            <td><MycCategoryTag v-if="row.category" :category="row.category" :name="row.categoryName" /></td>
+            <td><MycCategoryTag v-if="row.category" :category="row.category" v-bind="withoutUndefined({ name: row.categoryName })" /></td>
             <td class="myc-meta myc-drafts-muted">{{ row.language }}</td>
             <td class="myc-meta myc-drafts-muted"><time :datetime="row.editedAt">{{ row.edited }}</time></td>
             <td class="myc-drafts-action">
@@ -157,7 +157,7 @@ onMounted(() => {
             </span>
             <span class="myc-drafts-card-title">{{ row.title }}</span>
             <span class="myc-drafts-card-row">
-              <MycCategoryTag v-if="row.category" :category="row.category" :name="row.categoryName" />
+              <MycCategoryTag v-if="row.category" :category="row.category" v-bind="withoutUndefined({ name: row.categoryName })" />
               <time class="myc-meta myc-drafts-muted" :datetime="row.editedAt">{{ row.edited }}</time>
             </span>
             <span class="myc-meta myc-drafts-card-cta" aria-hidden="true">{{ t('drafts.review') }} →</span>

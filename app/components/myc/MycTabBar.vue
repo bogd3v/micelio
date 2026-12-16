@@ -5,7 +5,6 @@ withDefaults(defineProps<{
   active?: HeaderSection
   menuOpen?: boolean
 }>(), {
-  active: undefined,
   menuOpen: false,
 })
 

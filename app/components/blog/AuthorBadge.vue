@@ -6,7 +6,6 @@ const props = withDefaults(defineProps<{
   author?: StrapiAuthorRef | null
   size?: 'md' | 'lg'
 }>(), {
-  author: undefined,
   size: 'md',
 })
 

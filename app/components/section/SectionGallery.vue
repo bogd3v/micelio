@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import { creditLine, galleryOf, lightboxLabels } from '~/helpers/gallery'
 import type { GalleryBlock, GallerySlide } from '~/interfaces'
@@ -9,11 +10,10 @@ const props = withDefaults(defineProps<{
   /** The number of the figure, when a slider of an article has captions or credits */
   figureNumber?: number
   /** A block of an article's or the About page's zone: no section wrapper, since it sits in the text column. A `shared.slider` always is */
-  bare?: boolean
+  bare?: boolean | null
 }>(), {
-  figureNumber: undefined,
   // Absent is not `false`: a boolean prop would otherwise default to it
-  bare: undefined,
+  bare: null,
 })
 
 const { getMediaUrl } = useStrapi()
@@ -39,10 +39,9 @@ function isVideo(slide: GallerySlide): boolean {
   <SectionGallerySlider
     v-if="isBare && view.variant === 'slider' && view.slides.length"
     :slides="view.slides"
-    :figure-number="figureNumber"
     data-section="gallery"
     data-variant="slider"
-    v-bind="optionAttributes(section)"
+    v-bind="{ ...withoutUndefined({ figureNumber }), ...optionAttributes(section) }"
   />
   <component
     :is="isBare ? 'div' : 'section'"
@@ -54,8 +53,8 @@ function isVideo(slide: GallerySlide): boolean {
     :aria-labelledby="head?.title && !isBare ? (head.anchor || titleId) : undefined"
   >
     <div :class="isBare ? undefined : 'myc-section-inner'">
-      <SectionHead v-if="head && !isBare" :title="head.title ?? undefined" :eyebrow="head.eyebrow ?? undefined" :anchor="head.anchor ?? undefined" :title-id="titleId" />
-      <SectionGallerySlider v-if="view.variant === 'slider'" :slides="view.slides" :figure-number="figureNumber" />
+      <SectionHead v-if="head && !isBare" v-bind="withoutUndefined({ title: head.title ?? undefined, eyebrow: head.eyebrow ?? undefined, anchor: head.anchor ?? undefined })" :title-id="titleId" />
+      <SectionGallerySlider v-if="view.variant === 'slider'" :slides="view.slides" v-bind="withoutUndefined({ figureNumber })" />
       <micelio-lightbox v-else v-bind="labels">
         <ul class="myc-section-items">
           <li v-for="(slide, index) in view.slides" :key="slide.key ?? index" class="myc-section-item">
