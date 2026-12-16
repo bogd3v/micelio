@@ -1,3 +1,4 @@
+import { withoutUndefined } from './site'
 import type { LocationQuery, RouteParams } from 'vue-router'
 import type { BlogFilters, BlogSort, BlogView, PaginationItem, PostMonth } from '../interfaces/blog'
 import type { PostListItem } from '../interfaces/strapi-post'
@@ -49,7 +50,7 @@ export function parseBlogRoute(params: RouteParams, query: LocationQuery): BlogF
   const category = firstValue(params.category).toLowerCase()
   const tag = firstValue(params.tag)
   const page = Number.parseInt(firstValue(params.page), 10)
-  return {
+  return withoutUndefined({
     // A path carries one filter: the category wins over the tag
     category: isSlug(category) ? category : undefined,
     tag: isSlug(category) ? undefined : tag || undefined,
@@ -58,7 +59,7 @@ export function parseBlogRoute(params: RouteParams, query: LocationQuery): BlogF
     view: parseView(firstValue(query.view)),
     sort: parseSort(firstValue(query.sort)),
     content: isContentSearch(query.content) || undefined,
-  }
+  })
 }
 
 /** The sort named by a query value: `oldest` or `fediverse`, or undefined for `recent` and for an unknown value. */
@@ -159,11 +160,11 @@ export function legacyBlogRedirect(pathname: string, search: string, isKnownCate
   // An unknown category or page 0 in a path is a 404, not a redirect
   if (kind === 'category' && !isKnownCategory(category)) return null
   if (pageText !== undefined && page < 1) return null
-  const location = blogPath({
+  const location = blogPath(withoutUndefined({
     category: isKnownCategory(category) ? category : undefined,
     tag: isKnownCategory(category) ? undefined : tag || undefined,
     page: Number.isFinite(page) && page > 1 ? page : 1,
-  }, base)
+  }), base)
   const rest = new URLSearchParams()
   for (const [name, value] of params) if (!queryFilters || !LEGACY_PARAMS.includes(name)) rest.append(name, value)
   const query = rest.toString()

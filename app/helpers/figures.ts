@@ -1,3 +1,4 @@
+import { withoutUndefined } from './site'
 import type {
   StrapiBlock,
   StrapiGallery,
@@ -37,7 +38,7 @@ export function licenseInfo(credit: StrapiImageCredit, language: string): Licens
   const href = license.path
     ? `${CREATIVE_COMMONS}${license.path}deed.${language}`
     : license.url ?? (credit.license === 'own-work' ? undefined : ownUrl)
-  return { labelKey: license.key, href }
+  return { labelKey: license.key, ...withoutUndefined({ href }) }
 }
 
 function text(value: string | null | undefined): string {
@@ -57,10 +58,10 @@ export function creditParts(credit: StrapiImageCredit, language: string): Credit
   const author = text(credit.author)
   const source = text(credit.source)
   const modifications = text(credit.modifications)
-  if (author) parts.push({ role: 'author', text: author, href: text(credit.authorUrl) || undefined })
-  if (source) parts.push({ role: 'source', text: source, href: text(credit.sourceUrl) || undefined })
+  if (author) parts.push({ role: 'author', text: author, ...withoutUndefined({ href: text(credit.authorUrl) || undefined }) })
+  if (source) parts.push({ role: 'source', text: source, ...withoutUndefined({ href: text(credit.sourceUrl) || undefined }) })
   const license = licenseInfo(credit, language)
-  parts.push({ role: 'license', labelKey: license.labelKey, href: license.href })
+  parts.push({ role: 'license', labelKey: license.labelKey, ...withoutUndefined({ href: license.href }) })
   if (modifications) parts.push({ role: 'modifications', text: modifications })
   return parts
 }

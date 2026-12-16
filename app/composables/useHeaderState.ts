@@ -4,7 +4,8 @@ import { headerLinks } from '~/helpers/landing'
 
 interface HeaderStateInput {
   reading: boolean
-  progress?: number
+  /** A Vue props object has the key of an optional prop, with `undefined` when the prop is absent. */
+  progress: number | undefined
 }
 
 interface HeaderState {

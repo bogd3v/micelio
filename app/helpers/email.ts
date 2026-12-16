@@ -1,3 +1,5 @@
+import { withoutUndefined } from './site'
+
 interface SmtpSettings {
   host?: string
   port?: number
@@ -33,7 +35,7 @@ export function smtpTransportOptions(settings: SmtpSettings): SmtpTransportOptio
     secure,
     requireTLS: !secure,
     ...(settings.user && settings.pass ? { auth: { user: settings.user, pass: settings.pass } } : {}),
-    tls: { rejectUnauthorized: true, servername: settings.host },
+    tls: { rejectUnauthorized: true, ...withoutUndefined({ servername: settings.host }) },
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 10000,

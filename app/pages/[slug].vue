@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { PAGE_SLUG_PATTERN } from '~/constants/pages'
 
 // A slug the API would reject (400, e.g. "Showcase") is a page that does not exist: 404 without the call
@@ -32,6 +33,6 @@ usePageSeo(page, isHome ? '/' : `/${slug}`)
 
 <template>
   <div :data-pagefind-body="isStatic && !isHome ? '' : undefined" :data-pagefind-meta="isStatic && !isHome ? 'kind:page' : undefined">
-    <SectionRenderer :sections="page?.sections" :page-title="page?.title" />
+    <SectionRenderer :sections="page?.sections" v-bind="withoutUndefined({ pageTitle: page?.title })" />
   </div>
 </template>

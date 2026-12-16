@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { PageMedia, SceneSection } from '~/interfaces'
 
@@ -32,7 +33,7 @@ const modelUrl = computed<string>(() => isTrustedMedia(props.section.model.url, 
       <component :is="renderStatic ? 'div' : 'micelio-scene'" :data-model="renderStatic ? undefined : modelUrl" :data-scene-static="renderStatic ? '' : undefined">
         <SectionMedia :media="poster" sizes="100vw xl:1100px" :eager="eager" />
       </component>
-      <SectionHead :title="section.title" :eyebrow="section.eyebrow" :anchor="section.anchor" :text="section.text" :title-id="titleId" />
+      <SectionHead v-bind="withoutUndefined({ title: section.title, eyebrow: section.eyebrow, anchor: section.anchor, text: section.text })" :title-id="titleId" />
     </div>
   </section>
 </template>

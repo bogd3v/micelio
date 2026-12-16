@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { TableSection } from '~/interfaces'
 
@@ -9,7 +10,7 @@ defineProps<{ section: TableSection }>()
 <template>
   <section class="myc-section" data-section="table" v-bind="optionAttributes(section)">
     <div class="myc-section-inner">
-      <MycTable :columns="section.columns" :rows="section.rows" :caption="section.caption" :header-column="section.headerColumn" />
+      <MycTable :columns="section.columns" :rows="section.rows" v-bind="withoutUndefined({ caption: section.caption, headerColumn: section.headerColumn })" />
     </div>
   </section>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { PostTransitionNames } from '~/interfaces'
 import { postTransitionNames } from '~/helpers/postTransition'
 
@@ -29,23 +30,10 @@ const props = withDefaults(defineProps<{
   /** Heading of a non-featured card */
   headingLevel?: 'h2' | 'h3'
 }>(), {
-  slug: undefined,
   transition: true,
-  excerpt: undefined,
-  snippet: undefined,
-  highlight: undefined,
-  category: undefined,
-  categoryName: undefined,
-  date: undefined,
-  dateTime: undefined,
-  author: undefined,
-  readTime: undefined,
-  image: undefined,
   imageAlt: '',
   read: false,
   featured: false,
-  eyebrow: undefined,
-  moreLabel: undefined,
   priority: false,
   headingLevel: 'h3',
 })
@@ -87,7 +75,7 @@ const imageSize = computed<{ width: number, height: number }>(() =>
     <div class="myc-card-body">
       <span v-if="featured" class="myc-eyebrow myc-card-eyebrow">{{ eyebrowText }}</span>
       <div v-if="category || date || read" class="myc-card-meta">
-        <MycCategoryTag v-if="category" :category="category" :name="categoryName" />
+        <MycCategoryTag v-if="category" :category="category" v-bind="withoutUndefined({ name: categoryName })" />
         <span class="myc-card-meta-end">
           <span v-if="read" class="myc-meta myc-read-mark"><span aria-hidden="true">✓</span> {{ t('myc.card.read') }}</span>
           <time v-if="date" class="myc-meta" :datetime="dateTime">{{ date }}</time>
@@ -96,7 +84,7 @@ const imageSize = computed<{ width: number, height: number }>(() =>
       <component :is="featured ? 'h2' : headingLevel" class="myc-card-title myc-post-title" :style="titleStyle">
         <NuxtLink :to="href" class="myc-card-link">{{ title }}</NuxtLink>
       </component>
-      <p v-if="snippet" class="myc-card-excerpt myc-card-snippet"><MycHighlight :text="snippet" :query="highlight" /></p>
+      <p v-if="snippet" class="myc-card-excerpt myc-card-snippet"><MycHighlight :text="snippet" v-bind="withoutUndefined({ query: highlight })" /></p>
       <p v-else-if="excerpt" class="myc-card-excerpt">{{ excerpt }}</p>
       <div class="myc-card-foot">
         <span class="myc-meta">{{ byline }}</span>

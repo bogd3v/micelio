@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { blogPath } from '~/helpers/blog'
 import type { StrapiPost, PostTransitionNames } from '~/interfaces'
 import { postTransitionNames } from '~/helpers/postTransition'
@@ -33,7 +34,7 @@ useMarkAsRead(prose, readDocumentId)
   <div class="myc-article-page" data-layout="aside">
     <header class="myc-article-head">
       <div class="myc-article-kicker">
-        <MycCategoryTag v-if="category" :category="category" :name="post.category?.name ?? undefined" />
+        <MycCategoryTag v-if="category" :category="category" v-bind="withoutUndefined({ name: post.category?.name ?? undefined })" />
         <time v-if="publishedDate" class="myc-meta" :datetime="post.publishedAt ?? undefined">{{ publishedDate }}</time>
         <span v-if="post.readTime" class="myc-meta">{{ t("blog.readTime", { minutes: post.readTime }) }}</span>
       </div>
@@ -41,7 +42,7 @@ useMarkAsRead(prose, readDocumentId)
       <p v-if="post.description" class="myc-article-lead" :data-pagefind-body="isStatic ? '' : undefined">{{ post.description }}</p>
       <div class="myc-article-byline">
         <div class="myc-article-author">
-          <BlogAuthorBadge :author="post.author" />
+          <BlogAuthorBadge v-bind="withoutUndefined({ author: post.author })" />
           <div class="myc-article-author-text">
             <span class="myc-article-author-name">{{ post.author?.name || t("post.anonymous") }}</span>
             <span v-if="hud.city" class="myc-meta myc-home-eyebrow myc-article-place">{{ [hud.city, hud.coords].filter(Boolean).join(" · ") }}</span>
@@ -99,7 +100,7 @@ useMarkAsRead(prose, readDocumentId)
             </NuxtLink>
           </div>
           <BlogReadingPath v-if="!draft && category && post.documentId" :category="category" :current-document-id="post.documentId" />
-          <BlogAuthorCard :author="post.author" />
+          <BlogAuthorCard v-bind="withoutUndefined({ author: post.author })" />
           <BlogBuyMeACoffee v-if="supportOn" />
         </div>
       </article>
@@ -109,7 +110,7 @@ useMarkAsRead(prose, readDocumentId)
 
     <template v-if="!draft">
       <BlogCommentSection v-if="commentsOn" :slug="post.slug" :document-id="post.documentId" :federated="federated" />
-      <BlogRelatedPosts :current-post-id="post.id" :category="post.category" />
+      <BlogRelatedPosts :current-post-id="post.id" v-bind="withoutUndefined({ category: post.category })" />
     </template>
   </div>
 </template>

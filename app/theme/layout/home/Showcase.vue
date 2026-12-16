@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { FieldGuideTopic, PostListItem } from '~/interfaces'
 
 defineOptions({ name: 'RegionHomeShowcase' })
@@ -24,7 +25,7 @@ const newsletterOn = useModule('newsletter')
       <MycPostCard v-bind="toPostCard(featuredPost)" featured priority />
     </section>
 
-    <HomeLatest :featured-slug="featuredPost?.slug" :total="total" :counts="counts" />
+    <HomeLatest v-bind="withoutUndefined({ featuredSlug: featuredPost?.slug })" :total="total" :counts="counts" />
 
     <HomeFieldGuide :topics="topics" />
 

@@ -51,12 +51,12 @@ export function resolveSiteImage(image: SiteImage | null | undefined, strapiUrl:
 /** The settings with `logo`, `favicon` and `defaultOgImage` resolved to absolute URLs (see resolveSiteImage). */
 export function resolveSiteMedia(settings: SiteSettings | null | undefined, strapiUrl: string): SiteSettings | null | undefined {
   if (!settings) return settings
-  return {
+  return withoutUndefined({
     ...settings,
     logo: resolveSiteImage(settings.logo, strapiUrl),
     favicon: resolveSiteImage(settings.favicon, strapiUrl),
     defaultOgImage: resolveSiteImage(settings.defaultOgImage, strapiUrl),
-  }
+  })
 }
 
 /** Strapi's values over the defaults, field by field: an empty or missing field keeps the default. */
@@ -169,4 +169,24 @@ export function personStructuredData(site: Site): Record<string, unknown> | null
     ...(site.socialLinks.length && { sameAs: site.socialLinks.map(link => link.url) }),
     'worksFor': { '@type': 'Organization', 'name': site.name },
   }
+}
+
+// Here and not in a file of its own: a new module imported by the pages becomes one more client chunk, with a `modulepreload` on every page.
+
+/** `T` with each key that may hold `undefined` made optional, and `undefined` taken out of its value. */
+export type WithoutUndefined<T> = {
+  [K in keyof T as undefined extends T[K] ? never : K]: T[K]
+} & {
+  [K in keyof T as undefined extends T[K] ? K : never]?: Exclude<T[K], undefined>
+}
+
+/**
+ * A shallow copy of `value` without the keys that hold `undefined`, for a prop or an optional key that is left out when it has no value (`exactOptionalPropertyTypes`).
+ *
+ * @remarks
+ * `null`, `false`, `0` and `''` are values and stay. The other keys keep their order. A key that must clear one of a spread object is passed as `undefined` after the spread.
+ */
+export function withoutUndefined<T extends object>(value: T): WithoutUndefined<T>
+export function withoutUndefined(value: object): object {
+  return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined))
 }

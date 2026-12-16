@@ -11,12 +11,8 @@ const props = withDefaults(defineProps<{
   menuOpen?: boolean
   label?: string
 }>(), {
-  active: undefined,
   reading: false,
-  progress: undefined,
-  section: undefined,
   menuOpen: false,
-  label: undefined,
 })
 
 const emit = defineEmits<{

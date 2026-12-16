@@ -3,7 +3,7 @@ import type { DraftPageResponse, Locale, PageSection, RenderMode } from '~/inter
 import { knownSections } from '~/helpers/pages'
 import { isLocale } from '~/helpers/locale'
 import { withoutIndex } from '~/helpers/preview'
-import { pageTitle } from '~/helpers/site'
+import { pageTitle, withoutUndefined } from '~/helpers/site'
 
 definePageMeta({ middleware: 'editor', previewGrant: true })
 
@@ -71,6 +71,6 @@ async function renderBlock(index: number, mode: RenderMode): Promise<void> {
 
 <template>
   <div v-if="data" :data-myc-zone="markers ? 'sections' : undefined">
-    <SectionRenderer :sections="rendered" :page-title="data.page.title" :markers="markers" :static-blocks="staticBlocks" />
+    <SectionRenderer :sections="rendered" :page-title="data.page.title" v-bind="withoutUndefined({ markers })" :static-blocks="staticBlocks" />
   </div>
 </template>

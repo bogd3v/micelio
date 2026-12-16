@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { StrapiContact } from '~/interfaces'
 import { resolveLink } from '~/helpers/links'
 
@@ -36,8 +37,7 @@ const socials = computed(() =>
           v-if="block.fediverseLink && fediverseLink"
           :to="fediverseLink.href"
           class="myc-author-card-link"
-          :target="fediverseLink.external ? '_blank' : undefined"
-          :rel="fediverseLink.external ? 'noopener noreferrer' : undefined"
+          v-bind="withoutUndefined({ target: fediverseLink.external ? '_blank' : undefined, rel: fediverseLink.external ? 'noopener noreferrer' : undefined })"
         >
           {{ block.fediverseLink.label }} <span aria-hidden="true">→</span>
         </NuxtLink>
@@ -46,8 +46,7 @@ const socials = computed(() =>
         v-if="block.extraLink && extraLink"
         :to="extraLink.href"
         class="myc-share-link"
-        :target="extraLink.external ? '_blank' : undefined"
-        :rel="extraLink.external ? 'noopener noreferrer' : undefined"
+        v-bind="withoutUndefined({ target: extraLink.external ? '_blank' : undefined, rel: extraLink.external ? 'noopener noreferrer' : undefined })"
       >
         {{ block.extraLink.label }} <span v-if="extraLink.external" aria-hidden="true">↗</span>
       </NuxtLink>

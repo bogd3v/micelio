@@ -15,13 +15,7 @@ const props = withDefaults(defineProps<{
   /** The sanitized HTML of each line, highlighted on the server and paired with the lines of `code`; with none the lines are plain text */
   lines?: string[]
 }>(), {
-  lang: undefined,
-  filename: undefined,
   showCopy: true,
-  codeAttrs: undefined,
-  caption: undefined,
-  highlight: undefined,
-  lines: undefined,
 })
 
 const { t } = useI18n()

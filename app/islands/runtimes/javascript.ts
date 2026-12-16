@@ -36,9 +36,10 @@ class GuestFailure extends Error {}
 /** Messages of QuickJS when the guest ran out of what it was given: the engine may be left in a state not worth reusing. */
 const EXHAUSTED = /out of memory|stack overflow/i
 
+// Read from the guest: `formatError` narrows both
 interface GuestError {
-  name?: string
-  message?: string
+  name?: unknown
+  message?: unknown
 }
 
 /** Text of a value the guest passed to `console` or returned: strings as they are, the rest as JSON or `String`. */
@@ -74,8 +75,14 @@ class Run {
   expired = false
   /** The run ended by the deadline, the output cap or an exhausted memory or stack: the Worker should be replaced. */
   exhausted = false
+  private readonly runtime: QuickJSRuntime
+  readonly context: QuickJSContext
+  private readonly limits: RunLimits
 
-  constructor(private readonly runtime: QuickJSRuntime, readonly context: QuickJSContext, private readonly limits: RunLimits) {
+  constructor(runtime: QuickJSRuntime, context: QuickJSContext, limits: RunLimits) {
+    this.runtime = runtime
+    this.context = context
+    this.limits = limits
     this.deadline = Date.now() + limits.deadlineMs
     runtime.setMemoryLimit(MEMORY_LIMIT)
     runtime.setMaxStackSize(STACK_LIMIT)

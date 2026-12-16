@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { isPasswordTooLong, isValidEmail, isValidPassword, isValidUsername, maskEmail } from '~/helpers/auth'
 import { passwordContextWords, passwordUsesContext } from '~/helpers/passwordContext'
 
@@ -125,7 +126,7 @@ async function resend(): Promise<void> {
         :label="t('account.register.username')"
         autocomplete="username"
         :help="t('account.register.usernameHelp')"
-        :error="errors.username"
+        v-bind="withoutUndefined({ error: errors.username })"
       />
       <AccountField
         id="myc-reg-mail"
@@ -134,7 +135,7 @@ async function resend(): Promise<void> {
         type="email"
         :label="t('account.register.email')"
         autocomplete="email"
-        :error="errors.email"
+        v-bind="withoutUndefined({ error: errors.email })"
       />
       <AccountPasswordField
         id="myc-reg-pw"
@@ -143,7 +144,7 @@ async function resend(): Promise<void> {
         :label="t('account.register.password')"
         autocomplete="new-password"
         :help="t('account.register.passwordHelp')"
-        :error="errors.password"
+        v-bind="withoutUndefined({ error: errors.password })"
         meter
       />
       <div class="myc-form-row">

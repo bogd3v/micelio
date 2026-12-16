@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { StrapiTable } from '~/interfaces'
 
@@ -13,8 +14,7 @@ defineProps<{
     v-if="block.columns?.length"
     :columns="block.columns"
     :rows="block.rows ?? []"
-    :caption="block.caption?.trim() || undefined"
     :header-column="block.headerColumn ?? false"
-    v-bind="optionAttributes(block)"
+    v-bind="{ ...withoutUndefined({ caption: block.caption?.trim() || undefined }), ...optionAttributes(block) }"
   />
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
 import type { PricingSection } from '~/interfaces'
 
@@ -15,7 +16,7 @@ const hasActions = computed<boolean>(() => props.section.plans.some(plan => plan
 <template>
   <section class="myc-section" data-section="pricing" v-bind="optionAttributes(section)" :data-variant="section.variant" :aria-labelledby="section.title ? (section.anchor || titleId) : undefined">
     <div class="myc-section-inner">
-      <SectionHead :title="section.title" :eyebrow="section.eyebrow" :anchor="section.anchor" :text="section.text" :title-id="titleId" />
+      <SectionHead v-bind="withoutUndefined({ title: section.title, eyebrow: section.eyebrow, anchor: section.anchor, text: section.text })" :title-id="titleId" />
 
       <table v-if="section.variant === 'table'" class="myc-section-items">
         <caption class="myc-sr">{{ section.title || t('sections.pricing.caption') }}</caption>
@@ -43,7 +44,7 @@ const hasActions = computed<boolean>(() => props.section.plans.some(plan => plan
               </ul>
             </td>
             <td v-if="hasActions">
-              <SectionLink :link="plan.link" variant="secondary" />
+              <SectionLink v-bind="withoutUndefined({ link: plan.link })" variant="secondary" />
             </td>
           </tr>
         </tbody>
@@ -60,7 +61,7 @@ const hasActions = computed<boolean>(() => props.section.plans.some(plan => plan
           <ul class="myc-section-plan-features">
             <li v-for="(feature, at) in plan.features" :key="at">{{ feature }}</li>
           </ul>
-          <SectionLink :link="plan.link" :variant="plan.recommended ? 'primary' : 'secondary'" />
+          <SectionLink v-bind="withoutUndefined({ link: plan.link })" :variant="plan.recommended ? 'primary' : 'secondary'" />
         </li>
       </ul>
     </div>

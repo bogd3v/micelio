@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import { authErrorCodeOf, isPasswordTooLong, isValidPassword } from '~/helpers/auth'
 
 const { t } = useI18n()
@@ -24,10 +25,10 @@ useForgetQueryParam('code')
 async function submit(): Promise<void> {
   if (submitting.value) return
   error.value = ''
-  errors.value = {
+  errors.value = withoutUndefined({
     password: isValidPassword(password.value) ? undefined : t(isPasswordTooLong(password.value) ? 'account.errors.passwordLong' : 'account.errors.password'),
     confirmation: confirmation.value === password.value ? undefined : t('account.errors.mismatch'),
-  }
+  })
   if (errors.value.password || errors.value.confirmation) {
     await nextTick()
     ;(errors.value.password ? passwordRef : confirmationRef).value?.focus()
@@ -72,7 +73,7 @@ async function submit(): Promise<void> {
         :label="t('account.reset.password')"
         autocomplete="new-password"
         :help="t('account.reset.passwordHelp')"
-        :error="errors.password"
+        v-bind="withoutUndefined({ error: errors.password })"
         meter
       />
       <AccountPasswordField
@@ -81,7 +82,7 @@ async function submit(): Promise<void> {
         v-model="confirmation"
         :label="t('account.reset.confirm')"
         autocomplete="new-password"
-        :error="errors.confirmation"
+        v-bind="withoutUndefined({ error: errors.confirmation })"
         :toggle="false"
       />
       <div>

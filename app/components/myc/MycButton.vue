@@ -11,7 +11,6 @@ const props = withDefaults(defineProps<{
   variant: 'primary',
   size: 'md',
   arrow: false,
-  href: undefined,
   type: 'button',
 })
 

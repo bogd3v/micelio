@@ -1,3 +1,4 @@
+import { withoutUndefined } from './site'
 import type { StrapiBlock } from '../interfaces/strapi-blocks'
 import type {
   ApaSegment,
@@ -158,7 +159,7 @@ export function formatApa(reference: StrapiReference): ApaSegment[] {
   const details = [volumeIssue, pages].filter(Boolean).join(', ')
   const segments: ApaSegment[] = [
     { kind: 'text', text: `${reference.authors.trim()} (${reference.year.trim()}). ` },
-    { kind: 'title', text: title, href: referenceHref(reference) },
+    { kind: 'title', text: title, ...withoutUndefined({ href: referenceHref(reference) }) },
   ]
   if (!CLOSING_PUNCTUATION.test(title)) segments.push({ kind: 'text', text: '.' })
   if (container) {

@@ -1,4 +1,5 @@
 // Server-only: the Markdown renderer stays out of the client bundle (docs/performance.md).
+import { withoutUndefined } from './site'
 import { Marked } from 'marked'
 import type { TokenizerAndRendererExtension, Tokens } from 'marked'
 import sanitizeHtml from 'sanitize-html'
@@ -165,13 +166,14 @@ export function createMarkdownRenderer(labels: MarkdownLabels): MarkdownRenderer
   const scopedMarked = buildMarked(labels.callout, labels.cite, state)
 
   function withCitations<T>(citations: BlockCitations | undefined, render: () => T): T {
-    state.citations = citations
+    delete state.citations
+    Object.assign(state, withoutUndefined({ citations }))
     state.emitted = new Set()
     state.headingIds = new Set()
     try {
       return render()
     } finally {
-      state.citations = undefined
+      delete state.citations
     }
   }
 
@@ -222,7 +224,7 @@ export function renderBlocks(blocks: StrapiBlock[] | null | undefined, renderer:
       case 'shared.table':
         return { ...block, rows: block.rows?.map(row => ({ ...row, cells: tableCells(row.cells) })) ?? null }
       case 'about.open-source':
-        return { ...block, guide: block.guide?.map(item => ({ ...item, html: renderer.renderInlineMarkdown(item.text) })) }
+        return { ...block, ...withoutUndefined({ guide: block.guide?.map(item => ({ ...item, html: renderer.renderInlineMarkdown(item.text) })) }) }
       default:
         return block
     }

@@ -7,7 +7,6 @@ const props = withDefaults(defineProps<{
   title?: string
 }>(), {
   tone: 'note',
-  title: undefined,
 })
 
 const { t } = useI18n()

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { Page } from '~/interfaces'
 import { warnOnce } from '~/helpers/pages'
 
@@ -29,5 +30,5 @@ if (sectionPage.value) {
   <div v-if="sectionPage" :data-pagefind-body="isStatic ? '' : undefined" :data-pagefind-meta="isStatic ? 'kind:page' : undefined">
     <LazySectionRenderer :sections="sectionPage.sections" :page-title="sectionPage.title" />
   </div>
-  <RegionHome v-else-if="blog" :featured-post="blog.featuredPost.value" :total="blog.total.value" :counts="blog.counts.value" :topics="blog.topics.value" />
+  <RegionHome v-else-if="blog" v-bind="withoutUndefined({ featuredPost: blog.featuredPost.value })" :total="blog.total.value" :counts="blog.counts.value" :topics="blog.topics.value" />
 </template>

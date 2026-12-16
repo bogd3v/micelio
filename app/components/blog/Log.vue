@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutUndefined } from '~/helpers/site'
 import type { PostListItem, PostMonth } from '~/interfaces'
 import { groupPostsByMonth } from '~/helpers/blog'
 import { formatDotDate } from '~/helpers/formatDate'
@@ -39,11 +40,11 @@ function postHref(post: PostListItem): string {
         <li v-for="post in month.posts" :key="post.id" class="myc-log-row">
           <time class="myc-meta myc-log-date" :datetime="post.publishedAt ?? undefined">{{ formatDotDate(post.publishedAt, site.timezone) }}</time>
           <span class="myc-log-category">
-            <MycCategoryTag v-if="post.category?.slug" :category="post.category.slug" :name="post.category.name ?? undefined" />
+            <MycCategoryTag v-if="post.category?.slug" :category="post.category.slug" v-bind="withoutUndefined({ name: post.category.name ?? undefined })" />
           </span>
           <span class="myc-log-text">
             <NuxtLink :to="postHref(post)" class="myc-log-link">{{ post.title }}</NuxtLink>
-            <span v-if="post.snippet" class="myc-log-excerpt"><MycHighlight :text="post.snippet" :query="highlight" /></span>
+            <span v-if="post.snippet" class="myc-log-excerpt"><MycHighlight :text="post.snippet" v-bind="withoutUndefined({ query: highlight })" /></span>
             <span v-else-if="post.description" class="myc-log-excerpt">{{ post.description }}</span>
           </span>
           <span class="myc-meta myc-log-meta">
