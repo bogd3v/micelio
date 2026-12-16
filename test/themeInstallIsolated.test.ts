@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { loadHooks } from '../modules/theme/hooks'
 import { compileTheme } from '../modules/theme/install/compile'
+import { INSTALL_LEASE_MS } from '../modules/theme/install/constants'
 import { InstallError } from '../modules/theme/install/error'
 import { installIsolated } from '../modules/theme/install/isolated'
 import { loadEntry } from '../modules/theme/install/store'
@@ -15,6 +16,10 @@ import { discoverThemes } from '../modules/theme/themes'
 const ROOT = resolve(__dirname, '..')
 const HOOKS = loadHooks(join(ROOT, 'app'))
 const temporary: string[] = []
+/** Vitest's limit for a test that starts a child process: the two installs one test may run at the default limit and room to start them, which also covers the tests that run one unlimited install in a `jiti` process. */
+const CHILD_TIMEOUT_MS = 2 * INSTALL_LEASE_MS + 30_000
+/** Past the 20 s the compile test asserts, plus 10 s to build its stylesheet, so a slow compile fails on its assertion, not on vitest's timeout. */
+const COMPILE_TIMEOUT_MS = 20_000 + 10_000
 
 function scratch(): string {
   const dir = mkdtempSync(join(tmpdir(), 'micelio-isolated-'))
@@ -69,7 +74,7 @@ afterEach(() => {
   for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-describe('installIsolated', () => {
+describe('installIsolated', { timeout: CHILD_TIMEOUT_MS }, () => {
   it('installs in a child process and reports its peak memory', async () => {
     const opts = options()
     const result = await installIsolated({ kind: 'folder', dir: dataOnly() }, opts)
@@ -118,7 +123,7 @@ describe('installIsolated', () => {
   })
 })
 
-describe('what the installer loads', () => {
+describe('what the installer loads', { timeout: CHILD_TIMEOUT_MS }, () => {
   function runPlain(dir: string, extra: string): string {
     const script = join(scratch(), 'install.mjs')
     writeFileSync(script, `
@@ -162,8 +167,9 @@ describe('the largest stylesheets the caps allow', () => {
     const elapsed = Date.now() - started
     expect(elapsed).toBeLessThan(20_000)
     expect(result.maxRssKb / 1024).toBeLessThan(512)
-  })
+  }, CHILD_TIMEOUT_MS)
 
+  // No child process, but the 20 s it asserts is past vitest's default of 5 s
   it('compiles a stylesheet at the 1 MiB compile cap, or refuses it, within time', async () => {
     const dir = dataOnly()
     writeFileSync(join(dir, 'theme.css'), dense(1024 * 1024))
@@ -177,5 +183,5 @@ describe('the largest stylesheets the caps allow', () => {
     }
     expect(Date.now() - started).toBeLessThan(20_000)
     expect(refused === undefined || refused instanceof InstallError).toBe(true)
-  })
+  }, COMPILE_TIMEOUT_MS)
 })
