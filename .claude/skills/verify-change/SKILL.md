@@ -47,10 +47,10 @@ To serve a production build against the mock Strapi:
 ```bash
 npm run build
 node e2e/mock-strapi.mjs &
-NUXT_PUBLIC_STRAPI_URL=http://127.0.0.1:4310 NUXT_STRAPI_API_TOKEN=mock NUXT_PUBLIC_SITE_URL=http://site.test PORT=3211 node .output/server/index.mjs &
+NUXT_PUBLIC_STRAPI_URL=http://127.0.0.1:4310 PORT=3211 node .output/server/index.mjs &
 ```
 
-For `main`, build it in a worktree (`git worktree add <dir> origin/main`, symlink `node_modules`) and serve it on another port, with the same other variables (the pages and feeds contain `NUXT_PUBLIC_SITE_URL`). `compare-html.mjs` ignores asset hashes, theme store digests (`/_t/<digest>/`, which change when the compiler sources or the layout variant CSS do), CSP hashes, timestamps and the Nuxt payload (its keys follow async resolution order); a remaining diff in a Nuxt auto key (`$f…`) only means source lines moved. The CSP is not applied by the dev server, so always probe a production build. The probe can also run against https://bogdev.com.co after a deploy.
+For `main`, build it in a worktree (`git worktree add <dir> origin/main`, symlink `node_modules`) and serve it on another port. `compare-html.mjs` ignores asset hashes, theme store digests (`/_t/<digest>/`, which change when the compiler sources or the layout variant CSS do), CSP hashes, timestamps and the Nuxt payload (its keys follow async resolution order); a remaining diff in a Nuxt auto key (`$f…`) only means source lines moved. The CSP is not applied by the dev server, so always probe a production build. The probe can also run against https://bogdev.com.co after a deploy.
 
 ## 4. After merge
 
