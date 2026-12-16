@@ -46,13 +46,12 @@ interface GuestError {
 export function formatValue(value: unknown): string {
   if (typeof value === 'string') return value
   if (value === undefined) return 'undefined'
-  if (typeof value === 'object' && value !== null) {
-    try {
-      return JSON.stringify(value, null, 2)
-    } catch {
-      return String(value)
-    }
+  try {
+    if (typeof value === 'object' && value !== null) return JSON.stringify(value, null, 2)
+  } catch {
+    // A value JSON cannot hold (a cycle) falls through to `String`
   }
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a value JSON cannot hold is shown as `String` shows it, `[object Object]` included
   return String(value)
 }
 

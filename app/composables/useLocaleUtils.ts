@@ -53,6 +53,7 @@ export function useLocaleUtils(): LocaleUtils {
 
   const localePaths = computed<LocalePaths>(() => {
     if (alternates.value?.path === route.path) return alternates.value.paths
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- i18n's locale is one of the codes nuxt.config.ts configures, the values of `Locale`. TODO(#1161): drop this once `Locale` is a union
     const currentLocale = locale.value as Locale
     const basePath = currentLocale === defaultLocale
       ? route.path

@@ -12,6 +12,6 @@ export function useForgetQueryParam(name: string): void {
     await router.isReady()
     if (route.query[name] === undefined) return
     const query = Object.fromEntries(Object.entries(route.query).filter(([key]) => key !== name))
-    router.replace({ path: route.path, query, hash: route.hash })
+    void router.replace({ path: route.path, query, hash: route.hash }) // not awaited: nothing on the page waits for the address bar
   })
 }

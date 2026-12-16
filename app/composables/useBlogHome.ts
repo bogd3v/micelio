@@ -21,6 +21,7 @@ export function useBlogHome(): BlogHome {
   const site = useSite()
   const { canonicalUrl } = useCanonicalUrl('/')
 
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- i18n's locale is one of the codes nuxt.config.ts configures, the values of `Locale`. TODO(#1161): drop this once `Locale` is a union
   const { data: postsResult } = fetchPosts({ pageSize: 1, locale: locale.value as Locale })
   const { categories } = useCategories()
 

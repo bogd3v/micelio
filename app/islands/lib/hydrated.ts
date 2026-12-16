@@ -14,7 +14,8 @@ const HYDRATION_TIMEOUT = 15000
 
 /** Resolves at once on a page without a Nuxt app (static, landing), otherwise when hydration has finished. */
 export function whenHydrated(timeout: number = HYDRATION_TIMEOUT): Promise<void> {
-  if (!document.getElementById('__NUXT_DATA__') || (window as HydratedWindow)[HYDRATED_FLAG]) return Promise.resolve()
+  const flags: Window & HydratedWindow = window
+  if (!document.getElementById('__NUXT_DATA__') || flags[HYDRATED_FLAG]) return Promise.resolve()
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       if (typeof __MICELIO_DEV__ !== 'undefined' && __MICELIO_DEV__) console.warn('[micelio] whenHydrated() timed out; the page did not finish hydrating')

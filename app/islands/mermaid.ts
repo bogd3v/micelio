@@ -42,6 +42,7 @@ async function ignore(task: Promise<unknown>): Promise<void> {
 
 function readTokens(): MermaidTokens {
   const style = getComputedStyle(document.documentElement)
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the keys are exactly `MERMAID_TOKENS`; `Object.fromEntries` types them as `string`
   return Object.fromEntries(MERMAID_TOKENS.map(name => [name, style.getPropertyValue(`--${name}`).trim()])) as MermaidTokens
 }
 

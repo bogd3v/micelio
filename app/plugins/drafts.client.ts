@@ -4,7 +4,7 @@ export default defineNuxtPlugin(() => {
 
   onNuxtReady(() => {
     watch(isEditor, (editor) => {
-      if (editor) refresh()
+      if (editor) void refresh() // not awaited: refresh catches its own failure
       else count.value = null
     }, { immediate: true })
   })

@@ -1,5 +1,5 @@
 import type { ComputedRef } from 'vue'
-import type { Site, AppSiteConfig } from '~/interfaces'
+import type { Site } from '~/interfaces'
 import { fallbackModules } from '~/helpers/modules'
 import { parseSiteMode } from '~/helpers/siteMode'
 import { siteFromAppConfig } from '~/helpers/site'
@@ -9,7 +9,7 @@ function fetchSite(): { defaults: Site, request: ReturnType<typeof useAsyncData<
   const appConfig = useAppConfig()
   const { images } = useThemeData()
   const { siteMode, newsletterProvider } = useRuntimeConfig().public
-  const base = siteFromAppConfig(appConfig.site as AppSiteConfig, images.favicon)
+  const base = siteFromAppConfig(appConfig.site, images.favicon)
   const defaults: Site = { ...base, modules: fallbackModules(base.modules, parseSiteMode(siteMode), newsletterProvider.action) }
   const request = useAsyncData(
     () => `site-${locale.value}`,

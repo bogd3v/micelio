@@ -12,6 +12,24 @@ interface PyodideModule {
   loadPyodide: (options: Record<string, unknown>) => Promise<PyodideAPI>
 }
 
+function isPyodideModule(module: unknown): module is PyodideModule {
+  return typeof module === 'object' && module !== null && 'loadPyodide' in module && typeof module.loadPyodide === 'function'
+}
+
+// Pyodide types what a proxy's methods answer as `any`: these say what this file asks of them
+type PyProxy = PyodideAPI['globals']
+type Namespace<Methods> = Methods & PyProxy
+interface Builtins {
+  get: (name: 'dict') => <Methods>() => Namespace<Methods>
+}
+interface Helpers {
+  get: (name: 'restore' | 'flush') => () => void
+}
+interface RunGlobals {
+  set: (name: string, value: unknown) => void
+  destroy: () => void
+}
+
 // What the `js` module offers Python: timers (asyncio's loop), console and the language's own constructors. Not the Worker's
 // scope: no postMessage, self, globalThis, WebAssembly, ArrayBuffer, crypto, Blob or URL. An extra layer; the boundary is the
 // Worker policy and the removal of the network globals (docs/security.md)
@@ -20,6 +38,10 @@ const BUILTINS = ['console', 'Object', 'Array', 'Promise', 'Symbol', 'Error', 'T
 type TimerId = ReturnType<typeof setTimeout>
 type Callback = (...args: unknown[]) => unknown
 
+function isCallback(handler: unknown): handler is Callback {
+  return typeof handler === 'function'
+}
+
 interface Restricted {
   globals: object
   /** Clears every timer a run left live. */
@@ -27,7 +49,6 @@ interface Restricted {
 }
 
 function restrictedGlobals(): Restricted {
-  const scope = globalThis as unknown as Record<string, unknown>
   const kept: Record<string, unknown> = {}
   const live = new Set<TimerId>()
   const real = {
@@ -40,8 +61,8 @@ function restrictedGlobals(): Restricted {
   // A timer calls its callback with `this` set to the Worker's scope, and a Python proxy made with `capture_this=True` would receive it.
   // The callback is called from an arrow of ours instead, with only the reader's own arguments; a string of code is refused
   function callback(handler: unknown): Callback {
-    if (typeof handler !== 'function') throw new TypeError('The timer needs a function')
-    return handler as Callback
+    if (!isCallback(handler)) throw new TypeError('The timer needs a function')
+    return handler
   }
   kept.setTimeout = (handler: unknown, delay?: number, ...args: unknown[]): TimerId => {
     const run = callback(handler)
@@ -72,7 +93,7 @@ function restrictedGlobals(): Restricted {
       run()
     })
   }
-  for (const name of BUILTINS) if (name in scope) kept[name] = scope[name]
+  for (const name of BUILTINS) if (name in globalThis) kept[name] = globalThis[name]
   return {
     globals: Object.freeze(kept),
     clearTimers: () => {
@@ -94,7 +115,9 @@ function restrictedGlobals(): Restricted {
 export default async function load(): Promise<Runtime> {
   // Next to this chunk; the files are not bundled (Pyodide loads its siblings by name), so the import is by URL
   const folder = new URL(PYODIDE_DIR + '/', import.meta.url).href
-  const { loadPyodide } = await import(/* @vite-ignore */ `${folder}pyodide.mjs`) as PyodideModule
+  const module: unknown = await import(/* @vite-ignore */ `${folder}pyodide.mjs`)
+  if (!isPyodideModule(module)) throw new Error('pyodide.mjs does not export loadPyodide')
+  const { loadPyodide } = module
   // Replaced by every run, with the room the Worker allows (twice what is shown: the page cuts it)
   let output = new OutputBuffer(0)
   let room = 0
@@ -123,7 +146,9 @@ export default async function load(): Promise<Runtime> {
 
   // The streams Pyodide set up, in a namespace of our own that the runs never get: a run starts with them again if the reader's
   // code replaced them, and a line without its newline (`print('x', end='')`) stays in Python's buffer until it is flushed
-  const helpers = pyodide.globals.get('dict')()
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- pyodide types the members of `globals` as `any`; `get` is declared here, and every call trusts it and the type argument it gives, without a check
+  const builtins = pyodide.globals as PyProxy & Builtins
+  const helpers = builtins.get('dict')<Helpers>()
   pyodide.runPython([
     'import sys',
     'streams = (sys.stdout, sys.stderr)',
@@ -142,15 +167,15 @@ export default async function load(): Promise<Runtime> {
     '    done, pending = await asyncio.wait(tasks, timeout=0.5)',
     '    return len(pending)',
   ].join('\n'), { globals: helpers })
-  const restoreStreams = helpers.get('restore') as () => void
-  const flushStreams = helpers.get('flush') as () => void
+  const restoreStreams = helpers.get('restore')
+  const flushStreams = helpers.get('flush')
 
   // Work that outlives the run (an asyncio task, a timer) would burn CPU with no clock and write into later runs: tasks are cancelled and
   // awaited, then the timers cleared. A task that does not stop leaves the interpreter in a state nobody knows: the Worker is replaced
   async function endBackgroundWork(): Promise<void> {
     try {
-      const stuck = await pyodide.runPythonAsync('await settle()', { globals: helpers }) as number
-      if (stuck > 0) broken = true
+      const stuck: unknown = await pyodide.runPythonAsync('await settle()', { globals: helpers })
+      if (Number(stuck) > 0) broken = true
     } catch {
       broken = true
     }
@@ -173,7 +198,7 @@ export default async function load(): Promise<Runtime> {
   // A Python exception is an ordinary end of a run. Anything else (a WebAssembly trap, a fatal error of Pyodide, memory that ran out) leaves
   // the interpreter in a state nobody knows, and a MemoryError leaves its heap grown
   function isFatal(error: unknown): boolean {
-    const type = (error as { type?: unknown } | null)?.type
+    const type: unknown = Reflect.get(Object(error), 'type')
     return typeof type !== 'string' || type === 'MemoryError' || type === 'RecursionError'
   }
 
@@ -184,7 +209,7 @@ export default async function load(): Promise<Runtime> {
       output = new OutputBuffer(room)
       restoreStreams()
       // A namespace of its own per run, as `python script.py` would give
-      const globals = pyodide.globals.get('dict')()
+      const globals = builtins.get('dict')<RunGlobals>()
       globals.set('__name__', '__main__')
       try {
         if (setup.trim()) await pyodide.runPythonAsync(setup, { globals })

@@ -28,6 +28,10 @@ const LIMITS: Readonly<Record<string, number>> = {
 // All the engine may hold: tables built by a loop stop here with an error
 const HEAP_LIMIT = 64 * 1024 * 1024
 
+function isHeapLimit(value: unknown): value is (bytes: bigint | number) => unknown {
+  return typeof value === 'function'
+}
+
 /**
  * Loads SQLite for SQL and returns the runtime that the playground Worker runs queries with.
  *
@@ -36,12 +40,12 @@ const HEAP_LIMIT = 64 * 1024 * 1024
  */
 export default async function load(): Promise<Runtime> {
   const sqlite3 = await sqlite3InitModule()
-  const capi = sqlite3.capi as unknown as Record<string, unknown>
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the package types the id as a union of constants and the pointer as required; both are read at run time here
   const limit = sqlite3.capi.sqlite3_limit as unknown as (db: unknown, id: number, value: number) => number
-  const complete = sqlite3.capi.sqlite3_complete as unknown as (sql: string) => number
+  const complete = sqlite3.capi.sqlite3_complete
   // Not every build exports it
-  if (typeof capi.sqlite3_hard_heap_limit64 === 'function') {
-    const heap = capi.sqlite3_hard_heap_limit64 as (bytes: bigint | number) => unknown
+  const heap: unknown = Reflect.get(sqlite3.capi, 'sqlite3_hard_heap_limit64')
+  if (isHeapLimit(heap)) {
     try {
       heap(BigInt(HEAP_LIMIT))
     } catch {
@@ -53,7 +57,8 @@ export default async function load(): Promise<Runtime> {
       const db = new sqlite3.oo1.DB(':memory:', 'c')
       try {
         for (const [name, value] of Object.entries(LIMITS)) {
-          if (typeof capi[name] === 'number') limit(db.pointer, capi[name], value)
+          const id: unknown = Reflect.get(sqlite3.capi, name)
+          if (typeof id === 'number') limit(db.pointer, id, value)
         }
         if (setup.trim()) db.exec(setup)
         const sets: ResultSet[] = []
@@ -68,6 +73,7 @@ export default async function load(): Promise<Runtime> {
             rowMode: 'array',
             columnNames: set.columns,
             callback: (row: unknown) => {
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- with `rowMode: 'array'` a row is the array of its values
               const cells = row as SqlCell[]
               set.rows.push(cells)
               size += cells.reduce<number>((sum, cell) => sum + cellLength(cell) + 3, 1)
