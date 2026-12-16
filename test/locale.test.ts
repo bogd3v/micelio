@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { isLocale, localeSwitchQuery, localizedPath } from '~/helpers/locale'
 import { Locale } from '~/interfaces/locale'
 
+describe('Locale', () => {
+  it('Locale keeps the members and the locale codes the enum had', () => {
+    expect(Object.entries(Locale)).toEqual([['English', 'en'], ['SpanishColombia', 'es']])
+  })
+})
+
 describe('localeSwitchQuery', () => {
   it('keeps the filters that mean the same in every language', () => {
     const query = { category: 'software', tag: 'llm', sort: 'fediverse', view: 'log', content: '1', search: 'rag' }

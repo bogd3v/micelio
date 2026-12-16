@@ -656,7 +656,8 @@ export interface GallerySlide {
 
 | Name | Kind | Summary |
 | --- | --- | --- |
-| `Locale` | enum | The locales the site serves. Each value is the locale code the CMS uses. |
+| `Locale` | const | The locales the site serves. Each value is the locale code the CMS uses. |
+| `Locale` | type | One of the locales of `Locale`. |
 | `LocaleCode` | type | A locale code as the CMS sends it; not limited to the values of `Locale`. |
 | `defaultLocale` | const | The locale a page falls back to when none is given: English. |
 | `LocaleSwitchTarget` | interface | Where the language switcher sends the visitor: the same page in another locale. |
