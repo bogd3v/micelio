@@ -530,11 +530,34 @@ const linkFields = {
   localizations: [],
 }
 
+// A section whose links are drawn filled (#1079): the `iconStyle` is on the section and the icon on its link. No other fixture asks for this symbol
+const linkFieldsFilled = {
+  id: 12,
+  documentId: 'page-link-fields-filled',
+  title: 'Link fields, filled',
+  slug: 'link-fields-filled',
+  locale: 'en',
+  seo: null,
+  sections: [
+    {
+      id: 1,
+      __component: 'section.cta',
+      variant: 'card',
+      title: 'A filled icon',
+      text: null,
+      iconStyle: 'filled',
+      primaryLink: link('Read the notes', '/privacy', { icon: 'heart' }),
+      secondaryLink: null,
+    },
+  ],
+  localizations: [],
+}
+
 // The ids the CMS gives every block and repeatable item (./ids.mjs): the zone of a page is named by its locale and slug
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, wideTable].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, wideTable].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its

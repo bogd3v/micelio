@@ -118,25 +118,26 @@ const MAX_DEPTH = 12
  * The icons a response uses, by the field convention of the block contract: an object with a string `icon` that is a catalogue name, and `iconStyle: 'filled'` for the filled drawing.
  *
  * @remarks
+ * The style is the object's own `iconStyle`, or that of the nearest object around it that has a valid one (a link takes its section's), or `outline`.
  * Run on what a route is about to send (its public shape), so a block that keeps `icon` in its allow-list is found with no change to the route.
  * Each name and style once, in the order found, at most `MAX_RESPONSE_ICONS`.
  */
 export function iconRequestsIn(value: unknown): IconRequest[] {
   const found = new Map<string, IconRequest>()
-  function walk(node: unknown, depth: number): void {
+  function walk(node: unknown, depth: number, around: IconStyle): void {
     if (depth > MAX_DEPTH || found.size >= MAX_RESPONSE_ICONS || typeof node !== 'object' || node === null) return
     if (Array.isArray(node)) {
-      for (const item of node) walk(item, depth + 1)
+      for (const item of node) walk(item, depth + 1, around)
       return
     }
     const record = node as Record<string, unknown>
+    const style = record.iconStyle === 'filled' || record.iconStyle === 'outline' ? record.iconStyle : around
     if (typeof record.icon === 'string' && ICON_NAME.test(record.icon)) {
-      const style: IconStyle = record.iconStyle === 'filled' ? 'filled' : 'outline'
       found.set(iconSymbolId(record.icon, style), { name: record.icon, style })
     }
-    for (const child of Object.values(record)) walk(child, depth + 1)
+    for (const child of Object.values(record)) walk(child, depth + 1, style)
   }
-  walk(value, 0)
+  walk(value, 0, 'outline')
   return [...found.values()]
 }
 

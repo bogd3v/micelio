@@ -64,21 +64,22 @@ A sprite entry is about 300 bytes before compression and about 85 sent; the meas
 The sprite written by the server holds the names of the page the server rendered. A dynamic site also renders pages in the browser,
 from page data it fetches: the response then carries what the page needs. `/api/posts/:slug`, `/api/about` and `/api/pages/:slug` call
 `withIconSymbols` (`server/utils/iconSprite.ts`), which finds the icons in the response (`iconRequestsIn`: an object with a string `icon`
-that is a catalogue name, and `iconStyle`), resolves them like the sprite's and adds `iconSymbols`, the `<symbol>` of each by id. The fetchers
+that is a catalogue name, drawn in the object's own `iconStyle` or, when it has no valid one, in that of the nearest object around it that has one:
+the icon of a link takes the `iconStyle` of its section; `outline` when neither has one), resolves them like the sprite's and adds `iconSymbols`, the `<symbol>` of each by id. The fetchers
 (`useStrapi`, `useSectionPage`) pass it to `addIconSymbols` (`app/composables/addIconSymbols.ts`, which loads `app/composables/insertIconSymbols.ts` as a chunk of its own the first time a response carries symbols, so the shared bundle of a site without icons is not heavier), which appends the symbols the document's
 sprite does not hold, creating the sprite when the page had none. No request for an icon file is made and the CSP is unchanged: the symbols are
 a few hundred bytes each inside a response the browser already fetches (`docs/performance.md`). The browser accepts only text shaped like what
 `iconSymbol` writes (`iconSymbolIdOf`).
 
-**How a block issue gets its names collected.** Keep `icon` (a name) and `iconStyle` in the block's public shape (`server/lib/publicShapes.ts`
+**How a block issue gets its names collected.** Keep `icon` (a name) and `iconStyle` (beside it, or on an object around it) in the block's public shape (`server/lib/publicShapes.ts`
 or `server/schemas/page.ts`), and nothing else: the routes above scan their response. A new route that sends blocks calls
 `withIconSymbols(body, event)` on what it returns, and its client fetcher calls `addIconSymbols`. The draft routes (`/api/drafts/...`) do not
 yet; their pages render in the preview frame, where blocks also arrive by message (ADR 0019).
 
 **The icon of a link.** `section.link` has an `icon` and an `iconPosition`, which `SectionLink.vue` draws for the links of the hero, media showcase,
 pricing and call to action sections: before the label, after it (in the place of the button's arrow) or alone. Beside the label the icon is decorative;
-alone, the label is the `label` of `MycIcon`, and so the accessible name of the link. Its style is always `outline`: the `iconStyle` the CMS stores
-on the section is not rendered yet.
+alone, the label is the `label` of `MycIcon`, and so the accessible name of the link. Its style is the `iconStyle` of the section, which each of the four
+passes to `SectionLink.vue`, and `outline` without one. The option has no `data-` hook (ADR 0018, section 1).
 
 ## Seeing it
 

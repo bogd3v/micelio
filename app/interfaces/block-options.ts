@@ -6,8 +6,8 @@
  * The vocabulary of presentation options: each name, its values in the order a theme and the editor list them, and its default.
  *
  * @remarks
- * Values are strings (`columns: 3` and `"3"` are the same value). Each name is also the public hook `data-<name>` of the theme
- * contract, from 2.1, and `docs/themes/reference/hooks.md` says what each value does. The default is what a block renders when
+ * Values are strings (`columns: 3` and `"3"` are the same value). Each name but `iconStyle` and `iconPosition` is also the public hook
+ * `data-<name>` of the theme contract, from 2.1, and `docs/themes/reference/hooks.md` says what each value does. The default is what a block renders when
  * its content sets no value, and the core has no rule for it, so a stored default looks like an absent attribute. A theme that does not
  * style a value renders the core's look, not the first value of the list (`columns` lists `2` first and defaults to `3`).
  *
@@ -54,15 +54,15 @@ export const BLOCK_OPTION_NAMES = ['layout', 'width', 'columns', 'density', 'ali
  * @public
  */
 export const BLOCK_EXPOSES = {
-  'section.hero': ['layout', 'align', 'tone', 'height'],
+  'section.hero': ['layout', 'align', 'tone', 'height', 'iconStyle'],
   'section.feature-grid': ['columns', 'density', 'align', 'tone'],
-  'section.media-showcase': ['align', 'tone', 'ratio'],
+  'section.media-showcase': ['align', 'tone', 'ratio', 'iconStyle'],
   'section.stats': ['columns', 'align', 'tone'],
   'section.logo-cloud': ['columns', 'density', 'align', 'tone'],
   'section.testimonials': ['layout', 'columns', 'density', 'align', 'tone'],
-  'section.pricing': ['columns', 'align', 'tone'],
+  'section.pricing': ['columns', 'align', 'tone', 'iconStyle'],
   'section.faq': ['density', 'align', 'tone'],
-  'section.cta': ['layout', 'align', 'tone'],
+  'section.cta': ['layout', 'align', 'tone', 'iconStyle'],
   'section.post-list': ['columns', 'density', 'align', 'tone'],
   'section.newsletter': ['align', 'tone'],
   'section.rich-text': ['width', 'align', 'tone'],

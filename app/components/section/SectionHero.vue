@@ -19,8 +19,8 @@ const titleId = useId()
     <div class="myc-section-inner">
       <SectionHead v-bind="withoutUndefined({ title: section.title, eyebrow: section.eyebrow, anchor: section.anchor, text: section.text, level: headingLevel })" :title-id="titleId" />
       <div v-if="section.primaryLink || section.secondaryLink" class="myc-section-actions">
-        <SectionLink v-bind="withoutUndefined({ link: section.primaryLink })" variant="primary" arrow />
-        <SectionLink v-bind="withoutUndefined({ link: section.secondaryLink })" variant="secondary" />
+        <SectionLink v-bind="withoutUndefined({ link: section.primaryLink, iconStyle: section.iconStyle })" variant="primary" arrow />
+        <SectionLink v-bind="withoutUndefined({ link: section.secondaryLink, iconStyle: section.iconStyle })" variant="secondary" />
       </div>
       <SectionMedia
         v-if="section.variant !== 'full-bleed'"

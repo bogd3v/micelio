@@ -120,6 +120,26 @@ describe('iconRequestsIn', () => {
     ])
   })
 
+  it('takes the iconStyle of the nearest object around an icon, and the icon\'s own first', () => {
+    const body = {
+      iconStyle: 'filled',
+      sections: [
+        { primaryLink: { icon: 'leaf' }, secondaryLink: { icon: 'mail', iconStyle: 'outline' } },
+        { iconStyle: 'outline', plans: [{ link: { icon: 'heart' } }, { iconStyle: 'filled', link: { icon: 'star' } }] },
+        { iconStyle: null, link: { icon: 'map-pin', iconStyle: 'bogus' } },
+      ],
+    }
+    expect(iconRequestsIn(body)).toEqual([
+      { name: 'leaf', style: 'filled' },
+      { name: 'mail', style: 'outline' },
+      { name: 'heart', style: 'outline' },
+      { name: 'star', style: 'filled' },
+      { name: 'map-pin', style: 'filled' },
+    ])
+    // A sibling's style is not around an icon
+    expect(iconRequestsIn([{ iconStyle: 'filled' }, { link: { icon: 'leaf' } }])).toEqual([{ name: 'leaf', style: 'outline' }])
+  })
+
   it('ignores an `icon` that is not a catalogue name, such as an uploaded image or a path', () => {
     expect(iconRequestsIn({ icon: { url: '/a.svg' }, items: [{ icon: '../x' }, { icon: 'Leaf' }, { icon: 7 }, { icon: null }] })).toEqual([])
     expect(iconRequestsIn(null)).toEqual([])
