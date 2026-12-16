@@ -5,7 +5,6 @@
 // then presses it again, now that the entry listens.
 // Keep it free of modules an island entry also imports: modules/islands.ts fails the build when they share one.
 import { HEAVY_SCAN_EVENT, HEAVY_SCRIPT_PREFIX } from './lib/constants'
-import type { HeavyFeature } from './types'
 import { heavyTag, parseHeavyDeclaration } from '../helpers/islands'
 import type { HeavyDeclaration } from '../helpers/islands'
 import { missingFeatures, prefersReducedMotion, saveData } from './lib/features'
@@ -41,7 +40,7 @@ function load(src: string): Promise<unknown> {
 
 // The fallback stays: the browser lacks a feature, or the island animates and the reader asked for less motion
 function stays(declaration: HeavyDeclaration): boolean {
-  return missingFeatures(declaration.features as HeavyFeature[]).length > 0 || (declaration.motion === true && prefersReducedMotion())
+  return missingFeatures(declaration.features).length > 0 || (declaration.motion === true && prefersReducedMotion())
 }
 
 async function ignore(task: Promise<unknown>): Promise<void> {

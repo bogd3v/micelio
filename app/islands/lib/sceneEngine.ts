@@ -2,7 +2,7 @@
 // `app/islands/scene.ts`. It owns every GPU object and releases all of them in `dispose()`.
 import { withoutUndefined } from '~/helpers/site'
 import { AmbientLight, Box3, DirectionalLight, Group, HemisphereLight, LoadingManager, PerspectiveCamera, Scene, TextureLoader, Vector3, WebGLRenderer } from 'three'
-import type { Object3D, Material, Mesh } from 'three'
+import type { Object3D, Material, Mesh, Texture } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { GLTFLoaderPlugin, GLTFParser } from 'three/addons/loaders/GLTFLoader.js'
 
@@ -23,6 +23,7 @@ export interface SceneView {
 function readDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- after `readAsDataURL`, `result` is a string
     reader.onload = () => resolve(String(reader.result))
     reader.onerror = () => reject(reader.error ?? new Error('Could not read the image'))
     reader.readAsDataURL(blob)
@@ -36,9 +37,11 @@ function embeddedImages(parser: GLTFParser): GLTFLoaderPlugin {
   return {
     name: 'MICELIO_embedded_images',
     async beforeRoot(): Promise<void> {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- three.js types `parser.json` as `any`; its shape (`images`, `uri`, `bufferView`, `mimeType`) is not checked here, as on `main`
       const images = (parser.json as { images?: { bufferView?: number, mimeType?: string, uri?: string }[] }).images ?? []
       await Promise.all(images.map(async (image) => {
         if (image.bufferView === undefined) return
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- three.js types every dependency as `any`; a `bufferView` one is an `ArrayBuffer`
         const bytes = await parser.getDependency('bufferView', image.bufferView) as ArrayBuffer
         image.uri = await readDataUrl(new Blob([bytes], withoutUndefined({ type: image.mimeType })))
         delete image.bufferView
@@ -57,14 +60,19 @@ function loader(): GLTFLoader {
   return new GLTFLoader(manager).register(embeddedImages)
 }
 
+function isTexture(value: unknown): value is Texture {
+  return value !== null && typeof value === 'object' && 'isTexture' in value
+}
+
 function release(object: Object3D): void {
   object.traverse((child) => {
-    const mesh = child as Partial<Mesh>
+    // Not every child is a mesh: what it draws with may be missing
+    const mesh: Object3D & Partial<Pick<Mesh, 'geometry' | 'material'>> = child
     mesh.geometry?.dispose()
     const materials: Material[] = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : []
     for (const material of materials) {
       for (const value of Object.values(material)) {
-        if (value && typeof value === 'object' && 'isTexture' in value) (value as { dispose: () => void }).dispose()
+        if (isTexture(value)) value.dispose()
       }
       material.dispose()
     }

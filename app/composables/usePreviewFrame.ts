@@ -29,6 +29,7 @@ export function usePreviewFrame(frame: PreviewFrame, options?: PreviewFrameOptio
   // `import()` of the file the loader imports for a reader, as the loader does; without the build's file the run answers `runtimeUnavailable`
   const load = async (): Promise<PlaygroundEntry> => {
     if (!runSrc) throw new Error('The playground island was not built')
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `runSrc` is the entry this same build wrote from `app/islands/playground.ts`
     return await import(/* @vite-ignore */ runSrc) as PlaygroundEntry
   }
   const bridgeOptions: PreviewBridgeOptions | undefined = options && withoutUndefined({ ...options, run: options.run && { ...options.run, load } })

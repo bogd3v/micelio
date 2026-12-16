@@ -149,7 +149,7 @@ export class WorkerPool {
       onStop(() => finish('stopped'))
       timer = setTimeout(() => finish('error'), this.loadMs)
       worker.onmessage = (event) => {
-        const reply = event.data
+        const reply: unknown = event.data
         if (!isWorkerReply(reply) || reply.id !== id) return
         if (reply.type === 'started') {
           if (started) return

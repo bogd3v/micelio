@@ -20,6 +20,11 @@ interface PagefindApi {
 const MAX_RESULTS = 8
 const TRIGGER = 'a[data-micelio-search-open]'
 
+function isPagefindApi(module: unknown): module is PagefindApi {
+  return typeof module === 'object' && module !== null
+    && ['options', 'init', 'debouncedSearch'].every(name => name in module && typeof Reflect.get(module, name) === 'function')
+}
+
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag)
   if (className) node.className = className
@@ -33,12 +38,12 @@ function fill(parent: HTMLElement, segments: TextSegment[]): void {
 }
 
 class MicelioSearch extends HTMLElement {
-  private dialog!: HTMLDialogElement
-  private input!: HTMLInputElement
-  private list!: HTMLElement
-  private note!: HTMLElement
-  private status!: HTMLElement
-  private count!: HTMLElement
+  private readonly dialog!: HTMLDialogElement
+  private readonly input!: HTMLInputElement
+  private readonly list!: HTMLElement
+  private readonly note!: HTMLElement
+  private readonly status!: HTMLElement
+  private readonly count!: HTMLElement
   private opener: HTMLElement | null = null
   private pagefind: Promise<PagefindApi> | undefined
   private options: HTMLElement[] = []
@@ -63,7 +68,7 @@ class MicelioSearch extends HTMLElement {
       if (event.target === dialog) dialog.close()
     })
     this.querySelector('.myc-palette-esc')?.addEventListener('click', () => dialog.close())
-    input.addEventListener('input', () => this.search())
+    input.addEventListener('input', () => void this.search()) // not awaited: search catches its own failures
     input.addEventListener('keydown', event => this.onKeydown(event))
   }
 
@@ -101,7 +106,7 @@ class MicelioSearch extends HTMLElement {
     this.input.focus()
     // The first open starts loading Pagefind, so the first query does not wait for it
     void this.preload()
-    if (this.input.value) this.search()
+    if (this.input.value) void this.search() // not awaited: search catches its own failures
   }
 
   private onClose(): void {
@@ -121,7 +126,8 @@ class MicelioSearch extends HTMLElement {
 
   private async importPagefind(base: string): Promise<PagefindApi> {
     try {
-      const api: PagefindApi = await import(/* @vite-ignore */ `${base}/pagefind/pagefind.js`)
+      const api: unknown = await import(/* @vite-ignore */ `${base}/pagefind/pagefind.js`)
+      if (!isPagefindApi(api)) throw new Error('pagefind.js does not export the Pagefind API')
       await api.options({ baseUrl: `${base}/` })
       await api.init()
       return api

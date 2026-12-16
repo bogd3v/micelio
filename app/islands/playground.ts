@@ -36,11 +36,11 @@ export function disposeWorkers(): void {
 type State = 'queued' | 'loading' | 'running' | 'done' | 'error' | 'stopped'
 
 class MicelioPlayground extends HTMLElement {
-  private run!: HTMLButtonElement
-  private stop!: HTMLButtonElement
-  private result!: HTMLElement
-  private code!: HTMLElement
-  private figure!: HTMLElement
+  private readonly run!: HTMLButtonElement
+  private readonly stop!: HTMLButtonElement
+  private readonly result!: HTMLElement
+  private readonly code!: HTMLElement
+  private readonly figure!: HTMLElement
   private status!: HTMLElement
   private current: RunHandle | undefined
   private bound = false

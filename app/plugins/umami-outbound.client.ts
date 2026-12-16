@@ -6,7 +6,9 @@ export default defineNuxtPlugin(() => {
   document.addEventListener(
     'click',
     (event: MouseEvent) => {
-      const link = (event.target as Element | null)?.closest?.('a[href]')
+      // Not every event target is an element, so `closest` may be missing
+      const target: (EventTarget & Partial<Pick<Element, 'closest'>>) | null = event.target
+      const link = target?.closest?.('a[href]')
       if (!link) return
       const url = outboundLinkUrl(link.getAttribute('href') ?? '', window.location.origin)
       if (!url) return

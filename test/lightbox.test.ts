@@ -108,6 +108,24 @@ describe('<micelio-lightbox>', () => {
     expect(host.hasAttribute('data-state')).toBe(false)
   })
 
+  it('does nothing on a click whose target is not an element', () => {
+    const host = gallery()
+    const text = document.createTextNode('text')
+    host.querySelector('#a')!.append(text)
+    let outcome: unknown
+    const onClick = (host as unknown as { onClick: (event: MouseEvent) => void }).onClick
+    const event = new MouseEvent('click', { cancelable: true, button: 0 })
+    Object.defineProperty(event, 'target', { value: text })
+    try {
+      outcome = onClick(event)
+    } catch (error) {
+      outcome = error
+    }
+    expect(outcome).toBeUndefined()
+    expect(event.defaultPrevented).toBe(false)
+    expect(dialog(host)).toBeNull()
+  })
+
   it('keeps its keys and swipes to itself, so a carousel around it does not move', () => {
     const host = gallery()
     const reached: string[] = []

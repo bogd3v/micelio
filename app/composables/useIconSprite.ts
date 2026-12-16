@@ -1,3 +1,4 @@
+import type { H3EventContext } from 'h3'
 import type { IconRequest, IconStyle } from '~/interfaces/icons'
 import { iconSymbolId } from '~/helpers/icons'
 
@@ -10,9 +11,9 @@ import { iconSymbolId } from '~/helpers/icons'
  */
 export function useIconSprite(name: string, style: IconStyle = 'outline'): string {
   // `useRequestEvent` answers nothing in the browser
-  const context = useRequestEvent()?.context
+  const context: (H3EventContext & { iconSprite?: Map<string, IconRequest> }) | undefined = useRequestEvent()?.context
   if (context) {
-    const used = (context.iconSprite ??= new Map<string, IconRequest>()) as Map<string, IconRequest>
+    const used = context.iconSprite ??= new Map<string, IconRequest>()
     used.set(iconSymbolId(name, style), { name, style })
   }
   return `#${iconSymbolId(name, style)}`

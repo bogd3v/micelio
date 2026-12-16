@@ -40,14 +40,15 @@ export function saveData(): boolean {
   return (navigator as Navigator & { connection?: NetworkInformation }).connection?.saveData === true
 }
 
-const CHECKS: Record<HeavyFeature, () => boolean> = {
+// Keyed by any string: a declaration is read from the page, and a feature with no check counts as missing
+const CHECKS: Readonly<Partial<Record<string, () => boolean>>> = {
   wasm: supportsWasm,
   worker: supportsWorker,
   webgl2: supportsWebGL2,
-}
+} satisfies Record<HeavyFeature, () => boolean>
 
 /** The features of `required` this browser lacks; empty when the island can run. */
-export function missingFeatures(required: readonly HeavyFeature[]): HeavyFeature[] {
+export function missingFeatures(required: readonly string[]): string[] {
   return required.filter(feature => !CHECKS[feature]?.())
 }
 

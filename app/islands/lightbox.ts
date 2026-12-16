@@ -72,9 +72,10 @@ class MicelioLightbox extends HTMLElement {
   }
 
   // A plain click on a picture's link opens it; a click with a modifier, or any other button, keeps the link's own behaviour
-  private onClick = (event: MouseEvent): void => {
+  private readonly onClick = (event: MouseEvent): void => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[data-lightbox]')
+    if (!(event.target instanceof Element)) return
+    const link = event.target.closest<HTMLAnchorElement>('a[data-lightbox]')
     if (!link || !this.contains(link)) return
     const links = [...this.querySelectorAll<HTMLAnchorElement>('a[data-lightbox]')]
     event.preventDefault()

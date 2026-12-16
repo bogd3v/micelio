@@ -24,11 +24,12 @@ export function useCodeBlockCopy(target: Ref<HTMLElement | null>): void {
   }
 
   async function onClick(event: MouseEvent): Promise<void> {
-    const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-myc-copy]')
+    if (!(event.target instanceof Element)) return
+    const button = event.target.closest<HTMLButtonElement>('[data-myc-copy]')
     const code = button?.closest('.myc-code')?.querySelector('code')
     if (!button || !code) return
 
-    const clone = code.cloneNode(true) as HTMLElement
+    const clone = document.importNode(code, true)
     clone.querySelectorAll('.myc-prompt').forEach(prompt => prompt.remove())
 
     try {
@@ -40,6 +41,6 @@ export function useCodeBlockCopy(target: Ref<HTMLElement | null>): void {
     }
   }
 
-  useEventListener(target, 'click', onClick)
+  useEventListener(target, 'click', event => void onClick(event)) // not awaited: onClick catches a refused copy itself
   onMounted(prepare)
 }

@@ -115,7 +115,7 @@ class MicelioScene extends HTMLElement {
   }
 
   // Draws only while the scene is near the viewport and the tab is visible
-  private sync = (): void => {
+  private readonly sync = (): void => {
     const running = this.near && !document.hidden
     if (running && !this.view && !this.starting && !this.failed) void ignore(this.start())
     this.view?.run(running)

@@ -36,7 +36,7 @@ async function load(name: string): Promise<Runtime> {
   return runtime
 }
 
-self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
+async function answer(event: MessageEvent<WorkerRequest>): Promise<void> {
   const request = event.data
   if (request?.type !== 'run' || typeof request.id !== 'number') return
   let runtime: Runtime | undefined
@@ -49,4 +49,8 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
     // A message is output too: it never goes out whole
     reply({ type: 'error', id: request.id, message: capOutput(error instanceof Error ? error.message : String(error)).text, ...withoutUndefined({ recycle: runtime?.recycle?.() }) })
   }
+}
+
+self.addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
+  void answer(event) // not awaited: `answer` replies with its own failure
 })
