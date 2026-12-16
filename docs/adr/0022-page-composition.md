@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-11-11
+**Amended:** 2026-11-23 (#976), 2026-12-16 (#898)
 **Deciders:** Micelio maintainer
 
 ## Context
@@ -347,3 +348,14 @@ changes no page's editorial state and fires no page hook. The measurement writes
   3. `micelio-plugin-core`: the refusal at publish of the reusable block,
      and the admin route that lists its pages (`GET /micelio/reusable-blocks/:documentId/used-on`),
      which bogd3v/micelio-plugin-core#202 uses.
+
+**Amendment (2026-12-16, [bogd3v/micelio#898](https://github.com/bogd3v/micelio/issues/898)):
+a group is an address of the visual editing protocol.**
+Section 2 says ADR-0019 keeps addressing a block by its `id` and position,
+section 3 says ADR-0019 is unaffected and the group is not an address,
+and Consequences says ADR-0019 does not change.
+The amendment of the same date of [ADR-0019](0019-visual-editing-protocol.md) replaces those statements:
+a block is addressed by its `blockId`, with the position as fallback, a `reusable` block by the `blockId` of its reference,
+and a group by its `groupId`, as a selection of its members.
+What this record decides about storage, rendering and reusable blocks does not change.
+The records above are not rewritten.

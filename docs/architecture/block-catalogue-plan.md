@@ -81,8 +81,8 @@ The five items share one release line and one upgrade note.
 - **Migration.** A boot migration fills every stored block and item that lacks one. It is idempotent: it never
   rewrites an id it finds, and a second run changes nothing.
 - **Version.** A new required field with its migration: MINOR (ADR-0018 section 2).
-- **Left alone.** ADR-0019 keeps addressing by position and catalogue id. Addressing by `blockId` is a separate
-  amendment of that record, proposed in "Amendments" and not made here.
+- **Left alone.** Addressing by `blockId` is a separate amendment of ADR-0019, proposed in "Amendments" and not made
+  here. It was made later: ADR-0019, amendment of 2026-12-16.
 
 ### F2. `eyebrow` and an anchor on `SectionHead`
 
