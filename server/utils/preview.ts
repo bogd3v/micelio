@@ -3,6 +3,7 @@ import type { H3Event } from 'h3'
 import { PREVIEW_COOKIE, PREVIEW_DRAFT_CONTEXT_KEY, PREVIEW_GRANT_HEADER } from '~/constants/preview'
 import { cspOrigin } from '~/helpers/securityHeaders'
 import { secondsUntil } from '~/helpers/preview'
+import { withoutUndefined } from '~/helpers/site'
 import type { DraftPreview } from '~/interfaces'
 import type { PreviewActor, PreviewDraftContext, PreviewReference } from '../lib/types'
 import { previewDraftMetaSchema, previewGrantSchema } from '../schemas/preview'
@@ -126,7 +127,7 @@ export async function fetchPreviewDraft<T>(event: H3Event, grant: string, docume
   if (measure !== options.measure) throw draftNotFound()
   if (measure && (response.data as { documentId?: unknown }).documentId !== documentId) throw draftNotFound()
   // Only an admin grant carries an override: one on any other answer is ignored (ADR 0019, amendment of 2026-11-25)
-  return { data: response.data, actor, ...(actor === 'admin' && overrides && { overrides }), ...(measure && { measure, reusableBlock }) }
+  return { data: response.data, actor, ...(actor === 'admin' && overrides && { overrides }), ...(measure && withoutUndefined({ measure, reusableBlock })) }
 }
 
 /**

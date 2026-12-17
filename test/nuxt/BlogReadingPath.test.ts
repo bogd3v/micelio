@@ -5,6 +5,7 @@ import { getQuery } from 'h3'
 import BlogReadingPath from '~/components/blog/ReadingPath.vue'
 import { serveCategories } from './categoriesFixture'
 import { READ_STORAGE_KEY } from '~/helpers/readArticles'
+import { withoutUndefined } from '~/helpers/site'
 
 registerEndpoint('/api/reading-path', (event) => {
   const { category } = getQuery(event)
@@ -23,7 +24,7 @@ registerEndpoint('/api/reading-path', (event) => {
 })
 
 async function mountPath(category: string, currentDocumentId?: string) {
-  const wrapper = await mountSuspended(BlogReadingPath, { props: { category, currentDocumentId } })
+  const wrapper = await mountSuspended(BlogReadingPath, { props: withoutUndefined({ category, currentDocumentId }) })
   await flushPromises()
   return wrapper
 }

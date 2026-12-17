@@ -4,6 +4,7 @@ import { join, resolve, sep } from 'node:path'
 import { addTypeTemplate, useLogger } from 'nuxt/kit'
 import { STATIC_AUDIT_PATH } from '../../app/constants/site'
 import { isStaticMode, parseSiteMode } from '../../app/helpers/siteMode'
+import { withoutUndefined } from './without-undefined'
 import { isThemePath } from './context'
 import { coreBuildOf } from './core-build'
 import { buildInstallWorker } from './install/bundle-worker'
@@ -125,7 +126,7 @@ async function resolveForStaticBuild(ctx: ThemeContext, dir: string, index: Buil
       strapiUrl: process.env.NUXT_PUBLIC_STRAPI_URL || String(nuxt.options.runtimeConfig.public.strapiUrl || ''),
       strapiApiToken: process.env.NUXT_STRAPI_API_TOKEN || String(nuxt.options.runtimeConfig.strapiApiToken || ''),
     },
-    core: coreVersion(nuxt.options.rootDir),
+    ...withoutUndefined({ core: coreVersion(nuxt.options.rootDir) }),
     warn: (event, message, cause) => logger.warn(`${event}: ${message}${cause ? ` (${cause})` : ''}`),
   })
   const { identity } = theme

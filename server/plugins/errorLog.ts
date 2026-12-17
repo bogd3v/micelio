@@ -1,5 +1,6 @@
 import { isError } from 'h3'
 import { unexpectedErrorCause } from '../lib/log'
+import { withoutUndefined } from '~/helpers/site'
 
 /** Tags Nitro puts on an error that crashed the process instead of a request. */
 const CRASH_TAGS = ['uncaughtException', 'unhandledRejection']
@@ -21,6 +22,6 @@ export default defineNitroPlugin((nitroApp) => {
       if (typeof error.statusCode === 'number' && error.statusCode < 500) return
     }
     // The cause is the error's name and code: its message can hold a URL or a value the visitor sent
-    logError('server.unhandled', 'An unexpected error was not handled', { event: context?.event, cause: unexpectedErrorCause(error.cause ?? error) })
+    logError('server.unhandled', 'An unexpected error was not handled', withoutUndefined({ event: context?.event, cause: unexpectedErrorCause(error.cause ?? error) }))
   })
 })

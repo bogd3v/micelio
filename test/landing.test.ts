@@ -4,22 +4,23 @@ import { isBlogEnabled } from '../app/helpers/siteMode'
 import { localePrefixSource } from '../app/helpers/localePrefix'
 import { ABOUT_ROUTES, BLOG_ROUTES, initialRoutes, landingHomeCheck, STATIC_INITIAL_ROUTES, staticFileRoutes } from '../app/helpers/staticBuild'
 import type { PageSection } from '../app/interfaces/page'
+import { withoutUndefined } from '../app/helpers/site'
 
 const context = { newsletterOn: true, blogEnabled: true }
 const resolve = { prefix: '', localize: (path: string): string => path }
 
 function hero(primary?: string, secondary?: string): PageSection {
-  return {
-    __component: 'section.hero',
-    variant: 'centered',
+  return withoutUndefined({
+    __component: 'section.hero' as const,
+    variant: 'centered' as const,
     title: 'Welcome',
     primaryLink: primary ? { label: 'Start', url: primary } : undefined,
     secondaryLink: secondary ? { label: 'More', url: secondary } : undefined,
-  }
+  })
 }
 
 function feature(title?: string): PageSection {
-  return { __component: 'section.feature-grid', variant: 'grid', title, items: [] }
+  return withoutUndefined({ __component: 'section.feature-grid' as const, variant: 'grid' as const, title, items: [] })
 }
 
 describe('sectionAnchors', () => {

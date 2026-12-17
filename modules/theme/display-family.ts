@@ -1,3 +1,4 @@
+import { withoutUndefined } from './without-undefined'
 import type { ThemeManifest } from './types'
 
 /** What the server needs of a theme's own display family (`#micelio/display-fonts` at build, `runtime.json` in a store). */
@@ -28,11 +29,11 @@ export function themeDisplay(manifest: Pick<ThemeManifest, 'fonts' | 'type'>): T
   const { fonts, type } = manifest
   const web = (fonts ?? []).map(font => font.family)
   const display = stackFamily(type?.families?.display ?? '')
-  return {
+  return withoutUndefined({
     family: display,
     file: (fonts ?? []).find(font => font.family.toLowerCase() === display.toLowerCase())?.file,
     sharedWithSans: stackFamily(type?.families?.sans ?? '').toLowerCase() === display.toLowerCase(),
     display: systemStack(type?.families?.display ?? '', web),
     sans: systemStack(type?.families?.sans ?? '', web),
-  }
+  })
 }

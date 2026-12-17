@@ -121,7 +121,7 @@ describe('renderBlocks', () => {
   it('renders the guide of the open source block and passes other blocks through', () => {
     const openSource: StrapiOpenSource = { id: 3, __component: 'about.open-source', guide: [{ id: 1, text: 'Read [the blog](/blog)' }] }
     const other = { id: 4, __component: 'about.contact' } as StrapiBlock
-    const [rendered, untouched] = renderBlocks([openSource, other, { ...openSource, id: 5, guide: undefined }], renderer) as [StrapiOpenSource, StrapiBlock, StrapiOpenSource]
+    const [rendered, untouched] = renderBlocks([openSource, other, { ...openSource, id: 5, guide: undefined! }], renderer) as [StrapiOpenSource, StrapiBlock, StrapiOpenSource]
     expect(rendered.guide![0]!.html).toBe('Read <a href="/blog">the blog</a>')
     expect(untouched).toBe(other)
   })

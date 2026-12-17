@@ -82,7 +82,7 @@ test('the diagrams are drawn again when the mode changes', async ({ page }) => {
 })
 
 test('without JavaScript the reader gets the source of every diagram', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, baseURL })
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL! })
   const page = await context.newPage()
   await page.goto(ARTICLE)
   await expect(page.locator('micelio-mermaid code')).toHaveCount(3)

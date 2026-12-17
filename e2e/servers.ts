@@ -40,7 +40,7 @@ interface Servers {
 }
 
 /** The mock Strapi and the Nuxt server (dev, or the build with E2E_BUILD=1) pointed at it, with BogDev's site values (neutral ones with `emptySite`). */
-export function webServers({ mockPort, appPort, modulesOff = false, themeOverrides = false, homePage = false, privacyJurisdiction = '', categoryArticles = false, emptySite = false, siteUrl = emptySite ? 'https://example.com' : 'https://bogdev.com.co', theme, themeDirs, themeSwitch = false, preview, previewCards = false }: Servers): PlaywrightTestConfig['webServer'] {
+export function webServers({ mockPort, appPort, modulesOff = false, themeOverrides = false, homePage = false, privacyJurisdiction = '', categoryArticles = false, emptySite = false, siteUrl = emptySite ? 'https://example.com' : 'https://bogdev.com.co', theme, themeDirs, themeSwitch = false, preview, previewCards = false }: Servers): NonNullable<PlaywrightTestConfig['webServer']> {
   const scheme = preview ? 'https' : 'http'
   // The defaults in nuxt.config.ts are empty. `withPreview` false leaves the preview off and serves http
   const appServer = (port: number, withPreview: boolean): Exclude<PlaywrightTestConfig['webServer'], undefined | unknown[]> => ({

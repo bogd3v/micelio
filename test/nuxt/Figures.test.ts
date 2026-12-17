@@ -4,6 +4,7 @@ import MycFigureCredit from '~/components/myc/MycFigureCredit.vue'
 import StrapiMediaBlock from '~/components/strapi/MediaBlock.vue'
 import StrapiSliderBlock from '~/components/section/SectionGallery.vue'
 import StrapiBlocksRenderer from '~/components/strapi/BlocksRenderer.vue'
+import { withoutUndefined } from '~/helpers/site'
 import type { StrapiBlock, StrapiImageCredit, StrapiMedia, StrapiSlide, StrapiSlider } from '~/interfaces'
 
 const photo: StrapiImageCredit = {
@@ -92,7 +93,7 @@ describe('StrapiSliderBlock', () => {
   })
 
   it('keys the slides by itemId, so a reorder moves their nodes', async () => {
-    const slide = (itemId: string | undefined, url: string): StrapiSlide => ({ itemId, file: { url } })
+    const slide = (itemId: string | undefined, url: string): StrapiSlide => withoutUndefined({ itemId, file: { url } })
     const wrapper = await mountSuspended(StrapiSliderBlock, { props: { section: { ...slider, items: [slide('s-a', '/a.jpg'), slide('s-b', '/b.jpg')] } } })
     const [first, second] = wrapper.findAll('.myc-slider-slide').map(node => node.element)
     await wrapper.setProps({ section: { ...slider, items: [slide('s-b', '/b.jpg'), slide('s-a', '/a.jpg')] } })
@@ -124,7 +125,7 @@ describe('StrapiBlocksRenderer', () => {
   })
 
   it('keys a block by its blockId, which survives a save that recreates the row ids, and by the row id without one', async () => {
-    const rich = (id: number, blockId: string | undefined, body: string): StrapiBlock => ({ id, __component: 'shared.rich-text', blockId, body, html: `<p>${body}</p>` })
+    const rich = (id: number, blockId: string | undefined, body: string): StrapiBlock => withoutUndefined({ id, __component: 'shared.rich-text' as const, blockId, body, html: `<p>${body}</p>` })
     const wrapper = await mountSuspended(StrapiBlocksRenderer, { props: { blocks: [rich(1, 'b-a', 'Alpha'), rich(2, 'b-b', 'Beta')] } })
     const [alpha, beta] = wrapper.findAll('p').map(node => node.element)
     await wrapper.setProps({ blocks: [rich(12, 'b-b', 'Beta'), rich(11, 'b-a', 'Alpha')] })

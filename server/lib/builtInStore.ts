@@ -16,7 +16,7 @@ import { THEME_DIGEST } from '../../modules/theme/registry/constants'
 const Index: z.ZodType<BuiltInIndex> = z.strictObject({
   coreBuild: z.string().min(1).max(200),
   buildTheme: z.string().regex(THEME_ID),
-  themes: z.record(z.string().regex(THEME_ID), z.strictObject({ digest: z.string().regex(COMPILED_DIGEST), version: z.string().max(128), code: z.boolean(), pinned: z.string().regex(THEME_DIGEST).optional() })),
+  themes: z.record(z.string().regex(THEME_ID), z.strictObject({ digest: z.string().regex(COMPILED_DIGEST), version: z.string().max(128), code: z.boolean(), pinned: z.string().regex(THEME_DIGEST).exactOptional() })),
 })
 
 /**

@@ -131,7 +131,7 @@ describe('settleStaticTheme', () => {
     const r = await rig({ registry: fake })
     expect(await settleStaticTheme(r.themeSwitch, { themeId: 'starter' })).toMatchObject({ source: 'built-in', identity: { id: 'starter' } })
     const pinned = await rig({ registry: fake })
-    const theme = await settleStaticTheme(pinned.themeSwitch, { themeId: 'starter', themeVersion: pinned.themeSwitch.status().available.builtIn.find(found => found.id === 'starter')!.version, themeDigest: STARTER_PINNED })
+    const theme = await settleStaticTheme(pinned.themeSwitch, { themeId: 'starter', themeVersion: pinned.themeSwitch.status().available.builtIn.find(found => found.id === 'starter')!.version!, themeDigest: STARTER_PINNED })
     expect(theme).toMatchObject({ source: 'built-in', identity: { id: 'starter', packageDigest: STARTER_PINNED } })
     expect(fake.seen).toHaveLength(0)
   })

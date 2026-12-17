@@ -1,5 +1,6 @@
 import starter from '../../themes/starter/theme.json'
 import { DEFAULT_LAYOUT } from '../../modules/theme/constants'
+import { withoutUndefined } from '../../app/helpers/site'
 import type { ThemeData } from '../../app/interfaces/theme'
 
 // What the server puts in the payload for the active theme (the starter), built from its theme.json so a test sees the real modes,
@@ -18,7 +19,7 @@ const manifest = starter as unknown as {
 export const STARTER_THEME_DATA: ThemeData = {
   id: manifest.id,
   digest: DIGEST,
-  modes: manifest.modes.map(({ id, scheme, name }) => ({ id, scheme, name })),
+  modes: manifest.modes.map(({ id, scheme, name }) => withoutUndefined({ id, scheme, name })),
   images: Object.fromEntries(Object.entries(manifest.images ?? {}).map(([role, file]) => [role, `/_t/${DIGEST}/images/${file}`])),
   layout: { ...DEFAULT_LAYOUT, ...manifest.layout },
   mermaid: manifest.mermaid ?? {},

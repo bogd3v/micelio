@@ -45,7 +45,7 @@ describe('heavy island registry', () => {
     expect(validateHeavyIslands([{ ...valid, saveData: 'maybe' as never }])[0]).toContain('unknown saveData')
     const play: HeavyIsland = { ...valid, id: 'playground', entry: 'mermaid', trigger: 'interaction', budget: 'playground', control: '[data-playground-run]' }
     expect(validateHeavyIslands([play])).toEqual([])
-    expect(validateHeavyIslands([{ ...play, control: undefined }])[0]).toContain('needs a control')
+    expect(validateHeavyIslands([{ ...play, control: undefined! }])[0]).toContain('needs a control')
     expect(validateHeavyIslands([{ ...play, control: 'button.run' }])[0]).toContain('needs a control')
     expect(validateHeavyIslands([{ ...valid, control: '[data-x]' }])[0]).toContain('only an interaction island')
   })

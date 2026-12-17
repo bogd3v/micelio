@@ -248,7 +248,7 @@ describe('parsePage', () => {
     for (const url of ['https://evil.test/showcase', 'http://bogdev.test/x', 'https://bogdev.test.evil.test/', '/showcase', 'javascript:alert(1)']) {
       expect(canonical(url), url).toBeUndefined()
     }
-    expect(parsePage({ ...raw, seo: { ...raw.seo, canonicalURL: 'https://bogdev.test/x' } }, { ...context, siteUrl: undefined })?.seo?.canonicalURL).toBeUndefined()
+    expect(parsePage({ ...raw, seo: { ...raw.seo, canonicalURL: 'https://bogdev.test/x' } }, { ...context, siteUrl: undefined! })?.seo?.canonicalURL).toBeUndefined()
   })
 
   it('keeps the robots meta only when every token is a known directive', () => {

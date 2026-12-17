@@ -71,7 +71,7 @@ export default defineConfig({
   // A missing baseline fails (also in CI): create them with npm run test:theme:update
   updateSnapshots: 'none',
   fullyParallel: true,
-  workers: process.env.E2E_BUILD ? '100%' : undefined,
+  ...(process.env.E2E_BUILD ? { workers: '100%' } : {}),
   // A retry would hide a nondeterministic page: a screenshot that needs one is a bug
   retries: 0,
   reporter: [...(process.env.CI ? [['github'] as const] : []), ['html', { outputFolder: 'playwright-report-theme', open: 'never' }], ...(reportJson ? [['json', { outputFile: reportJson }] as const] : [])],

@@ -73,7 +73,7 @@ test('the keys of the lightbox do not move the carousel behind it', async ({ pag
 const SLIDER_PARTS = ['.myc-slider-prev', '.myc-slider-next', '.myc-slider-count'] as const
 
 test('on a touch screen the slider shows its arrows and its counter at rest', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, colorScheme: 'light' })
+  const context = await browser.newContext({ baseURL: baseURL!, hasTouch: true, isMobile: true, colorScheme: 'light' })
   const page = await context.newPage()
   await page.goto(ARTICLE)
   expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true)

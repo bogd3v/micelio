@@ -8,7 +8,11 @@ class FakeObserver {
   static instances: FakeObserver[] = []
   disconnected = false
   observed: Element[] = []
-  constructor(private readonly callback: Callback, readonly options?: IntersectionObserverInit) {
+  private readonly callback: Callback
+  readonly options: IntersectionObserverInit | undefined
+  constructor(callback: Callback, options?: IntersectionObserverInit) {
+    this.callback = callback
+    this.options = options
     FakeObserver.instances.push(this)
   }
 

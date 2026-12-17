@@ -4,6 +4,7 @@ import { PAGE_SLUG_PATTERN } from '~/constants/pages'
 import { PREVIEW_DRAFT_CONTEXT_KEY } from '~/constants/preview'
 import { localizedPath } from '~/helpers/locale'
 import { previewDraftPath } from '~/helpers/preview'
+import { withoutUndefined } from '~/helpers/site'
 import { declaredAssets, measurePage, weightReport } from '~/helpers/weight'
 import type { PageBytes, SentFile } from '~/helpers/weight'
 import type { Locale, PreviewMode, WeightReport } from '~/interfaces'
@@ -56,7 +57,7 @@ interface RedeemedDraft {
 export async function redeemDraft(event: H3Event, grant: string, kind: 'article' | 'page', documentId: string, measure?: 'reference'): Promise<RedeemedDraft> {
   if (measure && kind !== 'page') throw draftNotFound()
   const populate = kind === 'article' ? ARTICLE_POPULATE : measure ? REFERENCE_PAGE_POPULATE : PAGE_POPULATE
-  const { data, actor, reusableBlock } = await fetchPreviewDraft<PreviewDraftContext['draft']>(event, grant, documentId, { populate }, { allowSystem: true, measure })
+  const { data, actor, reusableBlock } = await fetchPreviewDraft<PreviewDraftContext['draft']>(event, grant, documentId, { populate }, withoutUndefined({ allowSystem: true, measure }))
   return { actor, draft: data, ...(reusableBlock && { reference: reusableBlock }) }
 }
 

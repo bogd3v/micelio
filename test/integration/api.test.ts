@@ -428,7 +428,7 @@ describe('XML output of CMS values', () => {
       expect(feed).toContain('<enclosure url="https://cdn.example.com/x.png?a=1&amp;b=&quot;2&quot;"')
     } finally {
       article.slug = original.slug
-      article.cover = original.cover
+      Object.assign(article, { cover: original.cover })
     }
   })
 })
@@ -1065,9 +1065,9 @@ describe('fields of an article that leave the server', () => {
     const article = mock.articles[0]!
     const original = { cover: article.cover, author: article.author, seo: article.seo, blocks: article.blocks, content: article.content }
     Object.assign(article, { internalNote: extras.internalNote, content: 'legacy body' })
-    article.cover = { ...article.cover!, ...extras } as typeof article.cover
-    article.author = { ...article.author!, ...extras } as typeof article.author
-    article.seo = { ...(article.seo ?? { id: 1, metaTitle: 't', metaDescription: 'd' }), metaSocial: [{ id: 1, socialNetwork: 'Twitter', title: 'x', description: 'y' }], ...extras } as typeof article.seo
+    article.cover = { ...article.cover!, ...extras } as NonNullable<typeof article.cover>
+    article.author = { ...article.author!, ...extras } as NonNullable<typeof article.author>
+    article.seo = { ...(article.seo ?? { id: 1, metaTitle: 't', metaDescription: 'd' }), metaSocial: [{ id: 1, socialNetwork: 'Twitter', title: 'x', description: 'y' }], ...extras } as NonNullable<typeof article.seo>
     article.blocks = [...(article.blocks ?? []), { id: 99, __component: 'shared.unknown', secret: 'x' } as never]
     try {
       const post = await $fetch<Record<string, unknown>>(`/api/posts/${article.slug}`, { query: { locale: 'en' } })
@@ -1086,7 +1086,7 @@ describe('fields of an article that leave the server', () => {
     } finally {
       Object.assign(article, original)
       delete (article as unknown as Record<string, unknown>).internalNote
-      article.content = original.content
+      Object.assign(article, { content: original.content })
     }
   })
 
@@ -1094,8 +1094,8 @@ describe('fields of an article that leave the server', () => {
     const originals = mock.articles.map(article => ({ article, cover: article.cover, author: article.author, content: article.content }))
     for (const { article } of originals) {
       Object.assign(article, { internalNote: extras.internalNote, content: 'legacy body' })
-      article.cover = { ...article.cover!, ...extras } as typeof article.cover
-      article.author = { ...article.author!, ...extras } as typeof article.author
+      article.cover = { ...article.cover!, ...extras } as NonNullable<typeof article.cover>
+      article.author = { ...article.author!, ...extras } as NonNullable<typeof article.author>
     }
     // No locale: its own cache key, so the answer of the page tests below is not served from memory
     try {

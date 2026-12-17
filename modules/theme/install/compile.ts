@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { brotliCompressSync, constants as zlib } from 'node:zlib'
 import { bundleAsync } from 'lightningcss'
+import { withoutUndefined } from '../without-undefined'
 import { DEFAULT_LAYOUT, FONT_ASSET_FILE, IMAGE_FILE, IMAGES_URL, URL_FUNCTIONS } from '../constants'
 import { cssUrls } from '../css-rules'
 import { themeDisplay } from '../display-family'
@@ -213,7 +214,7 @@ function precompressed(files: Map<string, Buffer>): Map<string, Buffer> {
  * @throws `InstallError` with the rule `css`, `url`, `messages`, `assets` or `validation` naming what failed.
  */
 export async function compileTheme({ theme, packageDigest, code, coreBuild, layoutCss = {} }: CompileInput): Promise<CompiledTheme> {
-  const subject = { id: theme.id, version: theme.manifest.version, digest: packageDigest }
+  const subject = withoutUndefined({ id: theme.id, version: theme.manifest.version, digest: packageDigest })
   const key = compileKey(coreBuild)
   const digest = compiledDigest(packageDigest, key)
   if (!COMPILED_DIGEST.test(digest)) throw new InstallError('compile', subject, 'the digest of the entry is malformed')
@@ -265,7 +266,7 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
   const { manifest } = theme
   const palette = buildPalette(manifest)
   for (const { mode, reason } of palette.skipped) warnings.push(`mode "${mode}" is left out of the palette (${reason})`)
-  const runtime: RuntimeData = {
+  const runtime: RuntimeData = withoutUndefined({
     id: manifest.id,
     name: manifest.name,
     version: manifest.version,
@@ -273,7 +274,7 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
     packageDigest,
     contract: formatContractVersion(parseContractVersion(manifest.contract)!),
     code,
-    modes: manifest.modes.map(({ id, scheme, name }) => ({ id, scheme, name })),
+    modes: manifest.modes.map(({ id, scheme, name }) => withoutUndefined({ id, scheme, name })),
     fonts: (manifest.fonts ?? []).map(font => ({ ...font, url: `${base}/fonts/${font.file}` })),
     images: Object.fromEntries(Object.entries(manifest.images ?? {}).map(([role, file]) => [role, `${base}/images/${file}`])),
     layout: { ...DEFAULT_LAYOUT, ...manifest.layout },
@@ -285,7 +286,7 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
     palette: { modes: palette.modes, rules: palette.rules },
     contrast: buildContrastTable(manifest),
     messages,
-  }
+  })
   files.set(ENTRY_FILES.runtime, Buffer.from(JSON.stringify(runtime)))
   return { digest, compileKey: key, files: precompressed(files), warnings }
 }

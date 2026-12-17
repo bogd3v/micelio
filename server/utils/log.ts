@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { H3Event } from 'h3'
+import { withoutUndefined } from '~/helpers/site'
 import { formatLogLine, visitorHash } from '../lib/log'
 import type { LogEntry } from '../lib/log'
 import { clientIp } from './rateLimit'
@@ -37,7 +38,7 @@ function requestContext(event: H3Event): Pick<LogEntry, 'route' | 'requestId' | 
   const route = (event.context.matchedRoute as { path?: string } | undefined)?.path ?? event.path.split('?')[0]
   const address = clientIp(event)
   // No address: one shared hash would read as one visitor
-  return { route, requestId, ...(address !== 'unknown' && { visitor: visitorHash(address, VISITOR_KEY) }) }
+  return withoutUndefined({ route, requestId, ...(address !== 'unknown' && { visitor: visitorHash(address, VISITOR_KEY) }) })
 }
 
 /**

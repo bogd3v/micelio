@@ -13,7 +13,10 @@ export interface ClipboardMock {
 export function mockClipboard(): ClipboardMock {
   const mock: ClipboardMock = { written: [] }
   class FakeClipboardItem {
-    constructor(public readonly data: Record<string, string>) {}
+    readonly data: Record<string, string>
+    constructor(data: Record<string, string>) {
+      this.data = data
+    }
   }
   vi.stubGlobal('ClipboardItem', FakeClipboardItem)
   Object.defineProperty(navigator, 'clipboard', {

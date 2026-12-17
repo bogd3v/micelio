@@ -11,6 +11,7 @@ import RichTextBlock from '~/components/strapi/RichTextBlock.vue'
 import { knownSections } from '~/helpers/pages'
 import { parseSection } from '../../server/schemas/page'
 import { blockMarkers } from '~/helpers/previewBlocks'
+import { withoutUndefined } from '~/helpers/site'
 import { PAGE_SECTION_COMPONENTS } from '~/interfaces'
 import type { PageLink, PageMedia, PageSection, PostListItem } from '~/interfaces'
 
@@ -137,7 +138,7 @@ const sections = {
   scene: (variant: 'background' | 'inline'): PageSection => ({
     __component: 'section.scene',
     variant,
-    model: image('triangle.glb', { mime: 'model/gltf-binary', width: undefined, height: undefined }),
+    model: image('triangle.glb', { mime: 'model/gltf-binary', width: undefined!, height: undefined! }),
     poster: image('triangle-poster.png'),
     alt: 'A green triangle',
     title: 'A scene',
@@ -146,7 +147,7 @@ const sections = {
 }
 
 async function render(section: PageSection, route?: string) {
-  const wrapper = await mountSuspended(SectionRenderer, { props: { sections: [section] }, route })
+  const wrapper = await mountSuspended(SectionRenderer, { props: { sections: [section] }, ...withoutUndefined({ route }) })
   return wrapper
 }
 
@@ -182,7 +183,7 @@ describe('SectionRenderer', () => {
 
   it('marks the root of each rendered section by position only when asked, and a section that renders nothing shifts none', async () => {
     // A list the server did not resolve has no `posts` at all, which renders nothing
-    const empty = { ...sections.postList('cards'), posts: undefined } as PageSection
+    const empty = { ...sections.postList('cards'), posts: undefined } as unknown as PageSection
     const list = [empty, sections.postList('cards'), { __component: 'section.carousel' } as unknown as PageSection, sections.cta('banner')]
     const markers = knownSections(list).map((section, index) => blockMarkers(section.__component, index))
     const marked = await mountSuspended(SectionRenderer, { props: { sections: list, markers } })
@@ -198,8 +199,8 @@ describe('SectionRenderer', () => {
     const grid = (blockId: string | undefined, ids: Array<string | undefined>): PageSection => ({
       __component: 'section.feature-grid',
       variant: 'grid',
-      blockId,
-      items: ids.map((itemId, at) => ({ itemId, title: `Item ${at}${itemId ?? ''}` })),
+      blockId: blockId!,
+      items: ids.map((itemId, at) => withoutUndefined({ itemId, title: `Item ${at}${itemId ?? ''}` })),
     })
     const [one, two, three] = [cta('b-one', 'First'), cta('b-two', 'Second'), cta('b-three', 'Third')]
     const wrapper = await mountSuspended(SectionRenderer, { props: { sections: [one, two, three] } })
@@ -482,7 +483,7 @@ describe('logo cloud', () => {
 
   it('falls back to the logo name as alt text', async () => {
     const section = sections.logoCloud('row') as Extract<PageSection, { __component: 'section.logo-cloud' }>
-    section.logos[1]!.image = { ...svg('x.svg'), alternativeText: undefined }
+    section.logos[1]!.image = { ...svg('x.svg'), alternativeText: undefined! }
     const wrapper = await render(section)
     expect(wrapper.findAll('.myc-section-item')[1]!.get('img').attributes('alt')).toBe('Square Soil')
   })
@@ -591,7 +592,7 @@ describe('pricing', () => {
 
   it('captions an untitled table', async () => {
     const section = sections.pricing('table') as Extract<PageSection, { __component: 'section.pricing' }>
-    section.title = undefined
+    Object.assign(section, { title: undefined })
     const wrapper = await render(section)
     expect(wrapper.get('caption').text()).toBe('Plans and prices')
   })
@@ -688,7 +689,7 @@ describe('post list, #444', () => {
       expect((await render(list({ posts: [] }))).find('section').exists()).toBe(false)
       expect((await render(list({}))).find('section').exists()).toBe(true)
     } finally {
-      config.blogEnabled = original
+      config.blogEnabled = original!
     }
   })
 

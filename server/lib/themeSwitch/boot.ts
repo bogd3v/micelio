@@ -23,7 +23,7 @@ import { createGuardedFetch } from './guardedFetch'
 import { createThemeSwitch } from './switch'
 import { readPins, writePins } from './state'
 import { readTiers } from './tiers'
-import type { SwitchDeps, SwitchInstall, ThemeSwitch } from './types'
+import type { PersistedPins, SwitchDeps, SwitchInstall, ThemeSwitch } from './types'
 
 /** What `startThemeSwitch` needs from the process. */
 export interface StartOptions {
@@ -150,7 +150,7 @@ export function startThemeSwitch(options: StartOptions): StartedSwitch {
     builtInList: () => (options.reread ? listBuiltInThemes(options.builtInDir) : (listed ??= listBuiltInThemes(options.builtInDir))),
     install,
     live: options.live,
-    persist: install ? pins => writePins(install.storeDir, pins) : undefined,
+    ...(install && { persist: (pins: PersistedPins) => writePins(install.storeDir, pins) }),
     onSwitch: options.onSwitch,
     // The catalogue lists the stores again, without the registry, when the site's list or what is installed of it changes
     onList: () => void catalogue.relist(),

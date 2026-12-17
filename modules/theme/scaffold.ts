@@ -1,6 +1,7 @@
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { parseArgs } from 'node:util'
+import { withoutUndefined } from './without-undefined'
 import { themeIdProblem } from './contract'
 
 const STARTER_ID = 'starter'
@@ -20,7 +21,7 @@ export function parseThemeNewArgs(argv: string[]): ThemeNewArgs {
     throw new Error(`${(error as Error).message}\n${USAGE}`, { cause: error })
   }
   if (parsed.positionals.length !== 1) throw new Error(`Expected exactly one theme id, got ${parsed.positionals.length}.\n${USAGE}`)
-  return { id: parsed.positionals[0]!, name: parsed.values.name }
+  return withoutUndefined({ id: parsed.positionals[0]!, name: parsed.values.name })
 }
 
 /** Files whose `starter-` prefix is the theme's own: theme.css and slots/ (symlinks are skipped). */

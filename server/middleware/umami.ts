@@ -1,5 +1,6 @@
 import { unexpectedErrorCause } from '../lib/log'
 import { isUmamiProxyPath } from '~/helpers/analytics'
+import { withoutUndefined } from '~/helpers/site'
 
 /** Headers not passed on to Umami: ones a visitor writes to claim an address (the resolved one is sent instead), and credentials. */
 const DROPPED_HEADERS = [
@@ -55,7 +56,7 @@ export default defineEventHandler(async (event) => {
   }
   const body = raw ? new Uint8Array(raw) : undefined
   try {
-    return await sendProxy(event, new URL(event.path, config.umamiUrl).href, { fetch: fetchWithoutRedirect, fetchOptions: { method: event.method, body, headers } })
+    return await sendProxy(event, new URL(event.path, config.umamiUrl).href, { fetch: fetchWithoutRedirect, fetchOptions: withoutUndefined({ method: event.method, body, headers }) })
   } catch (error: unknown) {
     // The visitor's answer is the error as it was; the log says that analytics, not the page, failed (ASVS V16.3.4)
     // The failure behind the 502 (a TLS or socket error, say) is named without its message or URL

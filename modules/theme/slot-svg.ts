@@ -108,8 +108,13 @@ export type SlotSvgResult = { ok: true, tree: SlotSvgElement } | { ok: false, fa
 
 /** Thrown inside the parser and turned into a failure; never leaves this module. */
 class Refusal extends Error {
-  constructor(readonly at: number, readonly construct: string, reason: string) {
+  readonly at: number
+  readonly construct: string
+
+  constructor(at: number, construct: string, reason: string) {
     super(reason)
+    this.at = at
+    this.construct = construct
   }
 }
 

@@ -52,8 +52,8 @@ describe('siteFromAppConfig favicon', () => {
   })
 
   it('falls back to the theme\'s favicon, and to none', () => {
-    expect(siteFromAppConfig({ ...appSite, favicon: undefined }, '/theme/images/f.svg').favicon).toEqual({ url: '/theme/images/f.svg' })
-    expect(siteFromAppConfig({ ...appSite, favicon: undefined }).favicon).toBeNull()
+    expect(siteFromAppConfig({ ...appSite, favicon: undefined! }, '/theme/images/f.svg').favicon).toEqual({ url: '/theme/images/f.svg' })
+    expect(siteFromAppConfig({ ...appSite, favicon: undefined! }).favicon).toBeNull()
   })
 })
 
