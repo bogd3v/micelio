@@ -55,6 +55,7 @@ export function createInstallLimiter(now: () => number = Date.now): InstallLimit
       const count = (failures.get(key)?.count ?? 0) + 1
       failures.delete(key)
       failures.set(key, { count, until: now() + Math.min(BACKOFF_FIRST_MS * 2 ** (count - 1), BACKOFF_MAX_MS) })
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the map holds more than `BACKOFF_TRACKED` entries here, so it has a first key
       if (failures.size > BACKOFF_TRACKED) failures.delete(failures.keys().next().value as string)
     },
     succeed(pin) {

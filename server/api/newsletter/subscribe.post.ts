@@ -1,4 +1,3 @@
-import type { Locale } from '~/interfaces'
 import { sendConfirmationEmail } from '../../utils/email'
 import { createSubscriber, deleteSubscriber, findSubscriber, hashToken, newConfirmationToken } from '../../utils/subscribers'
 import { ipBucket } from '../../lib/clientIp'
@@ -37,7 +36,7 @@ export default defineEventHandler(async (event): Promise<SubscribeResponse> => {
     })
 
     try {
-      const { site } = await loadSite(language as Locale)
+      const { site } = await loadSite(language)
       await sendConfirmationEmail(email, confirmationToken, language, site.name)
     } catch (error: unknown) {
       // All or nothing: nobody holds the token, so the pending record goes too

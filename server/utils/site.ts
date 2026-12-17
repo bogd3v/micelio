@@ -35,6 +35,7 @@ function siteFediverseHandle(site: Pick<Site, 'modules'>, username?: string): st
 export async function loadSite(locale: Locale, options: { quiet?: boolean } = {}): Promise<LoadedSite> {
   const { runtime } = activeTheme()
   const themeDigest = runtime.digest
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- Nitro's `useAppConfig` does not resolve for the linter; `site` is what `app/app.config.ts` declares
   const defaults = siteFromAppConfig(useAppConfig().site as AppSiteConfig, runtime.images.favicon)
   const requirements = moduleRequirements(useRuntimeConfig())
   let loaded: LoadedSite

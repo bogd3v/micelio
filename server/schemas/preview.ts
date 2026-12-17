@@ -107,7 +107,7 @@ export const contrastQuerySchema = z.object({
  * `measure` is absent, or `reference` on the request of a system grant bound to a reference (ADR 0019, amendment of 2026-11-23; bogd3v/micelio-plugin-core#267). It is no credential: it only selects the `populate` of the draft read, and the CMS's answer must agree with it. Any other value fails, which the route answers with the draft 404.
  */
 export const weightQuerySchema = z.object({
-  locale: z.preprocess(value => value === '' ? undefined : value, z.enum(Object.values(Locale) as [Locale, ...Locale[]], { error: 'Unsupported locale' }).optional()),
+  locale: z.preprocess(value => value === '' ? undefined : value, z.enum(Locale, { error: 'Unsupported locale' }).optional()),
   mode: z.unknown().optional().transform(previewMode),
   measure: z.literal(MEASURE_REFERENCE).optional(),
 })

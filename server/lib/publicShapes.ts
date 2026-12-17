@@ -116,14 +116,15 @@ export const aboutShape: Shape = fields({ id: true, documentId: true, title: tru
  * Keeps in each block the presentation options it exposes and whose value it offers, as strings, and drops the rest (`null` included).
  * Every other field passes as it is, and so does a content field with an option's name (`CONTENT_OPTION_NAMES`: the `columns` of a table).
  */
-function keepValidOptions<B extends { __component: string }>(blocks: B[] | null | undefined): B[] | null | undefined {
-  return blocks?.map((block) => {
+function keepValidOptions<B extends { __component: string }>(blocks: B[]): B[] {
+  return blocks.map((block) => {
     const content = CONTENT_OPTION_NAMES[block.__component] ?? []
     const kept = Object.fromEntries(Object.entries(block).filter(([key]) => content.includes(key) || !(BLOCK_OPTION_NAMES as readonly string[]).includes(key)))
     for (const name of exposedOptions(block.__component)) {
       const value = parseOption(block.__component, name, (block as Record<string, unknown>)[name])
       if (value !== undefined) kept[name] = value
     }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `kept` is `block` with the options it does not offer left out, which `fromEntries` cannot say
     return kept as unknown as B
   })
 }
@@ -140,19 +141,22 @@ export function playgroundPositions(blocks: RawStrapiArticle['blocks']): number[
 
 /** A full article as the CMS sent it, reduced to the fields the article page reads. */
 export function publicArticle(article: RawStrapiArticle): RawStrapiArticle {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `allow` keeps the fields of the shape, which follows this interface; their values are the CMS's, not verified
   const result = allow(article, articleShape) as RawStrapiArticle
-  return result?.blocks ? { ...result, blocks: keepValidOptions(result.blocks) as NonNullable<RawStrapiArticle['blocks']> } : result
+  return result?.blocks ? { ...result, blocks: keepValidOptions(result.blocks) } : result
 }
 
 /** An article of a list, reduced to the fields a card reads. */
 export function publicPostCard(article: RawStrapiArticle): PostListItem {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `allow` keeps the fields of the shape, which follows this interface; their values are the CMS's, not verified
   return allow(article, cardShape) as PostListItem
 }
 
 /** The About page as the CMS sent it, reduced to the fields its blocks render. */
 export function publicAbout(about: StrapiAbout): StrapiAbout {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `allow` keeps the fields of the shape, which follows this interface; their values are the CMS's, not verified
   const result = allow(about, aboutShape) as StrapiAbout
-  return result?.blocks ? { ...result, blocks: keepValidOptions(result.blocks) as StrapiAbout['blocks'] } : result
+  return result?.blocks ? { ...result, blocks: keepValidOptions(result.blocks) } : result
 }
 
 /**
@@ -181,10 +185,12 @@ export const draftRowShape: Shape = fields({
 
 /** A page of the flat comments list: the envelope reduced to `data` and `pagination`, and each comment made public with `toPublicComments`. */
 export function publicCommentsPage(response: CommentsResponse): CommentsResponse {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `allow` keeps the fields of the shape, which follows this interface; their values are the CMS's, not verified
   return { ...allow(response, commentsPageShape) as CommentsResponse, data: toPublicComments(response?.data ?? []) }
 }
 
 /** A row of the drafts list as the CMS sent it, reduced to the keys the list shows. */
 export function publicDraftRow(row: DraftListItem): DraftListItem {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `allow` keeps the fields of the shape, which follows this interface; their values are the CMS's, not verified
   return allow(row, draftRowShape) as DraftListItem
 }

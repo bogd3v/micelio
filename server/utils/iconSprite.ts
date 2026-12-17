@@ -80,6 +80,6 @@ async function symbolsFor(requests: Iterable<IconRequest>, sources: IconSources)
  */
 export async function withIconSymbols<T extends object>(body: T, event: H3Event): Promise<T & { iconSymbols?: Record<string, string> }> {
   const requests = iconRequestsIn(body)
-  const symbols = await symbolsFor(requests, iconSources((event.context.activeTheme as BuiltInTheme | undefined) ?? activeTheme()))
+  const symbols = await symbolsFor(requests, iconSources(event.context.activeTheme ?? activeTheme()))
   return symbols.size === 0 ? body : { ...body, iconSymbols: Object.fromEntries(symbols) }
 }

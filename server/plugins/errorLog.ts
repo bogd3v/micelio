@@ -1,4 +1,5 @@
 import { isError } from 'h3'
+import { fieldOf } from '../../modules/theme/fields'
 import { unexpectedErrorCause } from '../lib/log'
 import { withoutUndefined } from '~/helpers/site'
 
@@ -13,15 +14,17 @@ const CRASH_TAGS = ['uncaughtException', 'unhandledRejection']
  */
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('error', (error, context) => {
-    const { unhandled, fatal } = error as { unhandled?: boolean, fatal?: boolean }
-    const tags = (context as { tags?: string[] } | undefined)?.tags ?? []
-    const crashed = tags.some(tag => CRASH_TAGS.includes(tag))
+    const unhandled = fieldOf(error, 'unhandled')
+    const fatal = fieldOf(error, 'fatal')
+    // Nitro puts `tags` on the context of this hook and does not type them
+    const tags = fieldOf(context, 'tags')
+    const crashed = Array.isArray(tags) && tags.some((tag: unknown) => typeof tag === 'string' && CRASH_TAGS.includes(tag))
     if (!unhandled && !crashed && isError(error)) {
       if (!fatal) return
       // A deliberate refusal that asks Nuxt for its error page (a page's 404) is not a bug
       if (typeof error.statusCode === 'number' && error.statusCode < 500) return
     }
     // The cause is the error's name and code: its message can hold a URL or a value the visitor sent
-    logError('server.unhandled', 'An unexpected error was not handled', withoutUndefined({ event: context?.event, cause: unexpectedErrorCause(error.cause ?? error) }))
+    logError('server.unhandled', 'An unexpected error was not handled', withoutUndefined({ event: context?.event, cause: unexpectedErrorCause(fieldOf(error, 'cause') ?? error) }))
   })
 })

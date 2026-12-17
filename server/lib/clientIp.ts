@@ -139,6 +139,7 @@ function privateRanges(): BlockList {
  */
 export function parseTrustProxy(raw: unknown): TrustProxy {
   // Nitro runs env values through destr: `false`, `0`, `2` and `true` arrive as boolean or number
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- the setting is a string, or the boolean or number destr made of it; any other value reads as its text, which is refused below
   const value = String(raw ?? '').trim().toLowerCase()
   if (value === '' || value === 'private') return { kind: 'peers', trusted: privateRanges() }
   if (value === 'false' || value === '0' || value === 'none') return { kind: 'none' }
@@ -267,6 +268,7 @@ export function internalClientIp(
  * secret is used exactly as written (the CMS compares it untrimmed).
  */
 export function forwardHeaders(secret: unknown, ip: string | null | undefined): Record<string, string> {
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- the setting is a string, or what destr made of it; it is used as its text
   const value = secret === undefined || secret === null ? '' : String(secret)
   if (!value) return {}
   if (value.length < MIN_FORWARDER_SECRET_LENGTH) {

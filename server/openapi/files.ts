@@ -55,6 +55,7 @@ function routeFilesUnder(root: string, directory: string): string[] {
 
 function declaredVersion(text: string): string | undefined {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the committed document is not verified: its version is only compared and printed
     return (JSON.parse(text) as { info?: { version?: string } }).info?.version
   } catch {
     // Not JSON: the caller reports the document as out of date

@@ -34,7 +34,7 @@ function write(level: LogEntry['level'], eventName: string, message: string, opt
 }
 
 function requestContext(event: H3Event): Pick<LogEntry, 'route' | 'requestId' | 'visitor'> {
-  const requestId = (event.context.micelioRequestId ??= randomUUID()) as string
+  const requestId = (event.context.micelioRequestId ??= randomUUID())
   const route = (event.context.matchedRoute as { path?: string } | undefined)?.path ?? event.path.split('?')[0]
   const address = clientIp(event)
   // No address: one shared hash would read as one visitor

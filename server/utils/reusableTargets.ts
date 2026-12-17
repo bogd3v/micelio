@@ -3,6 +3,7 @@ import qs from 'qs'
 import { REUSABLE_BLOCK_POPULATE } from '../lib/constants'
 import { parseReusableTarget } from '../schemas/page'
 import type { PageContext } from '../schemas/page'
+import { fieldOf } from '../../modules/theme/fields'
 
 /** The entries of the reusable blocks the CMS answered, as it sent them, by document id; a document id it did not answer has none. */
 export type ReusableTargetEntries = ReadonlyMap<string, unknown>
@@ -45,7 +46,7 @@ export async function readReusableTargets(documentIds: readonly string[], locale
   try {
     const response = await strapiFetch<{ data?: unknown }>(`/api/reusable-blocks?${query}`, event ? { event } : {})
     for (const entry of Array.isArray(response.data) ? response.data : []) {
-      const documentId = (entry as { documentId?: unknown } | null)?.documentId
+      const documentId = fieldOf(entry, 'documentId')
       if (typeof documentId === 'string' && documentIds.includes(documentId)) entries.set(documentId, entry)
     }
   } catch (error: unknown) {

@@ -137,20 +137,21 @@ export async function fetchPreviewDraft<T>(event: H3Event, grant: string, docume
  * Reads `event.context` only, which a server middleware fills from the parent request in process (ADR 0019, amendment of 2026-10-25) and no header, cookie, query or body can set. A draft of another document or another kind is the draft 404: a sub-request never reads a draft it was not made for.
  */
 export function previewContextDraft<T>(event: H3Event, kind: PreviewDraftContext['kind'], documentId: string): T | null {
-  const context = event.context[PREVIEW_DRAFT_CONTEXT_KEY] as PreviewDraftContext | undefined
+  const context = event.context[PREVIEW_DRAFT_CONTEXT_KEY]
   if (!context) return null
   if (context.kind !== kind || context.documentId !== documentId) throw draftNotFound()
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the draft is as the CMS sent it, not verified: the caller names what its route shapes
   return context.draft as T
 }
 
 /** The reusable block whose draft the copy the weight route redeemed carries (a grant bound to a reference), or `null` for every other request; read from `event.context` only, as `previewContextDraft`. */
 export function previewContextReference(event: H3Event): PreviewReference | null {
-  return (event.context[PREVIEW_DRAFT_CONTEXT_KEY] as PreviewDraftContext | undefined)?.reference ?? null
+  return event.context[PREVIEW_DRAFT_CONTEXT_KEY]?.reference ?? null
 }
 
 /** The published targets the weight route read once for its report (`PreviewDraftContext.targets`), or `null` for every other request; read from `event.context` only, as `previewContextDraft`. */
 export function previewContextTargets(event: H3Event): ReadonlyMap<string, unknown> | null {
-  return (event.context[PREVIEW_DRAFT_CONTEXT_KEY] as PreviewDraftContext | undefined)?.targets ?? null
+  return event.context[PREVIEW_DRAFT_CONTEXT_KEY]?.targets ?? null
 }
 
 /** What a draft answer carries to say the request came with a valid grant: the admin origin the frame may talk to. */

@@ -32,9 +32,14 @@ function queryForms(event: H3Event): string[] {
   return [...forms].filter(form => form.length > 1).sort((a, b) => b.length - a.length)
 }
 
+/** `text` without any of `forms`. */
+function scrubText(text: string, forms: string[]): string {
+  return forms.reduce((rest, form) => rest.replaceAll(form, ''), text)
+}
+
 /** A copy of `value` whose strings, in plain objects and arrays at any depth, no longer hold any of `forms`. */
 function scrub(value: unknown, forms: string[], seen = new WeakSet<object>()): unknown {
-  if (typeof value === 'string') return forms.reduce((text, form) => text.replaceAll(form, ''), value)
+  if (typeof value === 'string') return scrubText(value, forms)
   if (!value || typeof value !== 'object' || seen.has(value)) return value
   seen.add(value)
   if (Array.isArray(value)) return value.map(item => scrub(item, forms, seen))
@@ -45,6 +50,7 @@ function scrub(value: unknown, forms: string[], seen = new WeakSet<object>()): u
 /** Removes `forms` from the members of the error that the handlers write into an answer: `message`, `statusMessage`, `statusText` and `data`. */
 function scrubError(error: unknown, forms: string[]): void {
   if (!error || typeof error !== 'object') return
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- an error is an object of any class: its members are read and written by name, as `unknown`
   const members = error as Record<string, unknown>
   for (const key of ['message', 'statusMessage', 'statusText', 'data']) {
     if (members[key] === undefined) continue
@@ -64,7 +70,7 @@ function scrubError(error: unknown, forms: string[]): void {
  */
 function withoutQuery(res: DefaultResponse, forms: string[]): DefaultResponse {
   const body = scrub(res.body, forms)
-  const statusText = scrub(res.statusText, forms) as string
+  const statusText = scrubText(res.statusText, forms)
   if (!body || typeof body !== 'object' || !('url' in body) || typeof body.url !== 'string' || !URL.canParse(body.url)) return { ...res, statusText, body }
   const url = new URL(body.url)
   url.search = ''

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../modules/theme/fields'
 import { InstallError } from '../../../modules/theme/install/error'
 import { installedEntry, installedVersion } from '../../../modules/theme/install/installed'
 import { parseRuntime } from '../../../modules/theme/install/runtime'
@@ -142,7 +143,7 @@ function themeOfEntry(entry: LoadedEntry, pin: ThemePin): BuiltInTheme {
   try {
     runtime = parseRuntime(file, entry.manifest.digest)
   } catch (error) {
-    throw new SwitchError('integrity', oneLine((error as Error).message))
+    throw new SwitchError('integrity', oneLine(errorMessage(error)))
   }
   if (entry.manifest.packageDigest !== pin.digest || runtime.id !== pin.id || entry.manifest.id !== pin.id) throw new SwitchError('integrity', 'the installed entry is not the pinned package')
   if (entry.manifest.code || runtime.code) throw new SwitchError('code', 'the theme ships code, which only an image built with it can run')
@@ -220,7 +221,7 @@ export function createThemeSwitch(deps: SwitchDeps, limiter: InstallLimiter = cr
       try {
         await persist(pins)
       } catch (cause) {
-        deps.warn('theme.persist', 'The active theme and the list of installed themes could not be saved; a restart starts on the default theme until the site settings are read', oneLine((cause as Error).message))
+        deps.warn('theme.persist', 'The active theme and the list of installed themes could not be saved; a restart starts on the default theme until the site settings are read', oneLine(errorMessage(cause)))
       }
     })()
   }
@@ -488,7 +489,7 @@ export function createThemeSwitch(deps: SwitchDeps, limiter: InstallLimiter = cr
         try {
           found = await local(pin)
         } catch (cause) {
-          deps.warn('theme.restore', 'A remembered theme could not be loaded', oneLine((cause as Error).message))
+          deps.warn('theme.restore', 'A remembered theme could not be loaded', oneLine(errorMessage(cause)))
         }
         if (found === null) continue
         if (role === 'lastGood') {

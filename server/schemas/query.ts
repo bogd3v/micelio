@@ -24,7 +24,7 @@ function lowerTrimmed(value: unknown): unknown {
   return typeof value === 'string' ? blank(value.trim().toLowerCase()) : value
 }
 
-const locale = z.preprocess(blank, z.enum(Object.values(Locale) as [Locale, ...Locale[]], { error: 'Unsupported locale' }).optional())
+const locale = z.preprocess(blank, z.enum(Locale, { error: 'Unsupported locale' }).optional())
 const slug = z.preprocess(lowerTrimmed, z.string({ error: 'Invalid slug' }).regex(SLUG_PATTERN, 'Invalid slug').optional())
 const searchText = z.preprocess(blank, z.string({ error: 'Invalid search' }).trim().max(MAX_SEARCH_LENGTH, 'Search is too long').optional())
 const content = z.unknown().optional().transform(isContentSearch)

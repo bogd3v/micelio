@@ -5,6 +5,7 @@ import { DRAFT_PAGE_POPULATE } from '../../../lib/constants'
 import { parseDraftPage } from '../../../schemas/page'
 import { previewContextTargets } from '../../../utils/preview'
 import { resolveReusableTargets, withReusableTargets } from '../../../utils/reusableTargets'
+import { fieldOf } from '../../../../modules/theme/fields'
 
 export default defineEventHandler(async (event): Promise<DraftPageResponse> => {
   preventCaching(event)
@@ -20,8 +21,7 @@ export default defineEventHandler(async (event): Promise<DraftPageResponse> => {
     raw = inherited ?? (await fetchPreviewDraft<unknown>(event, grant!, documentId, { populate: DRAFT_PAGE_POPULATE })).data
     // The weight report renders the draft once per block without it (`withoutIndex`); only a grant may ask
     const without = withoutIndex(getQuery(event).without)
-    const sections = (raw as { sections?: unknown } | null)?.sections
-    if (without !== undefined && Array.isArray(sections)) raw = { ...raw as object, sections: sections.filter((_, index) => index !== without) }
+    if (without !== undefined && typeof raw === 'object' && raw !== null && 'sections' in raw && Array.isArray(raw.sections)) raw = { ...raw, sections: raw.sections.filter((_, index) => index !== without) }
   } else {
     const jwt = editorSession(event)
     const query = qs.stringify({ status: 'draft', locale, populate: DRAFT_PAGE_POPULATE }, { skipNulls: true })
@@ -38,6 +38,6 @@ export default defineEventHandler(async (event): Promise<DraftPageResponse> => {
   const read = inherited ? previewContextTargets(event) : null
   const sections = read ? withReusableTargets(parsed.sections, read, context) : await resolveReusableTargets(parsed.sections, locale, context, event)
   const page: DraftPage = { ...parsed, sections: await resolvePostLists(sections, locale) }
-  const updatedAt = (raw as { updatedAt?: unknown }).updatedAt
+  const updatedAt = fieldOf(raw, 'updatedAt')
   return { page, updatedAt: typeof updatedAt === 'string' ? updatedAt : null, ...(grant && { preview: draftPreview() }) }
 })

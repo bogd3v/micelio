@@ -5,6 +5,7 @@ import type { Rgb } from '~/helpers/color'
 import type { AccentColors, SiteTheme, ThemeSettings } from '~/interfaces/site'
 import { displayFontId } from './displayFonts'
 import type { ContrastRule, ModePalette } from '../../modules/theme/types'
+import { fieldOf } from '../../modules/theme/fields'
 
 // Pure: the theme Strapi asks for, checked against the built theme (ADR 0005, section 8). Nothing here reads a request.
 
@@ -44,6 +45,7 @@ export function resetThemeLog(): void {
 type Derived = Record<'accent' | 'accent-soft' | 'accent-hover' | 'on-accent', Rgb>
 
 function rgb(hex: string): Rgb {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- every caller passes `#rrggbb`: a color of the built palette, a validated accent or `toHex`
   return parseHex(hex) as Rgb
 }
 
@@ -90,12 +92,13 @@ function passes(accent: Rgb, mode: ModePalette, rules: ContrastRule[]): boolean 
   const moved = followers(derived, mode)
   const colorOf = (role: string): Rgb | undefined => {
     if (Object.hasOwn(moved, role)) return moved[role]
-    const value = (mode as unknown as Record<string, unknown>)[role]
+    const value = fieldOf(mode, role)
     return typeof value === 'string' && value.startsWith('#') ? rgb(value) : undefined
   }
   return rules.every((rule) => {
     const follows = rule.role in derived || (rule.role === 'link' && mode.linkIsAccent) || (rule.role === 'focus' && mode.focusIsAccent)
     if (!follows) return true
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a role that follows the accent is one of `moved`, so it has a color
     const fg = colorOf(rule.role) as Rgb
     return rule.surfaces.every((surface) => {
       const bg = colorOf(surface)

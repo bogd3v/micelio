@@ -70,7 +70,7 @@ export const DISPLAY_FONT_RULE = new RegExp(`^${FONT_FACE}(?:${FALLBACK_FACE})+:
 
 /** The enum value as a font, or undefined for anything else (inherited keys included). */
 export function displayFontId(value: unknown): DisplayFont | undefined {
-  return typeof value === 'string' && (DISPLAY_FONTS as readonly string[]).includes(value) ? value as DisplayFont : undefined
+  return DISPLAY_FONTS.find(font => font === value)
 }
 
 /**

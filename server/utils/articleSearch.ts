@@ -2,7 +2,11 @@ import type { H3Event } from 'h3'
 import type { SearchMatch, SearchPostResult } from '~/interfaces'
 
 const SEARCH_TIMEOUT_MS = 3000
-const MATCHES = new Set<SearchMatch>(['title', 'description', 'content'])
+const MATCHES: ReadonlySet<unknown> = new Set<SearchMatch>(['title', 'description', 'content'])
+
+function isSearchMatch(value: unknown): value is SearchMatch {
+  return MATCHES.has(value)
+}
 
 /** The most results one search returns: a larger `limit` is cut to it. */
 export const SEARCH_MAX_RESULTS = 50
@@ -34,7 +38,7 @@ function toResult(row: UpstreamSearchRow): SearchPostResult | null {
   const documentId = text(row.documentId)
   const slug = text(row.slug)
   if (!documentId || !slug) return null
-  const matchedIn = MATCHES.has(row.matchedIn as SearchMatch) ? row.matchedIn as SearchMatch : 'title'
+  const matchedIn = isSearchMatch(row.matchedIn) ? row.matchedIn : 'title'
   return {
     documentId,
     slug,

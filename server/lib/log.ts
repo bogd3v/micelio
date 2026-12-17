@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { logText } from '../utils/upstreamError'
+import { fieldOf } from '../../modules/theme/fields'
 
 /** One line of the server log, before it is written (docs/security.md, "Logs"). */
 export interface LogEntry {
@@ -27,7 +28,7 @@ export interface LogEntry {
  */
 export function unexpectedErrorCause(error: unknown): string {
   if (!(error instanceof Error)) return 'unknown error'
-  const code = (error as { code?: unknown }).code
+  const code = fieldOf(error, 'code')
   return logText(typeof code === 'string' ? `${error.name} (${code})` : error.name)
 }
 

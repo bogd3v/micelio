@@ -108,8 +108,8 @@ function sortedEntries<T>(record: Record<string, T>): [string, T][] {
   return Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
-function jsonSchemaOf(schema: z.ZodType): JsonSchema {
-  const { $schema: _dialect, ...rest } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) as JsonSchema
+function jsonSchemaOf(schema: z.ZodType): JsonSchema & { required?: string[], properties?: Record<string, unknown> } {
+  const { $schema: _dialect, ...rest } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' })
   return rest
 }
 
@@ -119,8 +119,8 @@ function parametersOf(route: RouteEntry): Record<string, unknown>[] {
   const fromSchema = (schema: z.ZodType | undefined, location: ParameterLocation): Record<string, unknown>[] => {
     if (!schema) return []
     const json = jsonSchemaOf(schema)
-    const required = new Set((json.required as string[] | undefined) ?? [])
-    return Object.entries((json.properties ?? {}) as Record<string, JsonSchema>).map(([name, property]) => {
+    const required = new Set(json.required ?? [])
+    return Object.entries(json.properties ?? {}).map(([name, property]) => {
       const spec = specs.find(candidate => candidate.name === name && candidate.in === location)
       if (spec) used.add(spec)
       return {
@@ -149,12 +149,14 @@ function responseSchemaOf(schema: z.ZodType, components: Record<string, JsonSche
   // The refs are rewritten on the serialized text because they can sit at any depth.
   const { $schema: _dialect, $defs, ...body } = z.toJSONSchema(schema, { io: 'output', unrepresentable: 'any' }) as JsonSchema & { $defs?: Record<string, JsonSchema> }
   for (const [name, definition] of Object.entries($defs ?? {})) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a JSON Schema with its `$ref`s rewritten is a JSON Schema
     const rewritten = JSON.parse(JSON.stringify(definition).replaceAll(DEFS_PREFIX, COMPONENTS_PREFIX)) as JsonSchema
     if (name === 'Problem' || (components[name] && JSON.stringify(components[name]) !== JSON.stringify(rewritten))) {
       throw new Error(`Two different response schemas are named ${name}; give each its own \`.meta({ id })\`.`)
     }
     components[name] = rewritten
   }
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a JSON Schema with its `$ref`s rewritten is a JSON Schema
   return JSON.parse(JSON.stringify(body).replaceAll(DEFS_PREFIX, COMPONENTS_PREFIX)) as JsonSchema
 }
 

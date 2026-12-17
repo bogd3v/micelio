@@ -46,6 +46,7 @@ export default defineEventHandler(async (event) => {
   async function fetchArticles(params: Record<string, unknown>): Promise<StrapiPaginatedResponse<RawStrapiArticle[]>> {
     const queryString = qs.stringify({ populate: POST_CARD_POPULATE, locale, ...params }, { skipNulls: true })
     const response = await strapiFetch<StrapiPaginatedResponse<RawStrapiArticle[]>>(`/api/articles?${queryString}`, { event })
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a card is the CMS's article reduced to the fields a card reads; this route reads only fields that both types have
     return { ...response, data: response.data.map(publicPostCard) as RawStrapiArticle[] }
   }
 
