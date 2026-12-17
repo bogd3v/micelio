@@ -311,6 +311,16 @@ describe('where a registry may send the client', () => {
     expect(error.message).toContain('token realm')
   })
 
+  it('refuses a token service that answers null as one that returned no token', async () => {
+    const stub = answering(url => url.includes('/token')
+      ? new Response('null')
+      : new Response(null, { status: 401, headers: { 'www-authenticate': 'Bearer realm="https://registry.example.test/token",service="x"' } }))
+    const registry = createRegistry({ registry: 'registry.example.test/themes', identity: TEST_IDENTITY, verifier: stubVerifier, fetch: stub })
+    const error = await failure(() => registry.resolve('sample'))
+    expect(error.failure).toBe('registry')
+    expect(error.detail).toBe('the token service returned no usable token')
+  })
+
   it('does not follow a redirect for anything but a blob', async () => {
     const stub = answering(() => new Response(null, { status: 302, headers: { location: 'https://elsewhere.example.test/x' } }))
     const registry = createRegistry({ registry: 'registry.example.test/themes', identity: TEST_IDENTITY, verifier: stubVerifier, fetch: stub })

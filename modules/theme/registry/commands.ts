@@ -5,6 +5,7 @@ import { cacheDir, cacheGet, cacheGetBundle, cachePut, cachePutBundle } from './
 import { createRegistry } from './client'
 import { DEFAULT_REGISTRY, LOCK_FILE, MAX_COMPRESSED_BYTES, PULLED_THEMES_DIR } from './constants'
 import { RegistryError } from './error'
+import { errorMessage, fieldOf } from '../fields'
 import { identityFor } from './identity'
 import { formatLock, readLock, writeLock } from './lock'
 import { checkIdentity, pruneThemes, writeTheme } from './materialize'
@@ -39,7 +40,7 @@ export interface PulledTheme extends ThemePin {
 /** The version of the core at `root`, from its `package.json`; `undefined` when it cannot be read, which makes every `incompatible` version skipped. */
 export function coreVersion(root: string): string | undefined {
   try {
-    const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version?: unknown }
+    const version = fieldOf(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')), 'version')
     return typeof version === 'string' ? version : undefined
   } catch {
     return undefined // not a core checkout: the client then skips every version marked incompatible
@@ -98,7 +99,7 @@ function inspect(pin: ThemePin, data: Uint8Array): { unpacked: UnpackedTheme, co
     return { unpacked, ...checkIdentity(pin, unpacked) }
   } catch (error) {
     if (error instanceof RegistryError) throw error
-    throw new RegistryError('digest', (error as Error).message, pin, { cause: error })
+    throw new RegistryError('digest', errorMessage(error), pin, { cause: error })
   }
 }
 
@@ -122,19 +123,19 @@ export async function addTheme(context: RegistryContext, spec: string): Promise<
     const data = readFileSync(file)
     const digest = sha256(data)
     const unpacked = unpackTheme(data, { digest })
-    let manifest: Record<string, unknown>
+    let manifest: unknown
     try {
-      manifest = JSON.parse(new TextDecoder().decode(unpacked.files.get('theme.json'))) as Record<string, unknown>
+      manifest = JSON.parse(new TextDecoder().decode(unpacked.files.get('theme.json'))) as unknown
     } catch (error) {
       throw new RegistryError('identity', 'theme.json is not valid JSON', {}, { cause: error })
     }
-    const pin = assertPin({ id: manifest.id, version: manifest.version, digest })
+    const pin = assertPin({ id: fieldOf(manifest, 'id'), version: fieldOf(manifest, 'version'), digest })
     const { contract } = checkIdentity(pin, unpacked)
     cachePut(digest, data, context.cacheDir)
     id = pin.id
     entry = { version: pin.version, digest, contract, tier: 'local', distribution: 'file', registry: null, code: unpacked.code }
   } else {
-    const [name = '', range, extra] = spec.split('@') as [string, string | undefined, string | undefined]
+    const [name = '', range, extra] = spec.split('@')
     if (extra !== undefined) throw new RegistryError('pin', 'a theme is <id> or <id>@<range>, with one @')
     const registry = context.registryFor(context.registry)
     const resolved = await registry.resolve(name, range)

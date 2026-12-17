@@ -37,6 +37,7 @@ function folderFiles(dir: string, prefix = ''): string[] {
 
 function readManifest(dir: string): ThemeManifest {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- not checked here: `id` and `version` are read from it before `checkTheme` or `themeProblems` validates it
     return JSON.parse(readFileSync(join(dir, THEME_JSON), 'utf8')) as ThemeManifest
   } catch {
     throw new InstallError('source', {}, 'theme.json is missing or is not valid JSON')

@@ -45,6 +45,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function textOf(value: unknown): string {
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- what a job wrote may not be text: the report shows it as `String` writes it
+  return String(value ?? '')
+}
+
 function clip(message: string): string {
   const plain = message.replace(ANSI, '').trim()
   return plain.length > MESSAGE_MAX ? `${plain.slice(0, MESSAGE_MAX - 1)}…` : plain || '(no message)'
@@ -52,7 +57,7 @@ function clip(message: string): string {
 
 function issuesOf(list: unknown, check: AdmissionIssue['check']): AdmissionIssue[] {
   if (!Array.isArray(list)) return []
-  return list.filter(isRecord).map(issue => ({ check, kind: typeof issue.kind === 'string' ? issue.kind.slice(0, 64) : 'other', message: clip(String(issue.message ?? '')) }))
+  return list.filter(isRecord).map(issue => ({ check, kind: typeof issue.kind === 'string' ? issue.kind.slice(0, 64) : 'other', message: clip(textOf(issue.message)) }))
 }
 
 /** The kind of a performance problem: third-party requests are their own kind (ADR 0005, section 9), FOUC and islands are `budget` like the rest. */
@@ -71,13 +76,13 @@ function performanceRun(input: PerformanceInput, errors: AdmissionIssue[], warni
   if (typeof result.displayFont === 'string') run.displayFont = result.displayFont
   let failed = false
   for (const problem of Array.isArray(result.problems) ? result.problems.filter(isRecord) : []) {
-    const issue: AdmissionIssue = { check: 'performance', kind: performanceKind(problem.metric), mode: input.mode, message: clip(String(problem.message ?? '')) }
+    const issue: AdmissionIssue = { check: 'performance', kind: performanceKind(problem.metric), mode: input.mode, message: clip(textOf(problem.message)) }
     if (problem.level === 'error') {
       errors.push(issue)
       failed = true
     } else warnings.push(issue)
   }
-  const pages = result.pages.filter(isRecord).map(page => ({ page: String(page.page ?? ''), path: String(page.path ?? ''), metrics: isRecord(page.metrics) ? page.metrics : {} }))
+  const pages = result.pages.filter(isRecord).map(page => ({ page: textOf(page.page), path: textOf(page.path), metrics: isRecord(page.metrics) ? page.metrics : {} }))
   return { ...run, status: failed ? 'failed' : 'passed', pages, ...(isRecord(result.islands) && { islands: result.islands }) }
 }
 
@@ -89,6 +94,11 @@ function qualityKind(file: string): string {
 }
 
 interface PlaywrightTest { projectName?: unknown, status?: unknown, results?: unknown }
+
+/** An entry of a spec's `tests`: its fields are read as optional, which anything but `null` allows. */
+function assertPlaywrightTest(value: unknown): asserts value is PlaywrightTest {
+  if (value === null || value === undefined) throw new TypeError(`an entry of "tests" in Playwright's report is ${String(value)}`)
+}
 
 /** Walks Playwright's JSON report: counts per spec file, and one error per failed test with the message the run printed. */
 function qualityResult(input: ReportInput, errors: AdmissionIssue[]): AdmissionQuality {
@@ -104,23 +114,25 @@ function qualityResult(input: ReportInput, errors: AdmissionIssue[]): AdmissionQ
       const specFile = typeof spec.file === 'string' ? spec.file : file
       const count = counts.get(specFile) ?? { passed: 0, failed: 0, skipped: 0 }
       counts.set(specFile, count)
-      for (const test of (Array.isArray(spec.tests) ? spec.tests : []) as PlaywrightTest[]) {
+      const tests: unknown[] = Array.isArray(spec.tests) ? spec.tests : []
+      for (const test of tests) {
+        assertPlaywrightTest(test)
         if (test.status === 'skipped') count.skipped++
         else if (test.status === 'expected') count.passed++
         else {
           count.failed++
           const results = Array.isArray(test.results) ? test.results.filter(isRecord) : []
           const last = results.at(-1)
-          const error = isRecord(last?.error) ? String(last.error.message ?? '') : 'failed'
-          errors.push({ check: 'quality', kind: qualityKind(specFile), mode: typeof test.projectName === 'string' ? test.projectName : undefined, message: clip(`${String(test.projectName ?? '')} › ${specFile} › ${String(spec.title ?? '')}: ${error}`) })
+          const error = isRecord(last?.error) ? textOf(last.error.message) : 'failed'
+          errors.push({ check: 'quality', kind: qualityKind(specFile), mode: typeof test.projectName === 'string' ? test.projectName : undefined, message: clip(`${textOf(test.projectName)} › ${specFile} › ${textOf(spec.title)}: ${error}`) })
         }
       }
     }
     for (const child of Array.isArray(suite.suites) ? suite.suites.filter(isRecord) : []) walk(child, typeof child.file === 'string' ? child.file : file)
   }
-  for (const suite of report.suites.filter(isRecord)) walk(suite, typeof suite.file === 'string' ? suite.file : String(suite.title ?? ''))
+  for (const suite of report.suites.filter(isRecord)) walk(suite, typeof suite.file === 'string' ? suite.file : textOf(suite.title))
   // Errors outside any test: the web server did not start, a config error
-  for (const error of Array.isArray(report.errors) ? report.errors.filter(isRecord) : []) errors.push({ check: 'quality', kind: 'run', message: clip(String(error.message ?? '')) })
+  for (const error of Array.isArray(report.errors) ? report.errors.filter(isRecord) : []) errors.push({ check: 'quality', kind: 'run', message: clip(textOf(error.message)) })
   const specs = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([file, count]) => ({ file, ...count }))
   const failed = specs.some(spec => spec.failed > 0) || (Array.isArray(report.errors) && report.errors.length > 0)
   // A run where nothing passed proves nothing (a misapplied filter, a theme with no modes): never a pass

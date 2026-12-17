@@ -8,8 +8,9 @@ type Triple = [number, number, number]
 /** Splits a version into its numbers and its pre-release identifiers; `null` when it is not strict semver. */
 function parse(version: string): { numbers: Triple, pre: string[] } | null {
   if (!THEME_VERSION.test(version)) return null
-  const [core = '', pre] = version.split('-', 2) as [string, string | undefined]
-  const numbers = core.split('.').map(Number) as Triple
+  const [core = '', pre] = version.split('-', 2)
+  const [major, minor, patch] = core.split('.')
+  const numbers: Triple = [Number(major), Number(minor), Number(patch)]
   return { numbers, pre: pre === undefined ? [] : version.slice(core.length + 1).split('.') }
 }
 
@@ -22,7 +23,7 @@ export function compareVersions(a: string, b: string): number {
   const left = parse(a)
   const right = parse(b)
   if (!left || !right) throw new RegistryError('pin', 'cannot compare a version that is not strict semver')
-  for (let i = 0; i < 3; i++) if (left.numbers[i] !== right.numbers[i]) return (left.numbers[i] as number) - (right.numbers[i] as number)
+  for (const i of [0, 1, 2] as const) if (left.numbers[i] !== right.numbers[i]) return left.numbers[i] - right.numbers[i]
   if (left.pre.length === 0 || right.pre.length === 0) return right.pre.length - left.pre.length
   for (let i = 0; i < Math.max(left.pre.length, right.pre.length); i++) {
     const x = left.pre[i]

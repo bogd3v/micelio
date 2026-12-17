@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { Verifier } from '@sigstore/verify'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { signerOptions, trustRootProblem, verifyBundle } from '../modules/theme/registry/attestation'
@@ -110,6 +111,20 @@ describe('verifying a Sigstore bundle offline', () => {
       bundle.dsseEnvelope = { ...bundle.dsseEnvelope, payloadType: 'text/plain' } as typeof bundle.dsseEnvelope
     })
     expect(failure(() => verifyBundle(wrongType, OPTIONS))).toBe('attestation')
+  })
+
+  it('refuses a signed statement that holds null as not an in-toto statement', () => {
+    // No signer of ours has signed `null`: the signature check is stubbed to reach the statement
+    const signer = { identity: { subjectAlternativeName: SAN, extensions: { issuer: ISSUER } } } as unknown as ReturnType<Verifier['verify']>
+    const verify = vi.spyOn(Verifier.prototype, 'verify').mockReturnValue(signer)
+    const empty = withBundle((bundle) => {
+      bundle.dsseEnvelope.payload = Buffer.from('null').toString('base64')
+    })
+    try {
+      expect(() => verifyBundle(empty, OPTIONS)).toThrow(new RegistryError('attestation', 'the signed statement is not an in-toto statement'))
+    } finally {
+      verify.mockRestore()
+    }
   })
 
   it('refuses a bundle over its size cap without parsing it', () => {

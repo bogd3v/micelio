@@ -3,7 +3,8 @@ import { dirname, join, resolve, sep } from 'node:path'
 import { brotliCompressSync, constants as zlib } from 'node:zlib'
 import { bundleAsync } from 'lightningcss'
 import { withoutUndefined } from '../without-undefined'
-import { DEFAULT_LAYOUT, FONT_ASSET_FILE, IMAGE_FILE, IMAGES_URL, URL_FUNCTIONS } from '../constants'
+import { DEFAULT_LAYOUT, FONT_ASSET_FILE, IMAGE_FILE, IMAGES_URL, SLOT_NAMES, URL_FUNCTIONS } from '../constants'
+import { errorMessage } from '../fields'
 import { cssUrls } from '../css-rules'
 import { themeDisplay } from '../display-family'
 import { readThemeFile } from '../files'
@@ -12,7 +13,7 @@ import { buildContrastTable, buildPalette } from '../palette'
 import { gzipDeterministic } from '../registry/gzip'
 import { buildTokensCss } from '../tokens.mjs'
 import { declarativeSlotOf, parseSlotSvg } from '../slot-svg'
-import type { InstalledTheme, LayoutRegion, SlotName } from '../types'
+import type { InstalledTheme, LayoutRegion } from '../types'
 import { formatContractVersion, parseContractVersion } from '../version'
 import { COMPILED_DIGEST, ENTRY_FILES, MAX_COMPILED_CSS_BYTES, MAX_MESSAGES_BYTES, PRECOMPRESSED, SERVE_PREFIX } from './constants'
 import { InstallError } from './error'
@@ -168,6 +169,7 @@ function themeMessages(theme: InstalledTheme): RuntimeData['messages'] {
     }
     const problem = messageProblem(parsed)
     if (problem !== null) throw new Error(`i18n/${file}: ${problem}`)
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `messageProblem` answered null: an object whose values are strings or objects of the same kind
     messages[locale] = compileMessages(parsed as Parameters<typeof compileMessages>[0])
   }
   if (JSON.stringify(messages).length > MAX_MESSAGES_BYTES) throw new Error(`the messages are larger than ${MAX_MESSAGES_BYTES} bytes once compiled`)
@@ -180,7 +182,8 @@ function declarativeSlots(theme: InstalledTheme): RuntimeData['declarativeSlots'
   if (!existsSync(join(theme.dir, 'slots'))) return slots
   const paths = walk(join(theme.dir, 'slots')).map(path => `slots/${path}`)
   for (const path of paths) {
-    const slot = declarativeSlotOf(path) as SlotName | undefined
+    const owner = declarativeSlotOf(path)
+    const slot = SLOT_NAMES.find(name => name === owner)
     if (slot === undefined) continue
     const result = parseSlotSvg(readFileSync(join(theme.dir, path)), path)
     if (!result.ok) throw new Error(result.failure.message)
@@ -240,7 +243,7 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
     try {
       return Buffer.from(await bundleCss(theme, virtual, base))
     } catch (error) {
-      const message = (error as Error).message
+      const message = errorMessage(error)
       throw new InstallError(message.startsWith('url(') ? 'url' : 'css', subject, `${name}: ${message.replaceAll(dir, '.')}`, { cause: error })
     }
   }
@@ -250,18 +253,18 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
   try {
     messages = themeMessages(theme)
   } catch (error) {
-    throw new InstallError('messages', subject, (error as Error).message.replaceAll(dir, '.'), { cause: error })
+    throw new InstallError('messages', subject, errorMessage(error).replaceAll(dir, '.'), { cause: error })
   }
   try {
     for (const [path, data] of [...assetFiles(theme, 'fonts', FONT_ASSET_FILE, warnings), ...assetFiles(theme, 'images', IMAGE_FILE, warnings)]) files.set(path, data)
   } catch (error) {
-    throw new InstallError('assets', subject, (error as Error).message, { cause: error })
+    throw new InstallError('assets', subject, errorMessage(error), { cause: error })
   }
   let drawings: RuntimeData['declarativeSlots']
   try {
     drawings = declarativeSlots(theme)
   } catch (error) {
-    throw new InstallError('validation', subject, (error as Error).message, { cause: error })
+    throw new InstallError('validation', subject, errorMessage(error), { cause: error })
   }
   const { manifest } = theme
   const palette = buildPalette(manifest)

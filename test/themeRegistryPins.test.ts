@@ -227,6 +227,12 @@ describe('installing an unpacked theme', () => {
     expect(error.message).toContain(DIGEST)
   })
 
+  it('refuses a package whose theme.json holds null as not the theme of the pin', () => {
+    const error = failure(() => checkIdentity(pin, unpacked({ 'theme.json': 'null' })))
+    expect(error.failure).toBe('identity')
+    expect(error.detail).toBe('the package says it is undefined@undefined')
+  })
+
   it('writes the files and replaces an earlier install', () => {
     const root = temp()
     mkdirSync(join(root, 'sample'))

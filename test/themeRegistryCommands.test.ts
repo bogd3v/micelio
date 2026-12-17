@@ -131,6 +131,13 @@ describe('theme:add', () => {
     expect(existsSync(join(root, 'themes.lock.json'))).toBe(false)
   })
 
+  it('refuses a local package whose theme.json holds null as an invalid pin', async () => {
+    const { context, root } = await setup()
+    writeFileSync(join(root, 'null.tgz'), packageOf({ 'theme.json': 'null' }))
+    expect((await failure(() => addTheme(context, './null.tgz'))).failure).toBe('pin')
+    expect(existsSync(join(root, 'themes.lock.json'))).toBe(false)
+  })
+
   it('refuses a spec with two @', async () => {
     const { context } = await setup()
     expect((await failure(() => addTheme(context, 'sample@1@2'))).failure).toBe('pin')

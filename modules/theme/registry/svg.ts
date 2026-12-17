@@ -114,7 +114,8 @@ function valid(kind: ValueKind, value: string): boolean {
     case 'points': return NUMBERS.test(value)
     case 'id': return ID.test(value)
     case 'fragment': return FRAGMENT.test(value)
-    default: return false
+    // A `style` value is a list of declarations: `checkStyle` reads it, and no caller asks this about one
+    case 'style': return false
   }
 }
 

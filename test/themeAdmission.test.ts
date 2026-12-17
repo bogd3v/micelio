@@ -103,6 +103,11 @@ describe('assembleReport', () => {
     expect(report.checks.quality.specs).toEqual([{ file: 'a11y.spec.ts', passed: 1, failed: 1, skipped: 1 }])
   })
 
+  it('refuses a Playwright report whose list of tests holds a null entry', () => {
+    const quality = { suites: [{ file: 'a11y.spec.ts', specs: [{ title: 'home has no axe violations', tests: [null] }] }] }
+    expect(() => assembleReport(input({ quality }))).toThrow(new TypeError('an entry of "tests" in Playwright\'s report is null'))
+  })
+
   it('reports an error outside any test, such as a server that did not start', () => {
     const report = assembleReport(input({ quality: { suites: [], errors: [{ message: 'Timed out waiting 240000ms from config.webServer.' }] } }))
     expect(report.checks.quality.status).toBe('failed')

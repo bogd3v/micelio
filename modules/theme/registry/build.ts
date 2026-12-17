@@ -4,6 +4,7 @@ import { dirname, join, sep } from 'node:path'
 import { checkTheme, formatIssue } from '../check'
 import type { Hooks, InstalledTheme } from '../types'
 import { MAX_ENTRIES, MAX_FILE_BYTES } from './constants'
+import { fieldOf } from '../fields'
 import { PackError, UnpackError } from './error'
 import { gzipDeterministic } from './gzip'
 import { packProblems } from './pack'
@@ -92,13 +93,13 @@ export function readPackageFile(root: string, path: string, listed?: Identity): 
     const folder = statSync(parent, { bigint: true })
     if (listed?.folder && (folder.dev !== listed.folder.dev || folder.ino !== listed.folder.ino)) return { problem: `${path}: its folder is not the one that was listed (it changed while packing)` }
   } catch (error) {
-    return { problem: `${path}: cannot be opened (${String((error as NodeJS.ErrnoException).code)})` }
+    return { problem: `${path}: cannot be opened (${String(fieldOf(error, 'code'))})` }
   }
   let fd: number
   try {
     fd = openSync(file, constants.O_RDONLY | constants.O_NONBLOCK | (constants.O_NOFOLLOW ?? 0))
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code
+    const code = fieldOf(error, 'code')
     return { problem: code === 'ELOOP' || code === 'EMLINK' ? `${path}: is a symlink; copy the file instead` : `${path}: cannot be opened (${String(code)})` }
   }
   try {
@@ -192,7 +193,7 @@ function writeThenRename(file: string, content: Uint8Array | string): void {
   try {
     fd = openSync(temporary, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), 0o644)
   } catch (error) {
-    throw new Error(`Cannot write ${file} (${String((error as NodeJS.ErrnoException).code)})`, { cause: error })
+    throw new Error(`Cannot write ${file} (${String(fieldOf(error, 'code'))})`, { cause: error })
   }
   try {
     try {
