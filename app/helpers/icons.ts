@@ -130,12 +130,12 @@ export function iconRequestsIn(value: unknown): IconRequest[] {
       for (const item of node) walk(item, depth + 1, around)
       return
     }
-    const record = node as Record<string, unknown>
+    const record: { icon?: unknown, iconStyle?: unknown } = node
     const style = record.iconStyle === 'filled' || record.iconStyle === 'outline' ? record.iconStyle : around
     if (typeof record.icon === 'string' && ICON_NAME.test(record.icon)) {
       found.set(iconSymbolId(record.icon, style), { name: record.icon, style })
     }
-    for (const child of Object.values(record)) walk(child, depth + 1, style)
+    for (const child of Object.values(node)) walk(child, depth + 1, style)
   }
   walk(value, 0, 'outline')
   return [...found.values()]

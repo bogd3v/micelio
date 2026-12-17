@@ -11,8 +11,9 @@ export type OptionShape<U extends OptionBlockUid> = { [N in typeof BLOCK_EXPOSES
  * @param uid - The component UID of the block (`section.hero`).
  */
 export function optionResponseShape<U extends OptionBlockUid>(uid: U): OptionShape<U> {
-  const entries = exposedOptions(uid).map(name => [name, z.enum(optionValues(uid, name) as [string, ...string[]]).optional()])
-  return Object.fromEntries(entries) as unknown as OptionShape<U>
+  const entries = exposedOptions(uid).map(name => [name, z.enum(optionValues(uid, name)).optional()])
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- one key per option `uid` exposes, which `fromEntries` cannot say
+  return Object.fromEntries(entries) as OptionShape<U>
 }
 
 /**
@@ -23,5 +24,6 @@ export function optionResponseShape<U extends OptionBlockUid>(uid: U): OptionSha
  */
 export function optionInputShape<U extends OptionBlockUid>(uid: U): OptionShape<U> {
   const entries = exposedOptions(uid).map((name: BlockOptionName) => [name, z.unknown().transform(raw => parseOption(uid, name, raw)).optional()])
-  return Object.fromEntries(entries) as unknown as OptionShape<U>
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- one key per option `uid` exposes, which `fromEntries` cannot say
+  return Object.fromEntries(entries) as OptionShape<U>
 }

@@ -59,6 +59,7 @@ function chunksOf(bytes: ArrayBuffer): Chunks | undefined {
     if (start + length > view.byteLength) return undefined
     if (type === JSON_CHUNK && !json) {
       try {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the file is only known to hold valid JSON here: the shape and the types of its fields are not verified
         json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, start, length))) as GltfJson
       } catch {
         return undefined

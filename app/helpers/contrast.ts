@@ -44,14 +44,19 @@ export function contrastPairs(rules: ContrastRule[], colorOf: ColorOf): Contrast
   const cache = new Map<string, Resolved | string>()
   const opaque = (name: string, backdrop: Rgb | null): Resolved | string => {
     const key = `${name}|${backdrop ? toHex(backdrop) : ''}`
-    if (!cache.has(key)) cache.set(key, over(colorOf, name, backdrop ?? (typeof base === 'string' ? null : base)))
-    return cache.get(key) as Resolved | string
+    const cached = cache.get(key)
+    if (cached !== undefined) return cached
+    const color = over(colorOf, name, backdrop ?? (typeof base === 'string' ? null : base))
+    cache.set(key, color)
+    return color
   }
   return rules.flatMap(rule => rule.surfaces.map((surface): ContrastPair => {
     const bg = opaque(surface, null)
     const fg = opaque(rule.role, typeof bg === 'string' ? null : bg)
     const { role, min } = rule
-    if (typeof fg === 'string' || typeof bg === 'string') return { role, surface, min, ratio: null, passes: false, suggestion: null, reason: typeof fg === 'string' ? fg : bg as string }
+    const unmeasured = (reason: string): ContrastPair => ({ role, surface, min, ratio: null, passes: false, suggestion: null, reason })
+    if (typeof fg === 'string') return unmeasured(fg)
+    if (typeof bg === 'string') return unmeasured(bg)
     const raw = contrastRatio(fg, bg)
     const ratio = Math.floor(raw * 100) / 100
     if (raw >= min) return { role, surface, min, ratio, passes: true, suggestion: null }

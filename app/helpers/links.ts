@@ -14,7 +14,7 @@ const EXTERNAL = /^(https?:|mailto:)/i
 export function resolveLink(url: string, localize: (path: string) => string): ResolvedLink | null {
   // eslint-disable-next-line no-control-regex -- control characters are what this rejects
   const trimmed = url.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '')
-  // eslint-disable-next-line no-control-regex
+  // eslint-disable-next-line no-control-regex -- control characters are what this rejects
   if (/[\x00-\x20\x7f]/.test(trimmed)) return null
   if (EXTERNAL.test(trimmed)) return { href: trimmed, external: true }
   if (/^\/(?![/\\])/.test(trimmed)) return { href: localize(trimmed), external: false }
@@ -30,7 +30,7 @@ export function resolveLink(url: string, localize: (path: string) => string): Re
 export function resolveSectionLink(url: string, prefix: string, localize: (path: string) => string): ResolvedLink | null {
   // eslint-disable-next-line no-control-regex -- control characters are what this rejects
   const trimmed = url.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '')
-  // eslint-disable-next-line no-control-regex
+  // eslint-disable-next-line no-control-regex -- control characters are what this rejects
   if (/[\x00-\x20\x7f]/.test(trimmed)) return null
   if (!/^(?:https?:\/\/|mailto:|\/(?![/\\]))/i.test(trimmed)) return null
   const prefixed = prefix !== '' && (trimmed === prefix || ['/', '?', '#'].some(sep => trimmed.startsWith(prefix + sep)))

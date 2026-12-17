@@ -2,6 +2,10 @@ import type { LocalePaths, PostTranslation, StrapiLocalization } from '~/interfa
 import type { Locale } from '~/interfaces/locale'
 import { isLocale, localizedPath } from '~/helpers/locale'
 
+function isPublished(localization: StrapiLocalization): localization is StrapiLocalization & { locale: Locale } {
+  return Boolean(localization.publishedAt) && Boolean(localization.slug) && isLocale(localization.locale)
+}
+
 /**
  * The translations of an article that are published, have a slug and a supported locale, as `{ locale, slug }`.
  *
@@ -10,8 +14,8 @@ import { isLocale, localizedPath } from '~/helpers/locale'
  */
 export function publishedTranslations(localizations: StrapiLocalization[] | null | undefined): PostTranslation[] {
   return (localizations ?? [])
-    .filter(localization => Boolean(localization.publishedAt) && Boolean(localization.slug) && isLocale(localization.locale))
-    .map(localization => ({ locale: localization.locale as Locale, slug: localization.slug }))
+    .filter(isPublished)
+    .map(localization => ({ locale: localization.locale, slug: localization.slug }))
 }
 
 /** The site path of an article in a locale: `/blog/<slug>`, with the locale prefix except for the default locale. */

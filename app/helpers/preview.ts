@@ -96,13 +96,20 @@ export function readyMessage(frame: PreviewFrame): ReadyMessage {
   return { v: 1, type: 'ready', payload: { v: [...PREVIEW_PROTOCOL_VERSIONS], documentId: frame.documentId, locale: frame.locale, version: frame.version } }
 }
 
+function isProtocolMessage(data: unknown): data is { type: string } {
+  return satisfiesSchema(schema, data)
+}
+
+// The schema checked the shape that goes with each `type`
+function isLoadDraft(message: { type: string }): message is LoadDraftMessage {
+  return message.type === 'load-draft'
+}
+
 /**
  * Reads a `postMessage` payload as a `load-draft` message.
  *
  * @returns The message, or `undefined` when it fails the schema of the plugin (`app/preview/preview.schema.json`) or is any other message: a receiver drops those, and an unknown `type` is ignored.
  */
 export function parseLoadDraft(data: unknown): LoadDraftMessage | undefined {
-  if (!satisfiesSchema(schema, data)) return undefined
-  const message = data as { type: string }
-  return message.type === 'load-draft' ? data as LoadDraftMessage : undefined
+  return isProtocolMessage(data) && isLoadDraft(data) ? data : undefined
 }

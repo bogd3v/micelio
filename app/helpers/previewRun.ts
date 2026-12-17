@@ -3,6 +3,10 @@ import type { PlaygroundEntry, PreviewRunOptions, PreviewRunOutcome, RunRequest,
 /** The catalogue id of the only block that runs (`shared.playground`, ADR 0018). */
 const PLAYGROUND_COMPONENT = 'shared.playground'
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 function textOf(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
@@ -16,7 +20,7 @@ function textOf(value: unknown): string {
 function withPositions(blocks: ReadonlyArray<unknown> | null | undefined, positions: ReadonlyArray<number> | undefined): unknown[] {
   let next = 0
   return (blocks ?? []).flatMap((block) => {
-    if (typeof block !== 'object' || block === null || (block as Record<string, unknown>).__component !== PLAYGROUND_COMPONENT) return []
+    if (!isObject(block) || block.__component !== PLAYGROUND_COMPONENT) return []
     const position = positions?.[next++]
     return position === undefined ? [] : [{ ...block, position }]
   })
@@ -36,9 +40,9 @@ export function runnableAt(blocks: ReadonlyArray<unknown> | null | undefined, re
   const { address } = request
   if (address.zone !== zone || address.block !== 'playground') return undefined
   // The position is the block's place in the CMS's zone, which the route kept on the block (`position`): a section the route dropped before it does not shift it
-  const block = blocks?.find(candidate => typeof candidate === 'object' && candidate !== null && (candidate as Record<string, unknown>).position === address.index)
-  if (typeof block !== 'object' || block === null) return undefined
-  const { __component: component, runtime, code, setup } = block as Record<string, unknown>
+  const block = blocks?.find(candidate => isObject(candidate) && candidate.position === address.index)
+  if (!isObject(block)) return undefined
+  const { __component: component, runtime, code, setup } = block
   if (component !== PLAYGROUND_COMPONENT || typeof runtime !== 'string' || typeof code !== 'string') return undefined
   return { runtime, code, setup: textOf(setup) }
 }

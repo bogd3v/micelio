@@ -4,7 +4,7 @@ import { DISPLAY_FONTS, PRIVACY_JURISDICTIONS, SOCIAL_NETWORKS } from '~/interfa
 import type { AccentColors, Site, SiteAuthor, SiteImage, SiteModules, SiteTheme, SocialLink } from '~/interfaces/site'
 import { responseSchema } from './response'
 
-const LOCALES = Object.values(Locale) as [Locale, ...Locale[]]
+const LOCALES = Object.values(Locale)
 
 /** An image of the site; `alternativeText`, `width` and `height` are absent when Strapi gives none. */
 const siteImageSchema = responseSchema<SiteImage>()(

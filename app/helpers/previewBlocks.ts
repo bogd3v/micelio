@@ -126,6 +126,10 @@ function readGap(payload: Record<string, unknown>): InsertGap | undefined {
   return { version, zone, after, height }
 }
 
+function isKind(type: string): type is keyof typeof KINDS {
+  return Object.hasOwn(KINDS, type)
+}
+
 /**
  * Reads a `postMessage` payload as a message of phase 2 for the frame (ADR 0019, amendment of 2026-11-02).
  *
@@ -138,10 +142,11 @@ function readGap(payload: Record<string, unknown>): InsertGap | undefined {
  */
 export function readBlockMessage(data: unknown, version: string): BlockMessage | undefined {
   if (!isRecord(data) || typeof data.type !== 'string') return { kind: 'malformed' }
-  if (!Object.hasOwn(KINDS, data.type)) return undefined
+  const { type } = data
+  if (!isKind(type)) return undefined
   if (typeof data.v !== 'number') return { kind: 'malformed' }
   if (!PREVIEW_PROTOCOL_VERSIONS.includes(data.v)) return undefined
-  const kind = KINDS[data.type as keyof typeof KINDS]
+  const kind = KINDS[type]
   const payload = data.payload
   if (!isRecord(payload)) return { kind: 'malformed' }
   if (kind === 'run') {
@@ -208,10 +213,11 @@ export function patchSections(sections: PageSection[] | null | undefined, patch:
   let next = mergeContent(section, patch.content, fields.section, fields.required?.section ?? [])
   if (!next) return undefined
   if (patch.items.length > 0) {
-    const key = ITEM_KEYS.find(name => Array.isArray((section as unknown as Record<string, unknown>)[name]))
-    const list = key ? (section as unknown as Record<string, unknown[]>)[key]! : undefined
-    if (!key || !list) return undefined
-    const items = [...list]
+    const held = new Map<string, unknown>(Object.entries(section))
+    const key = ITEM_KEYS.find(name => Array.isArray(held.get(name)))
+    const list = key ? held.get(key) : undefined
+    if (!key || !Array.isArray(list)) return undefined
+    const items = Array.from<unknown>(list)
     for (const { index, content } of patch.items) {
       const item = items[index]
       const merged = isRecord(item) ? mergeContent(item, content, fields.item, fields.required?.item ?? []) : undefined
@@ -285,7 +291,7 @@ export function pointedAt(zone: Element, target: EventTarget | null, version: st
   const address = addressOf(block, version)
   if (!address) return undefined
   const item = start!.closest(ITEM_SELECTOR)
-  const at = item ? itemElements(block).indexOf(item as HTMLElement) : -1
+  const at = item ? itemElements(block).findIndex(element => element === item) : -1
   return { address, item: at >= 0 ? at : null }
 }
 

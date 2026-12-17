@@ -52,6 +52,7 @@ function drawSized(slot: string, drawings: Record<string, SlotSvgElement>, { siz
   if (!tree && !named) return undefined
   const content: Array<VNode | string | undefined> = named ? [] : [draw(tree!, prefix, index ? HIDDEN : { ...HIDDEN, width: undefined, height: size })]
   if (!index && form !== 'symbol') content.push(siteName)
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string, @typescript-eslint/restrict-template-expressions -- `size` is a prop of the slot API, read from the untyped attributes and written as the caller gave it
   const own = { '--myc-slot-size': size === undefined ? size : `${size}px`, '--myc-slot-color': color }
   return h('span', { ...rest, 'style': [style, own], 'data-slot': slot, 'data-context': context, 'data-category': category, 'data-index': index, 'aria-hidden': 'true' }, content)
 }

@@ -8,9 +8,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function isIndexable(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 function resolve(root: JsonSchema, ref: string): JsonSchema | undefined {
   const match = /^#\/\$defs\/(.+)$/.exec(ref)
-  const target = match?.[1] === undefined ? undefined : (root.$defs as Record<string, unknown> | undefined)?.[match[1]]
+  const defs = root.$defs
+  const target = match?.[1] !== undefined && isIndexable(defs) ? defs[match[1]] : undefined
   return isRecord(target) ? target : undefined
 }
 

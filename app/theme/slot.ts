@@ -42,12 +42,14 @@ export function defineSlot<T>(name: string, entries: SlotEntries): T {
       const own = data.defaultSlots ? undefined : themes[data.id]
       const { declarativeSlots, mark } = toRaw(data)
       // A `mark` of `name` is the site name alone, so it is declarative with no file
-      const drawings = own ? undefined : declarativeSlots?.[name as keyof NonNullable<ThemeData['declarativeSlots']>] ?? (name === 'ThemeMark' && mark === 'name' ? {} : undefined)
+      const bySlot: Partial<Record<string, NonNullable<ThemeData['declarativeSlots']>[keyof NonNullable<ThemeData['declarativeSlots']>]>> | undefined = declarativeSlots
+      const drawings = own ? undefined : bySlot?.[name] ?? (name === 'ThemeMark' && mark === 'name' ? {} : undefined)
       if (!drawings) return () => h(own ?? fallback, { ...attrs }, slots)
       const prefix = `${useId()}-`
       const site = name === 'ThemeMark' ? useSite() : undefined
       return () => declarativeSlot(name, drawings, attrs, slots, prefix, site?.value.name, mark) ?? h(fallback, { ...attrs }, slots)
     },
   })
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `T` is the type of the core default, which the caller names and a wrapper cannot infer
   return component as unknown as T
 }

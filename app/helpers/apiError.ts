@@ -7,7 +7,8 @@ interface ApiError {
 // Every field may be missing: `null` and `undefined` become an empty object
 
 function asApiError(err: unknown): ApiError {
-  return (err ?? {}) as ApiError
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- nothing checks the caught value: its fields are read as optional, and their types are not verified
+  return (err as ApiError | null | undefined) ?? {}
 }
 
 /**
