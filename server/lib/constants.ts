@@ -22,7 +22,7 @@ const SITE_IMAGE = { fields: ['url', 'alternativeText', 'width', 'height'] }
 const GROUP = { group: true } as const
 
 /** The nested links, media and relations of each block of the catalogue, without the `group` key. */
-const HERO = { primaryLink: true, secondaryLink: true, media: PAGE_MEDIA }
+const HERO = { badge: true, primaryLink: true, secondaryLink: true, media: PAGE_MEDIA, background: PAGE_MEDIA }
 const FEATURE_GRID = { items: { populate: { icon: PAGE_MEDIA } } }
 const MEDIA_SHOWCASE = { media: PAGE_MEDIA, link: true }
 const ITEMS = { items: true }

@@ -23,9 +23,12 @@ function showcaseSections(es, landing) {
       variant: 'split',
       title: t('Grow food where you live', 'Cultiva comida donde vives'),
       text: t('Field Notes is a demo of every section.', 'Notas de campo es una muestra de todas las secciones.'),
+      // A badge with no icon, so the showcase uses no catalogue icon and its response carries no `iconSymbols`; a split hero draws its media, never its background (bogd3v/micelio-cms#460)
+      badge: { id: 1, text: t('Spring notes', 'Notas de primavera'), icon: null },
       primaryLink: link(t('Read the notes', 'Leer las notas'), blog),
       secondaryLink: link('Micelio', 'https://github.com/bogd3v/micelio'),
       media: media(101, 'hero.png'),
+      background: null,
     },
     {
       id: 2,

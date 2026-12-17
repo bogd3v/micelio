@@ -743,7 +743,8 @@ export interface SubscribeRequest {
 | `SectionGroup` | interface | The group key of a page section (ADR 0022, section 2): consecutive blocks that share a `groupId` form one band on the surface of its `tone`. |
 | `SectionGroupFields` | interface | The optional `group` key of a page section. `rich-text`, `prose` and the article blocks take none. |
 | `SectionHeadFields` | interface | The two optional fields of a section that renders a heading: a short label above the title and an explicit anchor. |
-| `HeroSection` | interface | The opening section of a page, `section.hero`: a title, an optional text, up to two links and a media. |
+| `HeroBadge` | interface | The badge of a hero, `section.hero-badge`: a short label above its title, with an optional icon. |
+| `HeroSection` | interface | The opening section of a page, `section.hero`: a title, an optional text, up to two links, a badge, a media and a background. |
 | `FeatureItem` | interface | One feature of a `FeatureGridSection`, `section.feature-item`. |
 | `FeatureGridSection` | interface | A grid, a list or a bento layout of features, `section.feature-grid`. |
 | `MediaShowcaseSection` | interface | A media file with a text beside it, `section.media-showcase`. |
@@ -854,6 +855,38 @@ export interface SectionHeadFields {
   eyebrow?: string
   /** The id of the heading and the target of its self-link. */
   anchor?: string
+}
+```
+
+#### `HeroBadge`
+
+The badge of a hero, `section.hero-badge`: a short label above its title, with an optional icon.
+
+```ts
+export interface HeroBadge {
+  /** The label. A badge stored without one never reaches the page. */
+  text: string
+  /** A name of the core's icon catalogue (ADR 0021), drawn beside the text as decoration. */
+  icon?: string
+}
+```
+
+#### `HeroSection`
+
+The opening section of a page, `section.hero`: a title, an optional text, up to two links, a badge, a media and a background.
+
+```ts
+export interface HeroSection extends SectionBase<'hero'>, SectionGroupFields, SectionHeadFields, BlockOptions<'section.hero'> {
+  variant: 'centered' | 'split' | 'full-bleed'
+  title: string
+  text?: string
+  badge?: HeroBadge
+  primaryLink?: PageLink
+  secondaryLink?: PageLink
+  /** The picture or video beside the text of `centered` and `split`; the background of `full-bleed` when it has no `background`, the shape stored before the field. */
+  media?: PageMedia
+  /** The picture behind the text of `full-bleed`; the other variants do not draw it. */
+  background?: PageMedia
 }
 ```
 

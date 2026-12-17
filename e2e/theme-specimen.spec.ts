@@ -37,6 +37,18 @@ test('a page section shows an eyebrow and an anchored heading with its self-link
   await expect(page).toHaveURL(/#what-you-need$/)
 })
 
+test('the specimen hero shows its badge with a decorative icon, and the full-bleed one paints its background', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const heroes = page.locator('.myc-specimen-group[data-section="page-hero"] section.myc-section[data-section="hero"]')
+  await expect(heroes.locator('.myc-section-badge')).toHaveCount(1)
+  const badge = heroes.and(page.locator('[data-variant="centered"]')).locator('.myc-section-head > .myc-section-badge')
+  await expect(badge).toHaveText('Spring notes')
+  await expect(badge.locator('svg.myc-icon')).toHaveAttribute('aria-hidden', 'true')
+  expect((await badge.locator('svg').boundingBox())?.width).toBeGreaterThan(4)
+  // The specimen's full-bleed hero has a background and no media: the picture is behind the text
+  await expect(heroes.and(page.locator('[data-variant="full-bleed"]')).locator(':scope > .myc-section-media img')).toBeVisible()
+})
+
 test('shows the code block with its file name, a marked line, a caption and the colors of the code roles', async ({ page }) => {
   await page.goto('/_theme', { waitUntil: 'networkidle' })
   const figure = page.locator('[data-section="prose"] figure.myc-code', { has: page.locator('.myc-code-filename', { hasText: 'slugify.ts' }) }).filter({ has: page.locator('figcaption') })

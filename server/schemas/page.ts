@@ -153,9 +153,12 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
       variant: variant(['centered', 'split', 'full-bleed']),
       title: text,
       text: optional(text),
+      // A badge renders only with a text: one without is dropped whole, and an icon the catalogue cannot name drops itself alone
+      badge: optional(z.object({ text, icon: optional(text.regex(ICON_NAME)) })),
       primaryLink: optional(link),
       secondaryLink: optional(link),
       media: optional(media),
+      background: optional(media),
     }),
     'section.feature-grid': z.object({
       __component: z.literal('section.feature-grid'),

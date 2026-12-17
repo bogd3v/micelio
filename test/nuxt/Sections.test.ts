@@ -366,6 +366,77 @@ describe('hero', () => {
     expect(wrapper.find('.myc-section-media').exists()).toBe(false)
     expect(wrapper.find('.myc-section-actions').exists()).toBe(false)
   })
+
+  // bogd3v/micelio-cms#460: a full-bleed hero reads `background`, and `media` in the shape stored before the field; the other variants read `media` only
+  it('a full-bleed hero paints background, and media when it has no background', async () => {
+    const hero = (variant: 'centered' | 'split' | 'full-bleed', fields: Record<string, unknown>): PageSection => ({ ...sections.hero(variant), media: undefined, ...fields } as PageSection)
+    const painted = (wrapper: Awaited<ReturnType<typeof render>>): Array<string | undefined> => wrapper.findAll('.myc-section-media img').map(img => img.attributes('alt'))
+    const both = { media: image('beside.png'), background: image('behind.png') }
+
+    const fullBleed = await render(hero('full-bleed', both))
+    expect(painted(fullBleed)).toEqual(['behind.png'])
+    // Behind the text: the first child of the section, outside its inner box
+    expect(root(fullBleed).element.firstElementChild?.querySelector('img')?.getAttribute('alt')).toBe('behind.png')
+    expect(painted(await render(hero('full-bleed', { media: image('beside.png') })))).toEqual(['beside.png'])
+    expect(painted(await render(hero('full-bleed', { background: image('behind.png') })))).toEqual(['behind.png'])
+    for (const variant of ['centered', 'split'] as const) {
+      expect(painted(await render(hero(variant, both))), variant).toEqual(['beside.png'])
+      expect(painted(await render(hero(variant, { background: image('behind.png') }))), variant).toEqual([])
+    }
+    // A video background has no place behind the text: it is left out, and the media is not drawn in its stead
+    const video = await render(hero('full-bleed', { ...both, background: image('clip.mp4', { mime: 'video/mp4' }) }))
+    expect(video.find('video').exists()).toBe(false)
+    expect(video.find('.myc-section-media').exists()).toBe(false)
+
+    // As the page route builds it: the stored hero keeps both fields
+    const context = { render: (markdown: string): string => `<p>${markdown}</p>`, siteUrl: 'https://site.test/', mediaOrigins: [] }
+    const file = (name: string): Record<string, unknown> => ({ url: `/uploads/${name}`, alternativeText: name, width: 800, height: 600, mime: 'image/png' })
+    const parsed = parseSection({ __component: 'section.hero', variant: 'full-bleed', title: 'T', media: file('beside.png'), background: file('behind.png') }, context)
+    expect(painted(await render(parsed!))).toEqual(['behind.png'])
+    // The shape stored before the field: Strapi answers `null`, which drops itself, and the media paints the background
+    const old = parseSection({ __component: 'section.hero', variant: 'full-bleed', title: 'T', media: file('beside.png'), background: null }, context)
+    expect((old as Extract<PageSection, { __component: 'section.hero' }>).background).toBeUndefined()
+    expect(painted(await render(old!))).toEqual(['beside.png'])
+  })
+
+  it('the hero badge renders only with a text', async () => {
+    const hero = (badge: unknown): PageSection => ({ ...sections.hero('centered'), eyebrow: 'New', badge } as PageSection)
+    const wrapper = await render(hero({ text: 'v0.7 released', icon: 'leaf' }))
+    const head = wrapper.get('.myc-section-head')
+    // Above the eyebrow and the title, inside the head
+    expect(head.findAll(':scope > *').map(node => node.classes()[0])).toEqual(['myc-section-badge', 'myc-eyebrow', 'myc-section-title', 'myc-section-text'])
+    const badge = head.get('.myc-section-badge')
+    expect(badge.text()).toBe('v0.7 released')
+    // The icon is decoration beside the text: hidden from assistive technology, with no name of its own
+    const icon = badge.get('svg.myc-icon')
+    expect(icon.attributes('aria-hidden')).toBe('true')
+    expect(icon.attributes('aria-label')).toBeUndefined()
+    expect(icon.get('use').attributes('href')).toBe('#myc-i-leaf')
+    // In the hero's iconStyle
+    const filled = await render({ ...hero({ text: 'v0.7 released', icon: 'leaf' }), iconStyle: 'filled' } as PageSection)
+    expect(filled.get('.myc-section-badge use').attributes('href')).toBe('#myc-i-leaf-filled')
+    // Without an icon, the text alone
+    const plain = await render(hero({ text: 'v0.7 released' }))
+    expect(plain.get('.myc-section-badge').text()).toBe('v0.7 released')
+    expect(plain.find('.myc-section-badge svg').exists()).toBe(false)
+
+    // Without a text there is no badge, and the head renders as a head without one
+    const before = (await render(hero(undefined))).get('.myc-section-head').html()
+    for (const badgeWithoutText of [{ icon: 'leaf' }, { text: '', icon: 'leaf' }, null]) {
+      const none = await render(hero(badgeWithoutText))
+      expect(none.find('.myc-section-badge').exists(), JSON.stringify(badgeWithoutText)).toBe(false)
+      expect(none.find('svg.myc-icon').exists(), JSON.stringify(badgeWithoutText)).toBe(false)
+      expect(none.get('.myc-section-head').html(), JSON.stringify(badgeWithoutText)).toBe(before)
+    }
+
+    // As the page route builds it: a stored badge without a text is dropped whole, and an icon the catalogue cannot name drops itself alone
+    const context = { render: (markdown: string): string => `<p>${markdown}</p>`, siteUrl: 'https://site.test/', mediaOrigins: [] }
+    const stored = (badge: unknown): Extract<PageSection, { __component: 'section.hero' }> => parseSection({ __component: 'section.hero', variant: 'centered', title: 'T', badge }, context) as Extract<PageSection, { __component: 'section.hero' }>
+    for (const badge of [{ id: 1, text: null, icon: 'leaf' }, { id: 1, text: '  ', icon: 'leaf' }, null]) expect(stored(badge).badge, JSON.stringify(badge)).toBeUndefined()
+    expect(stored({ id: 1, text: 'v0.7 released', icon: 'leaf' }).badge).toEqual({ text: 'v0.7 released', icon: 'leaf' })
+    expect(stored({ id: 1, text: 'v0.7 released', icon: 'Not a name' }).badge).toEqual({ text: 'v0.7 released' })
+    expect(stored({ id: 1, text: 'v0.7 released', icon: null }).badge).toEqual({ text: 'v0.7 released' })
+  })
 })
 
 describe('media paths', () => {
