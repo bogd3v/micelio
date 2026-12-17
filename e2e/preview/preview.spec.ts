@@ -132,7 +132,7 @@ test.describe('the draft as a top-level page', () => {
     await expect(tab.getByRole('heading', { level: 1, name: ARTICLE_TITLE })).toBeVisible()
     expect(tab.url()).toBe(`${APP}/drafts/doc-linux?locale=en`)
     expect((await page.context().cookies()).map(cookie => cookie.name)).toContain('__Host-micelio_preview')
-    expect(await tab.evaluate(() => window.opener)).toBeNull()
+    expect(await tab.evaluate((): unknown => window.opener)).toBeNull()
 
     const reloaded = await tab.reload()
     expect(reloaded!.status()).toBe(200)
@@ -266,7 +266,7 @@ test.describe('the blocks of a page draft in the admin\'s frame', () => {
   interface Report { blocks: Array<{ address: typeof GRID, box: Box, items: Array<{ index: number, box: Box }> }>, scroll: { x: number, y: number } }
   const sent = (page: Page, type: string, payload: unknown): Promise<void> => page.evaluate(([data, origin]) => (window as unknown as { send: (data: unknown, origin: string) => void }).send(data, origin), [{ v: 1, type, payload }, APP] as const)
   const messages = async (page: Page, type: string): Promise<Array<{ origin: string, fromFrame: boolean, payload: Record<string, unknown> }>> =>
-    (await received(page)).filter(message => message.data.type === type).map(message => ({ origin: message.origin, fromFrame: message.fromFrame, payload: message.data.payload as unknown as Record<string, unknown> }))
+    (await received(page)).filter(message => message.data.type === type).map(message => ({ origin: message.origin, fromFrame: message.fromFrame, payload: message.data.payload }))
   const lastReport = async (page: Page): Promise<Report> => (await messages(page, 'micelio:blocks')).at(-1)!.payload as unknown as Report
 
   // Every exchange with `/_preview` counts against `previewPerIp` (30 a minute for one address, `server/utils/rateLimit.ts`), and the suite above already makes 26.

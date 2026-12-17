@@ -25,7 +25,7 @@ interface Address { zone: string, index: number, block: string, version: string 
 interface Result { requestId: string, address: Address, ok: boolean, output?: string, truncated?: boolean, reason?: string }
 type Received = { origin: string, fromFrame: boolean, data: { v: number, type: string, payload: Result } }
 
-const pageAt = (index = runDraftPagePlaygroundIndex): Address => ({ zone: 'sections', index, block: 'playground', version: PAGE_VERSION })
+const pageAt = (index = runDraftPagePlaygroundIndex as number): Address => ({ zone: 'sections', index, block: 'playground', version: PAGE_VERSION })
 const articleAt = (index: number): Address => ({ zone: 'blocks', index, block: 'playground', version: ARTICLE_VERSION })
 
 const sent = (page: Page, data: unknown): Promise<void> => page.evaluate(([message, origin]) => (window as unknown as { send: (data: unknown, origin: string) => void }).send(message, origin), [data, APP] as const)

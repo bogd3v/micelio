@@ -31,7 +31,7 @@ const TRACK = (): void => {
       const source = args.at(-1)
       if (source instanceof HTMLImageElement || source instanceof ImageBitmap) w.__imageTextures.add(this.getParameter(this.TEXTURE_BINDING_2D) as WebGLTexture)
       upload.apply(this, args)
-    } as never
+    }
   }
   const remove = WebGL2RenderingContext.prototype.deleteTexture
   WebGL2RenderingContext.prototype.deleteTexture = function (this: WebGL2RenderingContext, texture: WebGLTexture | null): void {
@@ -49,7 +49,7 @@ const TRACK = (): void => {
     WebGL2RenderingContext.prototype[name] = function (this: WebGL2RenderingContext, ...args: unknown[]): void {
       w.__draws++
       draw.apply(this, args)
-    } as never
+    }
   }
 }
 

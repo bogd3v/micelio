@@ -5,6 +5,7 @@ import { aboutSchema } from '../../app/schemas/blocks'
 import { pageSchema } from '../../app/schemas/pages'
 import { siteSchema } from '../../app/schemas/site'
 import { articlePageSchema, articleSchema, categoryCountSchema, readingPathSchema, searchResultSchema, tagCountSchema } from '../../app/schemas/posts'
+import { jsonOf } from '../fixtures/json'
 import { DEMO, expectShape } from './support'
 
 // What the frontend's read routes get from a real CMS: the keys and types the app's interfaces rely on (docs/api.md), on the demo seed.
@@ -12,7 +13,7 @@ import { DEMO, expectShape } from './support'
 test('site settings: the identity, the modules and the social links', async ({ request }) => {
   const response = await request.get('/api/site?locale=en')
   expect(response.status()).toBe(200)
-  const site = await response.json()
+  const site = await jsonOf<{ name: string, modules: unknown }>(response)
   // The demo seed sets no theme override, so `theme` is absent
   expect(siteSchema.safeParse(site).error?.issues ?? []).toEqual([])
   expectShape(site, { name: 'string', description: 'string', url: 'string', defaultLocale: 'string', socialLinks: 'array', modules: 'object', logo: 'object?', favicon: 'object?' })
@@ -24,7 +25,7 @@ for (const locale of ['en', 'es'] as const) {
   test(`the post list in ${locale}: a page of articles with their category and tags`, async ({ request }) => {
     const response = await request.get(`/api/posts?locale=${locale}`)
     expect(response.status()).toBe(200)
-    const body = await response.json()
+    const body = await jsonOf<{ data: Array<{ locale: string }>, meta: { pagination: { total: number } } }>(response)
     expect(articlePageSchema.safeParse(body).error?.issues ?? []).toEqual([])
     expectShape(body, { data: 'array', meta: 'object' })
     expectShape(body.meta.pagination, { page: 'number', pageSize: 'number', pageCount: 'number', total: 'number' })
@@ -39,7 +40,7 @@ for (const locale of ['en', 'es'] as const) {
 test('one post: the blocks, the category and its other language', async ({ request }) => {
   const response = await request.get(`/api/posts/${DEMO.firstArticle}?locale=en`)
   expect(response.status()).toBe(200)
-  const article = await response.json()
+  const article = await jsonOf<{ slug: string, blocks: unknown[], category: unknown, localizations: Array<{ locale: string }> }>(response)
   expect(articleSchema.safeParse(article).error?.issues ?? []).toEqual([])
   expectShape(article, { documentId: 'string', title: 'string', slug: 'string', locale: 'string', blocks: 'array', tags: 'array', category: 'object?', references: 'array', localizations: 'array' })
   expect(article.slug).toBe(DEMO.firstArticle)
@@ -57,7 +58,7 @@ for (const locale of ['en', 'es'] as const) {
   test(`a page with sections in ${locale}`, async ({ request }) => {
     const response = await request.get(`/api/pages/${DEMO.page[locale]}?locale=${locale}`)
     expect(response.status()).toBe(200)
-    const page = await response.json()
+    const page = await jsonOf<{ sections: [{ __component: string }, ...Array<{ __component: string }>] }>(response)
     expect(pageSchema.safeParse(page).error?.issues ?? []).toEqual([])
     expectShape(page, { documentId: 'string', title: 'string', slug: 'string', locale: 'string', sections: 'array' })
     expect(page.sections.length).toBeGreaterThan(0)
@@ -73,7 +74,7 @@ test('a page that does not exist answers 404', async ({ request }) => {
 test('the about page: blocks with their rendered html', async ({ request }) => {
   const response = await request.get('/api/about?locale=en')
   expect(response.status()).toBe(200)
-  const about = await response.json()
+  const about = await jsonOf<{ blocks: Array<{ __component: string }> }>(response)
   // Strapi sends `seo: null` for an empty component, which the demo About page has
   expect(aboutSchema.safeParse(about).error?.issues ?? []).toEqual([])
   expectShape(about, { documentId: 'string', title: 'string', locale: 'string', blocks: 'array' })
@@ -96,7 +97,7 @@ test('the blog page of a category the CMS has, and a 404 for one it does not', a
 test('search finds an article by its title', async ({ request }) => {
   const response = await request.get('/api/search?q=compost&locale=en')
   expect(response.status()).toBe(200)
-  const results = await response.json()
+  const results = await jsonOf<Array<{ slug: string }>>(response)
   expect(Array.isArray(results)).toBe(true)
   expect(z.array(searchResultSchema).safeParse(results).error?.issues ?? []).toEqual([])
   const hit = results.find((result: { slug: string }) => result.slug === 'compost-in-a-small-space')
@@ -104,7 +105,7 @@ test('search finds an article by its title', async ({ request }) => {
 })
 
 test('categories and tags with their article counts', async ({ request }) => {
-  const categories = await (await request.get('/api/categories?locale=en')).json()
+  const categories = await jsonOf<Array<{ slug: string, color: number | null, count: number }>>(await request.get('/api/categories?locale=en'))
   expect(z.array(categoryCountSchema).safeParse(categories).error?.issues ?? []).toEqual([])
   for (const category of categories) expectShape(category, { id: 'number', slug: 'string', name: 'string', featured: 'boolean', count: 'number' })
   // `color` is the pinned role (1 to 5) or null
@@ -112,7 +113,7 @@ test('categories and tags with their article counts', async ({ request }) => {
   for (const [slug, count] of Object.entries(DEMO.categories)) expect(categories.find((category: { slug: string }) => category.slug === slug)?.count).toBe(count)
 
   // The count is of the requested locale: every category stays listed, with at most the articles of that locale
-  const spanish = await (await request.get('/api/categories?locale=es')).json()
+  const spanish = await jsonOf<Array<{ slug: string, count: number }>>(await request.get('/api/categories?locale=es'))
   expect(z.array(categoryCountSchema).safeParse(spanish).error?.issues ?? []).toEqual([])
   // Same categories in both languages; the order may differ when no `order` is set, because the tie is broken by the localized name
   const slugsOf = (list: Array<{ slug: string }>): string[] => list.map(category => category.slug).sort()
@@ -120,7 +121,7 @@ test('categories and tags with their article counts', async ({ request }) => {
   const spanishTotal = spanish.reduce((total: number, category: { count: number }) => total + category.count, 0)
   expect(spanishTotal).toBeLessThanOrEqual(DEMO.articles.es)
 
-  const tags = await (await request.get('/api/tags?locale=en')).json()
+  const tags = await jsonOf<Array<{ slug: string, count: number }>>(await request.get('/api/tags?locale=en'))
   expect(z.array(tagCountSchema).safeParse(tags).error?.issues ?? []).toEqual([])
   for (const tag of tags) expectShape(tag, { slug: 'string', name: 'string', count: 'number' })
   for (const [slug, count] of Object.entries(DEMO.tags)) expect(tags.find((tag: { slug: string }) => tag.slug === slug)?.count).toBe(count)

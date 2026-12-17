@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 import { SECURITY_HEADERS, inlineScripts } from '../../app/helpers/securityHeaders'
+import { parseJson } from '../fixtures/json'
+
+interface FaqJsonLd {
+  '@type': string
+  'mainEntity': [{ name: string }, { name: string, acceptedAnswer: { text: string } }]
+}
 
 // ADR 0006, section 7: one policy for /* from the hashes collected at build, in `_headers` and in a meta
 const PAGES = [
@@ -115,8 +121,8 @@ test('images carry no inline error handler', async ({ request }) => {
 test('section page: one FAQPage JSON-LD, which the CSP does not need a hash for and the browser does not block', async ({ page, request }) => {
   const response = await request.get('/showcase')
   const html = await response.text()
-  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map(match => JSON.parse(match[1]!))
-  const faqs = blocks.filter(block => block['@type'] === 'FAQPage')
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map(match => parseJson<FaqJsonLd>(match[1]!))
+  const faqs = blocks.filter(block => block['@type'] === 'FAQPage') as [FaqJsonLd]
   expect(faqs).toHaveLength(1)
   expect(faqs[0].mainEntity.map((question: { name: string }) => question.name)).toEqual(['Do I need a garden?', 'Is this site real?'])
   expect(faqs[0].mainEntity[1].acceptedAnswer.text).toBe('It is a demo of Micelio.')

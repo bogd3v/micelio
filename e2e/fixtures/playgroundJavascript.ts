@@ -35,7 +35,7 @@ export function registerJavascriptTests(): void {
     const html = await (await request.get(PLAYGROUND_ARTICLE)).text()
     // Every <micelio-playground> carries the label of its runtime: SQLite is the bigger download
     const sizes = [...html.matchAll(/<micelio-playground[^>]*data-save-data-label="Ejecutar \(descarga de ([\d.]+) (KB|MB)\)"[^>]*>.*?data-runtime="(\w+)"/gs)]
-      .map(([, size, unit, runtime]) => [runtime, Number(size) * (unit === 'MB' ? 1024 : 1)] as const)
+      .map(([, size, unit, runtime]) => [runtime!, Number(size) * (unit === 'MB' ? 1024 : 1)] as const)
     const kb = Object.fromEntries(sizes)
     expect(kb.javascript).toBeGreaterThan(150)
     expect(kb.javascript).toBeLessThan(260)

@@ -40,7 +40,7 @@ test('the specimen has one h1: the frames\' copies read as level-4 headings', as
   const levelOne = await page.evaluate(() => Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]'))
     .filter(heading => !heading.closest('[hidden],[aria-hidden="true"],[inert]'))
     .filter(heading => Number(heading.getAttribute('aria-level') ?? heading.tagName[1]) === 1)
-    .map(heading => heading.textContent!.trim()))
+    .map(heading => heading.textContent.trim()))
   expect(levelOne).toHaveLength(1)
   // The copies are still there, as `h1` elements of the markup (a theme's CSS hooks on them)
   expect(await page.locator('.myc-specimen-frame h1').count()).toBeGreaterThan(0)
@@ -100,7 +100,7 @@ async function indicatorPixels(page: Page, link: Locator, row: Locator): Promise
     const [one, two] = [await read(first!), await read(second!)]
     let count = 0
     for (let index = 0; index < one.length; index += 4) {
-      const [high, low] = [luminance(one, index), luminance(two, index)].sort((a, b) => b! - a!)
+      const [high, low] = [luminance(one, index), luminance(two, index)].sort((a, b) => b - a)
       if ((high! + 0.05) / (low! + 0.05) >= 3) count++
     }
     return count
@@ -153,7 +153,7 @@ async function contrastingPixels(page: Page, before: string, after: string) {
     const [one, two] = [await read(first!), await read(second!)]
     const count = { total: 0, top: 0, bottom: 0, left: 0, right: 0 }
     for (let index = 0; index < one.data.length; index += 4) {
-      const [high, low] = [luminance(one.data, index), luminance(two.data, index)].sort((a, b) => b! - a!)
+      const [high, low] = [luminance(one.data, index), luminance(two.data, index)].sort((a, b) => b - a)
       if ((high! + 0.05) / (low! + 0.05) < 3) continue
       const [x, y] = [(index / 4) % one.width, Math.floor(index / 4 / one.width)]
       count.total++
