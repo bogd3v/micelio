@@ -1,7 +1,7 @@
 import { escapeXml } from '~/helpers/xml'
 import qs from 'qs'
 import type { H3Event } from 'h3'
-import type { Locale, RawStrapiArticle } from '~/interfaces'
+import type { RawStrapiArticle } from '~/interfaces'
 import { feedPath } from '~/helpers/feed'
 import { isBlogEnabled } from '~/helpers/siteMode'
 import { ARTICLE_HAS_SLUG, FEED_POPULATE } from '../lib/constants'
@@ -69,7 +69,7 @@ async function renderFeed(options: FeedOptions): Promise<string> {
   const { locale, category } = options
   const config = useRuntimeConfig()
   const baseUrl = config.public.siteUrl
-  const [posts, { site }] = await Promise.all([fetchFeedPosts(options), loadSite(locale as Locale)])
+  const [posts, { site }] = await Promise.all([fetchFeedPosts(options), loadSite(locale)])
 
   const feedUrl = escapeXml(`${baseUrl}${feedPath(locale, category?.slug)}`)
   const altFeedUrl = escapeXml(`${baseUrl}${feedPath(otherLocale(locale), category?.slug)}`)

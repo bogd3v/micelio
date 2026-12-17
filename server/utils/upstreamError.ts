@@ -1,3 +1,5 @@
+import { fieldOf } from '../../modules/theme/fields'
+
 interface UpstreamFetchError {
   response?: { status?: number, headers?: Headers }
   statusCode?: number
@@ -7,6 +9,7 @@ interface UpstreamFetchError {
 
 /** Reads an unknown error as an upstream error, without checking it. A null or undefined error reads as an empty object. */
 export function asUpstreamError(err: unknown): UpstreamFetchError {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the rule reads `{}` as assignable to a type whose members are all optional, but nothing checks the caught value: the assertion is what says it is read as this shape
   return (err ?? {}) as UpstreamFetchError
 }
 
@@ -52,7 +55,7 @@ export function upstreamLogMessage(err: unknown): string {
   if (named !== 'FetchError' && e.statusCode === undefined && !e.response) {
     if (!(err instanceof Error)) return 'unknown error'
     // A mail or network error carries a `code` and a message that can hold the address it failed on: say the code only
-    const code = (err as { code?: unknown }).code
+    const code = fieldOf(err, 'code')
     return typeof code === 'string' ? logText(`${err.name} (${code})`) : logText(`${err.name}: ${err.message}`)
   }
   const status = e.response?.status ?? e.statusCode

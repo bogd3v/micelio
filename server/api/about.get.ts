@@ -1,5 +1,5 @@
 import qs from 'qs'
-import type { StrapiAbout, StrapiBlock } from '~/interfaces'
+import type { StrapiAbout } from '~/interfaces'
 import { renderBlocks } from '~/helpers/markdown'
 import { localeQuerySchema } from '../schemas/query'
 import { ABOUT_POPULATE } from '../lib/constants'
@@ -20,10 +20,11 @@ export default defineEventHandler(async (event) => {
     throw upstreamFailure(error, 'Failed to fetch about page')
   }
 
-  const data = response.data as { blocks?: StrapiBlock[] | null } | undefined
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the CMS's answer is not verified: it is rendered and then reduced to the fields `publicAbout` keeps
+  const data = response.data as StrapiAbout | undefined
   if (!data) {
     throw problem('notFound', { message: 'About page not found' })
   }
 
-  return withIconSymbols(publicAbout({ ...data, blocks: renderBlocks(data.blocks, markdownRenderer(locale)) } as StrapiAbout), event)
+  return withIconSymbols(publicAbout({ ...data, blocks: renderBlocks(data.blocks, markdownRenderer(locale)) }), event)
 })

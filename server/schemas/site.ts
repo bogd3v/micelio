@@ -42,6 +42,7 @@ const image = z.object({
 const socialLink = z.object({ network: z.enum(SOCIAL_NETWORKS), url: httpUrl })
 
 const modules = z.object(
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `fromEntries` cannot say that its keys are `SITE_MODULES`
   Object.fromEntries(SITE_MODULES.map(module => [module, lenient(z.boolean())])) as Record<keyof SiteModules, ReturnType<typeof lenient<z.ZodBoolean>>>,
 )
 
@@ -85,7 +86,7 @@ const siteSettingsSchema = z.object({
   name: lenient(text),
   description: lenient(text),
   url: lenient(httpUrl),
-  defaultLocale: lenient(z.enum(Object.values(Locale) as [Locale, ...Locale[]])),
+  defaultLocale: lenient(z.enum(Locale)),
   author: lenient(z.object({ name: lenient(text), url: lenient(httpUrl) })),
   logo: lenient(image),
   favicon: lenient(image),

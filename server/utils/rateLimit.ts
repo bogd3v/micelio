@@ -35,6 +35,7 @@ let parsedTrust: { raw: string, value: TrustProxy } | undefined
 
 /** The `NUXT_TRUST_PROXY` setting `raw`, parsed once and cached until it changes. */
 export function trustProxy(raw: unknown): TrustProxy {
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- the setting is a string, or the boolean or number destr made of it; any other value reads as its text
   const key = String(raw ?? '')
   if (parsedTrust?.raw !== key) parsedTrust = { raw: key, value: parseTrustProxy(key) }
   return parsedTrust.value
@@ -50,7 +51,7 @@ export const INTERNAL_NONCE = randomBytes(32).toString('hex')
  */
 export function clientIp(event: H3Event): string {
   // Resolved once: the internal headers are removed after the first read so nothing carries them onward
-  const cached = event.context.micelioClientIp as string | undefined
+  const cached = event.context.micelioClientIp
   if (cached) return cached
   const ip = resolveEventIp(event)
   event.context.micelioClientIp = ip

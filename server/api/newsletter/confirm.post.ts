@@ -1,16 +1,15 @@
 import type { H3Event } from 'h3'
-import type { Locale } from '~/interfaces'
 import { sendWelcomeEmail } from '../../utils/email'
 import { findSubscriberByToken, hashToken, newUnsubscribeToken, updateSubscriber } from '../../utils/subscribers'
 import { isNewsletterToken, newsletterLanguage } from '~/helpers/newsletter'
 import type { ConfirmResponse } from '~/interfaces/newsletter'
+import { fieldOf } from '../../../modules/theme/fields'
 
 async function readToken(event: H3Event): Promise<unknown> {
   try {
-    const body = await readLimitedBody(event) as { token?: unknown } | null | undefined
-    return body?.token
+    return fieldOf(await readLimitedBody(event), 'token')
   } catch (error: unknown) {
-    if ((error as { statusCode?: number }).statusCode === 413) throw error
+    if (fieldOf(error, 'statusCode') === 413) throw error
     // An unreadable body is the same as a missing token
     return undefined
   }
@@ -71,7 +70,7 @@ export default defineEventHandler(async (event): Promise<ConfirmResponse> => {
   }
 
   try {
-    const { site } = await loadSite(language as Locale)
+    const { site } = await loadSite(language)
     await sendWelcomeEmail(subscriber.email, language, unsubscribeToken, site.name)
   } catch (error: unknown) {
     logError('newsletter.welcome-email', 'Sending the welcome email failed', { event, error })

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { LAYOUT_REGIONS } from '../../../modules/theme/constants'
+import { errorMessage } from '../../../modules/theme/fields'
 import { parseRuntime } from '../../../modules/theme/install/runtime'
 import { cleanTemporary } from '../../../modules/theme/install/store'
 import { readInstallConfig } from '../../../modules/theme/install/config'
@@ -86,6 +87,7 @@ function described(runtime: RuntimeData): Pick<StoredTheme, 'name' | 'modes' | '
   return {
     name: runtime.name ?? null,
     modes: runtime.modes.map(({ id, scheme, name }) => ({ id, scheme, ...(name !== undefined && { name }) })),
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `fromEntries` cannot say that its keys are `LAYOUT_REGIONS`
     layout: Object.fromEntries(LAYOUT_REGIONS.map(region => [region, runtime.layout[region]])) as StoredTheme['layout'],
   }
 }
@@ -168,7 +170,7 @@ export function startThemeSwitch(options: StartOptions): StartedSwitch {
       }
       await themeSwitch.restore(pins)
     } catch (error) {
-      options.warn('theme.boot', 'The theme store could not be prepared; the site starts on the default theme', (error as Error).message.slice(0, 300))
+      options.warn('theme.boot', 'The theme store could not be prepared; the site starts on the default theme', errorMessage(error).slice(0, 300))
     }
   }
   const ready = boot()

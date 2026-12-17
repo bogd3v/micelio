@@ -1,6 +1,10 @@
 import { Locale } from '~/interfaces/locale'
 
-const COMMENT_LOCALES = new Set<string>(Object.values(Locale))
+const COMMENT_LOCALES: ReadonlySet<unknown> = new Set(Object.values(Locale))
+
+function isCommentLocale(value: unknown): value is Locale {
+  return COMMENT_LOCALES.has(value)
+}
 
 /**
  * The locale of a comment request body: undefined when it is absent or empty, otherwise the supported `Locale`.
@@ -10,6 +14,6 @@ const COMMENT_LOCALES = new Set<string>(Object.values(Locale))
  */
 export function commentLocale(value: unknown): Locale | undefined {
   if (value === undefined || value === null || value === '') return undefined
-  if (typeof value === 'string' && COMMENT_LOCALES.has(value)) return value as Locale
+  if (isCommentLocale(value)) return value
   throw problem('invalidRequest', { message: 'Unsupported locale' })
 }

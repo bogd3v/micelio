@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import type { z } from 'zod'
+import { fieldOf } from '../../modules/theme/fields'
 
 /** The largest request body a route reads: the biggest legitimate one is a comment (5000 characters, a few bytes each) with its author, far under this. */
 export const MAX_BODY_BYTES = 64 * 1024
@@ -65,7 +66,7 @@ export async function validBody<Schema extends z.ZodType>(event: H3Event, schema
     body = await readLimitedBody(event)
   } catch (error: unknown) {
     // Too large is not "no body": the route must not go on
-    if ((error as { statusCode?: number }).statusCode === 413) {
+    if (fieldOf(error, 'statusCode') === 413) {
       logWarn('input.refused', 'Request body refused', { event, cause: 'payloadTooLarge' })
       throw error
     }

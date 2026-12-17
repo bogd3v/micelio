@@ -44,6 +44,14 @@ function withoutPosts(list: PostListSection): PostListSection {
   return unresolved
 }
 
+function isReference(section: { __component: string }): section is ReusableSection {
+  return section.__component === 'section.reusable'
+}
+
+function isPostList(section: { __component: string }): section is PostListSection {
+  return section.__component === 'section.post-list'
+}
+
 /** Post lists resolved per page; the others render with no posts, so one page cannot fan out into many Strapi calls */
 const MAX_POST_LISTS = 4
 
@@ -58,16 +66,15 @@ const MAX_POST_LISTS = 4
 export function resolvePostLists<T extends { __component: string }>(sections: T[], locale: string | undefined): Promise<Array<T | PostListSection>> {
   let lists = 0
   return Promise.all(sections.map(async (section) => {
-    if (section.__component === 'section.reusable') {
-      const { block } = section as unknown as ReusableSection
+    if (isReference(section)) {
+      const { block } = section
       return block?.__component === 'section.post-list' ? { ...section, block: withoutPosts(block) } : section
     }
-    if (section.__component !== 'section.post-list') return section
-    const list = section as unknown as PostListSection
+    if (!isPostList(section)) return section
     lists += 1
-    if (lists > MAX_POST_LISTS) return withoutPosts(list)
-    const posts = await postsOf(list, locale)
-    return posts ? { ...list, posts } : withoutPosts(list)
+    if (lists > MAX_POST_LISTS) return withoutPosts(section)
+    const posts = await postsOf(section, locale)
+    return posts ? { ...section, posts } : withoutPosts(section)
   }))
 }
 

@@ -5,6 +5,7 @@ import { BUILT_IN_INDEX, BUILT_IN_STORE_PATH, COMPILED_DIGEST, INSTALL_INPUTS } 
 import { parseRuntime } from '../../modules/theme/install/runtime'
 import { loadEntrySync } from '../../modules/theme/install/store'
 import type { BuiltInIndex, LayoutCss } from '../../modules/theme/install/types'
+import { errorMessage } from '../../modules/theme/fields'
 import { parseHooks } from '../../modules/theme/hooks'
 import type { Hooks } from '../../modules/theme/types'
 import { LAYOUT_REGIONS, THEME_ID } from '../../modules/theme/constants'
@@ -65,7 +66,7 @@ export function loadDefaultTheme(storeDir: string, configured: unknown): BuiltIn
   try {
     return loadBuiltInTheme(storeDir, id)
   } catch (error) {
-    throw new Error(`NUXT_PUBLIC_THEME is "${id}": ${(error as Error).message}`, { cause: error })
+    throw new Error(`NUXT_PUBLIC_THEME is "${id}": ${errorMessage(error)}`, { cause: error })
   }
 }
 
@@ -135,8 +136,9 @@ const Css = z.strictObject(Object.fromEntries(LAYOUT_REGIONS.map(region => [regi
  * @throws `Error` when the file is missing or malformed: the image was built without the install inputs.
  */
 export function readInstallInputs(storeDir: string): InstallInputs {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the two members are read as `unknown` and parsed by their schemas on the next line
   const raw = JSON.parse(readFileSync(join(storeDir, INSTALL_INPUTS), 'utf8')) as { hooks?: unknown, layoutCss?: unknown }
-  return { coreBuild: readIndex(storeDir).coreBuild, hooks: parseHooks(raw.hooks), layoutCss: Css.parse(raw.layoutCss) as LayoutCss }
+  return { coreBuild: readIndex(storeDir).coreBuild, hooks: parseHooks(raw.hooks), layoutCss: Css.parse(raw.layoutCss) }
 }
 
 /** The themes of the built-in store with their versions and whether they ship code, for the status of the active theme. */

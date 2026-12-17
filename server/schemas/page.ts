@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { Locale } from '~/interfaces/locale'
-import type { DraftPage, DraftPageSection, DraftPlaygroundSection, Page, PageSection, PageSeo, PostListSection, ReusableTarget, StrapiImageCreditKind, StrapiImageLicense } from '~/interfaces'
+import type { DraftPage, DraftPageSection, DraftPlaygroundSection, Page, PageSection, PostListSection, ReusableTarget, StrapiImageCreditKind, StrapiImageLicense } from '~/interfaces'
 
 import { ICON_NAME } from '~/constants/icons'
 import { PAGE_SLUG_PATTERN } from '~/constants/pages'
@@ -12,6 +12,7 @@ import { BLOCK_OPTIONS } from '~/interfaces/block-options'
 import { highlightLines } from '~/helpers/code'
 import { CODE_LANGUAGES, highlightCodeLines } from '~/helpers/highlight'
 import { tableCells } from '~/helpers/table'
+import { fieldOf } from '../../modules/theme/fields'
 
 /** Fewest posts a `section.post-list` shows: its `count` is clamped up to this. */
 const POST_LIST_MIN = 1
@@ -41,7 +42,7 @@ function list<T extends z.ZodType>(schema: T) {
   return z.array(z.unknown()).transform(entries =>
     entries.flatMap((entry) => {
       const parsed = schema.safeParse(entry)
-      return parsed.success ? [parsed.data as z.output<T>] : []
+      return parsed.success ? [parsed.data] : []
     }),
   ).refine(entries => entries.length > 0, 'Empty list')
 }
@@ -384,6 +385,7 @@ export function parseReusableTarget(entry: unknown, context: PageContext): Reusa
   const section = parseSection(raw, context)
   if (!section || section.__component === 'section.reusable') return null
   // The parse leaves `group` as an undefined key on a block that has none; the target carries no such key
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `section` without its `group` key and, by the line above, not a reference, which `fromEntries` cannot say
   return Object.fromEntries(Object.entries(section).filter(([key]) => key !== 'group')) as ReusableTarget
 }
 
@@ -398,7 +400,7 @@ function parseWith<T>(raw: unknown, schemas: Record<string, z.ZodType<T>>): T | 
 
 const translation = z.object({
   slug: z.string().regex(PAGE_SLUG_PATTERN),
-  locale: z.enum(Object.values(Locale) as [Locale, ...Locale[]]),
+  locale: z.enum(Locale),
 })
 
 function pageHeader(seo: ReturnType<typeof sharedSchemas>['seo']) {
@@ -406,7 +408,7 @@ function pageHeader(seo: ReturnType<typeof sharedSchemas>['seo']) {
     documentId: text,
     title: text,
     slug: z.string().regex(PAGE_SLUG_PATTERN),
-    locale: optional(z.enum(Object.values(Locale) as [Locale, ...Locale[]])),
+    locale: optional(z.enum(Locale)),
     seo: optional(seo),
     sections: z.array(z.unknown()).nullish(),
     localizations: z.array(z.unknown()).nullish(),
@@ -426,10 +428,11 @@ function parsePageWith<T extends OptionalMayBeUndefined<DraftPageSection>>(data:
   const header = pageHeader(shared.seo).safeParse(data)
   if (!header.success) return null
   const { sections, localizations, seo: pageSeo, ...rest } = header.data
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `T` is a page section, or one with what `extra` adds: the caller names both
   const schemas = { ...sectionSchemas(context, shared), ...extra } as Record<string, z.ZodType<T>>
   return {
     ...rest,
-    ...(pageSeo && { seo: pageSeo as PageSeo }),
+    ...(pageSeo && { seo: pageSeo }),
     sections: (sections ?? []).flatMap((section, position) => {
       const parsed = parseWith(section, schemas)
       return parsed ? [place ? place(parsed, position, section) : parsed] : []
@@ -463,7 +466,7 @@ export function parseDraftPage(data: unknown, context: PageContext, options: { t
   const page = parsePageWith<OptionalMayBeUndefined<DraftPageSection>>(data, context, { 'shared.playground': draftPlayground }, (section, position, raw) => {
     if (section.__component === 'shared.playground') return { ...section, position }
     if (!options.targets || section.__component !== 'section.reusable') return section
-    const block = parseReusableTarget((raw as { reusableBlock?: unknown }).reusableBlock, context)
+    const block = parseReusableTarget(fieldOf(raw, 'reusableBlock'), context)
     return block ? { ...section, block } : section
   })
   return page && asInterface<DraftPage>(page)

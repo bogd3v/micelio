@@ -11,6 +11,7 @@ import type { Locale, PreviewMode, WeightReport } from '~/interfaces'
 import { ARTICLE_POPULATE, PAGE_POPULATE, REFERENCE_PAGE_POPULATE } from '../lib/constants'
 import type { PreviewActor, PreviewDraftContext, PreviewReference } from '../lib/types'
 import { readReusableTargets, reusableTargetIds } from './reusableTargets'
+import { fieldOf } from '../../modules/theme/fields'
 
 /** How long a report is kept, per document version (ADR 0019 and bogd3v/micelio#730). */
 const REPORT_CACHE_MS = 5 * 60 * 1000
@@ -63,10 +64,10 @@ export async function redeemDraft(event: H3Event, grant: string, kind: 'article'
 
 /** The draft's `updatedAt` and its blocks' ids. */
 async function zoneOf(draft: unknown, kind: 'article' | 'page', locale: Locale): Promise<DraftZone> {
-  const { updatedAt, slug, sections, blocks: articleBlocks } = draft as { updatedAt?: unknown, slug?: unknown, sections?: unknown, blocks?: unknown }
-  const zone = kind === 'page' ? sections : articleBlocks
-  const blocks = Array.isArray(zone) ? zone.map(block => componentId((block as { __component?: unknown } | null)?.__component)) : []
-  return { updatedAt: typeof updatedAt === 'string' ? updatedAt : '', blocks, publicPath: await publicPathOf(kind, slug, locale) }
+  const updatedAt = fieldOf(draft, 'updatedAt')
+  const zone = fieldOf(draft, kind === 'page' ? 'sections' : 'blocks')
+  const blocks = Array.isArray(zone) ? zone.map(block => componentId(fieldOf(block, '__component'))) : []
+  return { updatedAt: typeof updatedAt === 'string' ? updatedAt : '', blocks, publicPath: await publicPathOf(kind, fieldOf(draft, 'slug'), locale) }
 }
 
 /** Where a visitor reads a document once it is published: `/` for the page set as the home page, `/<slug>` for any other page and `/blog/<slug>` for an article. */
@@ -216,7 +217,7 @@ async function computeReport(event: H3Event, kind: 'article' | 'page', documentI
 async function computeAndKeep(key: string, event: H3Event, copy: PreviewDraftContext, locale: Locale, mode: PreviewMode, zone: DraftZone): Promise<WeightReport> {
   try {
     // Not once per render; a reference that carries its block is not read (`reusableTargetIds`)
-    const sections = copy.kind === 'page' ? (copy.draft as { sections?: unknown } | null)?.sections : undefined
+    const sections = copy.kind === 'page' ? fieldOf(copy.draft, 'sections') : undefined
     const targets = Array.isArray(sections) ? await readReusableTargets(reusableTargetIds(sections), locale, event) : undefined
     event.context[PREVIEW_DRAFT_CONTEXT_KEY] = { ...copy, ...(targets && { targets }) } satisfies PreviewDraftContext
     return await computeReport(event, copy.kind, copy.documentId, locale, mode, zone)

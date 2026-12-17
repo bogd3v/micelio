@@ -19,9 +19,9 @@ const MAX_RETRY_AFTER_SECONDS = 3600
 /** WebFinger (RFC 7033) on the site domain: the CMS's answer for `resource`, so the handle `@user@<site host>` resolves without a proxy rule (docs/api.md). */
 export default defineEventHandler(async (event) => {
   if (!(await loadSiteCached(defaultLocale)).site.modules.fediverse) return empty(event, 404, 'no-cache')
-  const query = getQuery(event).resource
+  const query: unknown = getQuery(event).resource
   // A repeated parameter arrives as an array; the first value is the one a WebFinger server reads
-  const resource = Array.isArray(query) ? query[0] : query
+  const resource: unknown = Array.isArray(query) ? query[0] : query
   if (typeof resource === 'string' && resource.length > MAX_RESOURCE_LENGTH) return empty(event, 400, 'no-cache')
   try {
     assertRateLimit(event, 'webfingerPerIp', ipBucket(clientIp(event)))

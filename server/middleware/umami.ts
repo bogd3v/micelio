@@ -1,3 +1,4 @@
+import { fieldOf } from '../../modules/theme/fields'
 import { unexpectedErrorCause } from '../lib/log'
 import { isUmamiProxyPath } from '~/helpers/analytics'
 import { withoutUndefined } from '~/helpers/site'
@@ -40,7 +41,9 @@ export default defineEventHandler(async (event) => {
   const ip = clientIp(event)
   // proxyRequest merges extra headers over the visitor's and cannot remove one, so the headers are built here
   const headers: Record<string, string> = {}
-  for (const [name, value] of Object.entries(getProxyRequestHeaders(event))) {
+  // h3 types these headers as `any`
+  const proxied: unknown = getProxyRequestHeaders(event)
+  for (const [name, value] of Object.entries(proxied ?? {})) {
     if (typeof value === 'string' && !DROPPED_HEADERS.includes(name.toLowerCase())) headers[name] = value
   }
   // The resolved address goes in both headers; point Umami's CLIENT_IP_HEADER at either
@@ -50,17 +53,18 @@ export default defineEventHandler(async (event) => {
     try {
       raw = await readLimitedRaw(event)
     } catch (error: unknown) {
-      if ((error as { statusCode?: number }).statusCode === 413) throw error
+      if (fieldOf(error, 'statusCode') === 413) throw error
       raw = undefined
     }
   }
   const body = raw ? new Uint8Array(raw) : undefined
   try {
-    return await sendProxy(event, new URL(event.path, config.umamiUrl).href, { fetch: fetchWithoutRedirect, fetchOptions: withoutUndefined({ method: event.method, body, headers }) })
+    const sent: unknown = await sendProxy(event, new URL(event.path, config.umamiUrl).href, { fetch: fetchWithoutRedirect, fetchOptions: withoutUndefined({ method: event.method, body, headers }) })
+    return sent
   } catch (error: unknown) {
     // The visitor's answer is the error as it was; the log says that analytics, not the page, failed (ASVS V16.3.4)
     // The failure behind the 502 (a TLS or socket error, say) is named without its message or URL
-    const reason = (error as { cause?: unknown }).cause
+    const reason = fieldOf(error, 'cause')
     logError('analytics.proxy', 'The analytics proxy call failed', { event, cause: `upstream 502${reason ? `: ${unexpectedErrorCause(reason)}` : ''}` })
     throw error
   }

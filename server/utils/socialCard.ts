@@ -3,6 +3,7 @@ import type { H3Event } from 'h3'
 import { cardStyleOf } from '../lib/cardStyle'
 import { cardText, createCardCache } from '../lib/socialCard'
 import type { Locale } from '~/interfaces'
+import { fieldOf } from '../../modules/theme/fields'
 
 // The social card of a draft (bogd3v/micelio#734): the words of the draft in the colours and the display font of the theme this process renders.
 
@@ -26,7 +27,8 @@ const drawCard = createCardCache({ ttlMs: CARD_CACHE_MS, max: CARD_CACHE_MAX })
  * @throws The draft 404 when the draft has no title, and a 500 (`internalError`, logged as `render.card`) when the theme has no font file or the render fails.
  */
 export async function previewSocialCard(event: H3Event, kind: 'article' | 'page', documentId: string, locale: Locale, draft: unknown): Promise<Buffer> {
-  const { title, updatedAt } = draft as { title?: unknown, updatedAt?: unknown }
+  const title = fieldOf(draft, 'title')
+  const updatedAt = fieldOf(draft, 'updatedAt')
   if (typeof title !== 'string' || !cardText(title)) throw draftNotFound()
   const style = cardStyleOf(activeTheme(), await loadSiteCached(locale), title)
   if (!style) {

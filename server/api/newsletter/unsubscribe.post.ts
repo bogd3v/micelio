@@ -1,15 +1,15 @@
 import { deleteSubscriber, findSubscriberByToken } from '../../utils/subscribers'
 import { isNewsletterToken } from '~/helpers/newsletter'
 import type { UnsubscribeResponse } from '~/interfaces/newsletter'
+import { fieldOf } from '../../../modules/theme/fields'
 
 async function readToken(event: Parameters<typeof getQuery>[0]): Promise<unknown> {
   const fromQuery = getQuery(event).token
   if (fromQuery) return fromQuery
   try {
-    const body = await readLimitedBody(event) as { token?: unknown } | null | undefined
-    return body?.token
+    return fieldOf(await readLimitedBody(event), 'token')
   } catch (error: unknown) {
-    if ((error as { statusCode?: number }).statusCode === 413) throw error
+    if (fieldOf(error, 'statusCode') === 413) throw error
     return undefined
   }
 }

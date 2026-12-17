@@ -1,17 +1,17 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { STORE_DIR } from '../../../modules/theme/install/constants'
-import { pinProblem } from '../../../modules/theme/registry/pin'
+import { assertPin, pinProblem } from '../../../modules/theme/registry/pin'
 import type { ThemePin } from '../../../modules/theme/registry/types'
 import { STATE_FILE } from './constants'
 import { readPinList } from './pinList'
 import type { PersistedPins } from './types'
+import { fieldOf } from '../../../modules/theme/fields'
 
 function pinOf(value: unknown): ThemePin | null {
   if (typeof value !== 'object' || value === null) return null
-  const { id, version, digest } = value as Record<string, unknown>
-  const pin = { id, version, digest }
-  return pinProblem(pin) === null ? pin as ThemePin : null
+  const pin = { id: fieldOf(value, 'id'), version: fieldOf(value, 'version'), digest: fieldOf(value, 'digest') }
+  return pinProblem(pin) === null ? assertPin(pin) : null
 }
 
 /**
@@ -25,9 +25,9 @@ function pinOf(value: unknown): ThemePin | null {
  */
 export async function readPins(storeDir: string): Promise<PersistedPins> {
   try {
-    const raw = JSON.parse(await readFile(join(storeDir, STORE_DIR, STATE_FILE), 'utf8')) as { active?: unknown, lastGood?: unknown, installed?: unknown }
-    const installed = readPinList(raw.installed)
-    return { active: pinOf(raw.active), lastGood: pinOf(raw.lastGood), ...('pins' in installed && { installed: installed.pins }) }
+    const raw: unknown = JSON.parse(await readFile(join(storeDir, STORE_DIR, STATE_FILE), 'utf8'))
+    const installed = readPinList(fieldOf(raw, 'installed'))
+    return { active: pinOf(fieldOf(raw, 'active')), lastGood: pinOf(fieldOf(raw, 'lastGood')), ...('pins' in installed && { installed: installed.pins }) }
   } catch {
     // No state yet, or one cut short: the same as none
     return { active: null, lastGood: null }

@@ -64,8 +64,11 @@ interface Wawoff2 {
 async function sfntOf(file: Uint8Array): Promise<Uint8Array> {
   const isWoff2 = file.length > 4 && file[0] === 0x77 && file[1] === 0x4F && file[2] === 0x46 && file[3] === 0x32
   if (!isWoff2) return file
-  // @ts-expect-error -- wawoff2 ships no types; its one function is described by `Wawoff2`
-  const { decompress } = (await import('wawoff2')) as Wawoff2
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the package has no types; `Wawoff2` is the one function this file calls
+  const { decompress } = (
+    // @ts-expect-error -- wawoff2 ships no types; its one function is described by `Wawoff2`
+    await import('wawoff2')
+  ) as Wawoff2
   return decompress(file)
 }
 
@@ -103,7 +106,8 @@ export function renameFontFamily(sfnt: Uint8Array, family: string): Uint8Array {
   const records: Array<{ platform: number, encoding: number, language: number, id: number, text: Buffer }> = []
   for (let i = 0; i < count && table + 6 + i * 12 + 12 <= file.length; i++) {
     const at = table + 6 + i * 12
-    const [platform, encoding, language, id, length, offset] = [0, 2, 4, 6, 8, 10].map(field => file.readUInt16BE(at + field)) as [number, number, number, number, number, number]
+    const field = (position: number): number => file.readUInt16BE(at + position)
+    const [platform, encoding, language, id, length, offset] = [field(0), field(2), field(4), field(6), field(8), field(10)] as const
     // A record in a language tag (format 1) is dropped with the tags; the rest is kept as it was
     if (language >= 0x8000 || strings + offset + length > file.length) continue
     records.push({ platform, encoding, language, id, text: FAMILY_NAME_IDS.has(id) ? encode(platform, family) : file.subarray(strings + offset, strings + offset + length) })

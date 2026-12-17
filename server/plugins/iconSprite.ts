@@ -1,4 +1,3 @@
-import type { IconRequest } from '~/interfaces/icons'
 import { activeTheme } from '../utils/activeTheme'
 import { iconSources, spriteFor } from '../utils/iconSprite'
 
@@ -6,7 +5,7 @@ import { iconSources, spriteFor } from '../utils/iconSprite'
 // style: the CSP plugin (which runs first) is not touched. A page that used no icon is not touched either.
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('render:html', async (html, { event }) => {
-    const used = event.context.iconSprite as Map<string, IconRequest> | undefined
+    const used = event.context.iconSprite
     if (!used?.size) return
     // The theme this request began with, as themeMode.ts reads it
     const sprite = await spriteFor(used.values(), iconSources(event.context.activeTheme ?? activeTheme()))

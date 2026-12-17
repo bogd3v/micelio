@@ -1,3 +1,5 @@
+import type { PREVIEW_DRAFT_CONTEXT_KEY } from '../../app/constants/preview'
+import type { IconRequest } from '../../app/interfaces/icons'
 import type { SiteSettings } from '../../app/interfaces/site'
 import type { LoadedEntry, RuntimeData } from '../../modules/theme/install/types'
 import type { ThemeCatalogue, ThemeData, ThemeMessages } from '../../app/interfaces/theme'
@@ -42,6 +44,16 @@ declare module 'h3' {
     theme?: ThemeData
     /** The active theme's messages by locale, frozen and shared by every request; a page takes the one of its locale. */
     themeMessages?: Record<string, ThemeMessages>
+    /** The admin origin that may frame this response, set by `usePreviewFrame` for a draft shown to a valid preview grant (ADR 0019, section 5). */
+    previewFrameAncestors?: string
+    /** The icons the page's render asked for, by `useIconSprite`, for the sprite `server/plugins/iconSprite.ts` inlines. */
+    iconSprite?: Map<string, IconRequest>
+    /** The id of the request in the server log, made by the first line that names the request. */
+    micelioRequestId?: string
+    /** The visitor's address, resolved once by `clientIp`. */
+    micelioClientIp?: string
+    /** The draft the weight route redeemed, for itself and its in-process sub-requests (ADR 0019, amendment of 2026-10-25). */
+    [PREVIEW_DRAFT_CONTEXT_KEY]?: PreviewDraftContext
     /** The accents an editor's preview grant carries, set by `server/middleware/01-preview-theme.ts` for the draft response only; `render:html` resolves them in place of the saved ones (ADR 0019, amendment of 2026-11-25). */
     previewAccentOverrides?: Array<{ mode: string, color: string }>
   }

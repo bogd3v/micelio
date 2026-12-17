@@ -1,5 +1,6 @@
-import { pinProblem } from '../../../modules/theme/registry/pin'
+import { assertPin, pinProblem } from '../../../modules/theme/registry/pin'
 import type { ThemePin } from '../../../modules/theme/registry/types'
+import { fieldOf } from '../../../modules/theme/fields'
 
 // The grammar of the site's list of installed themes (ADR 0009, amendment of 2026-12-01, #1032), checked before any of it reaches a request or a path, whatever the CMS validated.
 
@@ -19,7 +20,7 @@ export function readPinList(list: unknown): { pins: ThemePin[] } | { problem: st
   for (const [at, item] of list.entries()) {
     const problem = pinProblem(item)
     if (problem !== null) return { problem: `pin ${at + 1}: ${problem}` }
-    const { id, version, digest } = item as ThemePin
+    const { id, version, digest } = assertPin(item)
     pins.set(`${id}@${version} ${digest}`, { id, version, digest })
   }
   return { pins: [...pins.values()] }
@@ -30,8 +31,7 @@ export function pinListOf(raw: unknown): ReturnType<typeof readPinList> | null {
   if (raw === undefined || raw === null) return null
   return readPinList(Array.isArray(raw)
     ? raw.map((item: unknown) => {
-        const { themeId: id, themeVersion: version, themeDigest: digest } = (item ?? {}) as Record<string, unknown>
-        return { id, version, digest }
+        return { id: fieldOf(item, 'themeId'), version: fieldOf(item, 'themeVersion'), digest: fieldOf(item, 'themeDigest') }
       })
     : raw)
 }

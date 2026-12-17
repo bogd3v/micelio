@@ -1,5 +1,6 @@
 import type { RedirectRow } from '../../app/helpers/redirects'
 import { redirectsResponseSchema } from '../schemas/redirects'
+import { fieldOf } from '../../modules/theme/fields'
 import { strapiRequestRaw } from './strapiRequest'
 import type { StrapiRequestConfig } from './types'
 
@@ -31,9 +32,8 @@ export async function fetchRedirects(config: StrapiRequestConfig, site: string, 
     if (response.status === 304) return { status: 'unchanged' }
     return { status: 'changed', rows: redirectsResponseSchema.parse(response._data).data, etag: response.headers.get('etag') }
   } catch (error) {
-    const { response, data } = error as { response?: { status?: number }, data?: { code?: unknown } }
-    const status = response?.status
-    if (status === 404) return { status: data?.code === 'unknownSite' ? 'unknownSite' : 'absent' }
+    const status = fieldOf(fieldOf(error, 'response'), 'status')
+    if (status === 404) return { status: fieldOf(fieldOf(error, 'data'), 'code') === 'unknownSite' ? 'unknownSite' : 'absent' }
     if (status === 403) return { status: 'forbidden' }
     throw error
   }

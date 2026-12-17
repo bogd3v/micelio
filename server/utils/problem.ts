@@ -1,5 +1,6 @@
 import type { H3Error } from 'h3'
 import type { AuthErrorCode } from '~/interfaces/auth'
+import { fieldOf } from '../../modules/theme/fields'
 
 /** A stable, machine-readable error code: the auth codes plus the general ones every route can answer. */
 export type ProblemCode
@@ -174,6 +175,10 @@ export function problemDetailOf(code: ProblemCode): Pick<ProblemBody, 'type' | '
   return { type: 'about:blank', title, status, detail, code }
 }
 
+function isProblemCode(value: unknown): value is ProblemCode {
+  return typeof value === 'string' && Object.hasOwn(PROBLEM_CODES, value)
+}
+
 /**
  * The problem detail body for any error that reached the error handler.
  *
@@ -183,14 +188,14 @@ export function problemDetailOf(code: ProblemCode): Pick<ProblemBody, 'type' | '
  * @param error - The error H3 handed to the error handler.
  */
 export function problemFromError(error: H3Error): ProblemBody {
-  const dataCode = (error.data as { code?: unknown } | undefined)?.code
-  const known = typeof dataCode === 'string' && Object.hasOwn(PROBLEM_CODES, dataCode) ? dataCode as ProblemCode : undefined
+  const dataCode = fieldOf(error.data, 'code')
+  const known = isProblemCode(dataCode) ? dataCode : undefined
   const isUnhandled = Boolean(error.unhandled || error.fatal)
   // An unhandled error is a 500 whatever status it carries, so a raw upstream failure never shows the CMS status
   const status = !isUnhandled && error.statusCode >= 400 && error.statusCode <= 599 ? error.statusCode : 500
   const code: ProblemCode = isUnhandled ? 'internalError' : (known ?? STATUS_CODES[status] ?? (status >= 500 ? 'internalError' : 'requestRejected'))
   const entry = PROBLEM_CODES[code]
-  const callerDetail = (error as unknown as Record<string, unknown>)[DETAIL_KEY]
+  const callerDetail = fieldOf(error, DETAIL_KEY)
   return {
     type: 'about:blank',
     // The status phrase of the real status, which differs from the catalog's only for a code thrown with another status
