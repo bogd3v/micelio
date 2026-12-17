@@ -3,6 +3,7 @@ import { TrustedRoot } from '@sigstore/protobuf-specs'
 import { PolicyError, toSignedEntity, toTrustMaterial, VerificationError, Verifier } from '@sigstore/verify'
 import { MAX_BUNDLE_BYTES } from './constants'
 import { RegistryError, safeText } from './error'
+import { fieldOf } from '../fields'
 import trustedRootJson from './trusted_root.json'
 import type { SignerIdentity, VerifyBundleOptions } from './types'
 
@@ -26,6 +27,7 @@ const UPGRADE = 'the Sigstore trust root shipped with this version of Micelio do
  * the future). An empty or fully expired root is what a core released long ago would carry after the keys rotated.
  */
 export function trustRootProblem(root: unknown, now: Date): string | null {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the root is the file this repository ships, or the one a caller gives in its place; only its validity dates are read here, and `TrustedRoot.fromJSON` reads it for the verification
   const value = root as { certificateAuthorities?: Array<{ validFor?: { end?: string } }>, tlogs?: Array<{ publicKey?: { validFor?: { end?: string } } }> }
   const open = (end: string | undefined): boolean => end === undefined || new Date(end) > now
   if (!value.certificateAuthorities?.some(authority => open(authority.validFor?.end))) return 'the trusted root has no certificate authority that is valid now'
@@ -76,16 +78,19 @@ export function verifyBundle(bundle: Uint8Array, options: VerifyBundleOptions): 
   if (signer.identity?.subjectAlternativeName !== options.san) throw fail('attestation', `signed by ${safeText(signer.identity?.subjectAlternativeName)}, not by the expected workflow ${options.san}`)
   if (signer.identity.extensions?.issuer !== options.issuer) throw fail('attestation', `the certificate issuer is ${safeText(signer.identity.extensions?.issuer)}, not ${options.issuer}`)
   if (envelope.payloadType !== IN_TOTO_PAYLOAD) throw fail('attestation', 'the signed payload is not an in-toto statement')
-  let statement: { _type?: unknown, predicateType?: unknown, subject?: unknown }
+  let statement: unknown
   try {
-    statement = JSON.parse(Buffer.from(envelope.payload).toString('utf8')) as typeof statement
+    statement = JSON.parse(Buffer.from(envelope.payload).toString('utf8')) as unknown
   } catch (error) {
     throw fail('attestation', 'the signed statement is not JSON', error)
   }
-  if (typeof statement._type !== 'string' || !IN_TOTO_STATEMENTS.has(statement._type)) throw fail('attestation', 'the signed statement is not an in-toto statement')
-  if (typeof statement.predicateType !== 'string' || !statement.predicateType.startsWith(PROVENANCE)) throw fail('attestation', 'the signed statement is not a SLSA provenance')
-  const subjects = Array.isArray(statement.subject) ? statement.subject as Array<{ digest?: Record<string, unknown> }> : []
-  if (!subjects.some(subject => subject?.digest?.[options.subject.algorithm] === options.subject.hex)) {
+  const type = fieldOf(statement, '_type')
+  if (typeof type !== 'string' || !IN_TOTO_STATEMENTS.has(type)) throw fail('attestation', 'the signed statement is not an in-toto statement')
+  const predicate = fieldOf(statement, 'predicateType')
+  if (typeof predicate !== 'string' || !predicate.startsWith(PROVENANCE)) throw fail('attestation', 'the signed statement is not a SLSA provenance')
+  const listed = fieldOf(statement, 'subject')
+  const subjects: unknown[] = Array.isArray(listed) ? listed : []
+  if (!subjects.some(subject => fieldOf(fieldOf(subject, 'digest'), options.subject.algorithm) === options.subject.hex)) {
     throw fail('attestation', `the signed statement does not name ${options.subject.algorithm}:${options.subject.hex}`)
   }
 }

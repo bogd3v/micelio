@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { LAYOUT_REGIONS, MARK_FORMS, SLOT_NAMES, THEME_ID, THEME_VERSION, VERSION_MAX_LENGTH } from '../constants'
 import { THEME_DIGEST } from '../registry/constants'
+import { fieldOf } from '../fields'
 import { MAX_SLOT_SVG_DEPTH, declarativeSlotOf, isSlotSvgTree } from '../slot-svg'
 import type { SlotSvgElement } from '../types'
 import { COMPILED_DIGEST } from './constants'
@@ -36,9 +37,10 @@ function astNode(value: unknown, depth: number, budget: { nodes: number }): stri
     return null
   }
   if (typeof value !== 'object' || value === null) return 'holds a value that is not a node'
-  const node = value as Record<string, unknown>
-  if (!Number.isInteger(node.t) || (node.t as number) < 0 || (node.t as number) > LAST_NODE_TYPE) return 'holds a node of an unknown type'
-  for (const [key, child] of Object.entries(node)) {
+  const type = fieldOf(value, 't')
+  if (!Number.isInteger(type) || Number(type) < 0 || Number(type) > LAST_NODE_TYPE) return 'holds a node of an unknown type'
+  const entries: [string, unknown][] = Object.entries(value)
+  for (const [key, child] of entries) {
     if (!AST_KEYS.has(key)) return `holds a node with the key "${key}"`
     if (typeof child === 'object' && child !== null) {
       const problem = astNode(child, depth + 1, budget)
@@ -52,7 +54,7 @@ function messageTree(value: unknown, depth: number, budget: { nodes: number }): 
   if (depth > MAX_AST_DEPTH || typeof value !== 'object' || value === null || Array.isArray(value)) return 'is not a tree of messages'
   for (const [key, child] of Object.entries(value)) {
     if (FORBIDDEN_KEYS.has(key)) return `has the key "${key}"`
-    const isNode = typeof child === 'object' && child !== null && typeof (child as { t?: unknown }).t === 'number'
+    const isNode = typeof child === 'object' && child !== null && typeof fieldOf(child, 't') === 'number'
     const problem = isNode ? astNode(child, depth + 1, budget) : messageTree(child, depth + 1, budget)
     if (problem) return problem
   }
@@ -81,16 +83,27 @@ const Messages = z.record(z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/)
 }))
 
 const Mode = z.strictObject({ id: z.string().regex(IDENT).max(32), scheme: z.enum(['dark', 'light']), name: TEXT.optional() })
-const Palette = z.strictObject({
-  scheme: z.enum(['dark', 'light']),
-  ...Object.fromEntries(['surface', 'surface-raised', 'surface-sunken', 'ink', 'on-ink', 'accent', 'accent-soft', 'accent-hover', 'on-accent', 'link-soft'].map(role => [role, z.string().regex(COLOR)])),
-  linkIsAccent: z.boolean(),
-  focusIsAccent: z.boolean(),
-  linkSoftIsAccentSoft: z.boolean(),
-  linkSoftIsDefault: z.boolean(),
-}) as unknown as z.ZodType<RuntimeData['palette']['modes'][string]>
+const HEX = z.string().regex(COLOR)
+const Palette: z.ZodType<RuntimeData['palette']['modes'][string]> = z.strictObject({
+  'scheme': z.enum(['dark', 'light']),
+  'surface': HEX,
+  'surface-raised': HEX,
+  'surface-sunken': HEX,
+  'ink': HEX,
+  'on-ink': HEX,
+  'accent': HEX,
+  'accent-soft': HEX,
+  'accent-hover': HEX,
+  'on-accent': HEX,
+  'link-soft': HEX,
+  'linkIsAccent': z.boolean(),
+  'focusIsAccent': z.boolean(),
+  'linkSoftIsAccentSoft': z.boolean(),
+  'linkSoftIsDefault': z.boolean(),
+})
 
 function schema(): z.ZodType<RuntimeData> {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `layout`, `slots` and `declarativeSlots` get their keys from `fromEntries`, which types them as `string`, and a drawing is checked by a refinement, so the output type cannot say `RuntimeData`
   return z.strictObject({
     id: z.string().regex(THEME_ID),
     name: TEXT.optional(),

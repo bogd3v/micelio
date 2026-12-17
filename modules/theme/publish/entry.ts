@@ -1,5 +1,6 @@
 import { THEME_ID, THEME_VERSION } from '../constants'
 import { THEME_JSON } from '../registry/constants'
+import { fieldOf } from '../fields'
 import type { IndexVersion } from '../registry/types'
 import { unpackTheme } from '../registry/unpack'
 import { formatContractVersion, parseContractVersion } from '../version'
@@ -31,9 +32,10 @@ export function entryFromPackage(data: Uint8Array, digest: string, reportDigest?
     throw new PublishError(`the package does not unpack: ${error instanceof Error ? error.message : 'unknown error'}`)
   }
   const raw: unknown = JSON.parse(new TextDecoder().decode(unpacked.files.get(THEME_JSON)))
-  const manifest = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
-  const { id, version, license } = manifest
-  const contract = parseContractVersion(manifest.contract)
+  const id = fieldOf(raw, 'id')
+  const version = fieldOf(raw, 'version')
+  const license = fieldOf(raw, 'license')
+  const contract = parseContractVersion(fieldOf(raw, 'contract'))
   if (typeof id !== 'string' || !THEME_ID.test(id)) throw new PublishError('theme.json has no valid "id"')
   if (typeof version !== 'string' || !THEME_VERSION.test(version)) throw new PublishError('theme.json has no valid semver "version"')
   if (typeof license !== 'string' || license === '' || license.length > 128) throw new PublishError('theme.json has no "license"')

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { RegistryError } from './error'
+import { errorMessage, fieldOf } from '../fields'
 
 // A client of the OCI distribution protocol over HTTP with `fetch`: token, manifest, blob (ADR 0008, decision 4). The runtime image
 // has only Node, so there is no ORAS binary. Every response is read with a byte cap while streaming; a redirect never carries credentials.
@@ -95,7 +96,7 @@ export function parseRegistry(registry: string): RegistryLocation {
 function challenge(header: string | null): Record<string, string> | null {
   if (!header || !/^bearer\s/i.test(header)) return null
   const params: Record<string, string> = {}
-  for (const match of header.matchAll(/([a-z]+)="([^"]*)"/gi)) params[(match[1] as string).toLowerCase()] = match[2] as string
+  for (const match of header.matchAll(/([a-z]+)="([^"]*)"/gi)) params[String(match[1]).toLowerCase()] = String(match[2])
   return params
 }
 
@@ -180,8 +181,8 @@ export function createOciClient(options: OciClientOptions): OciClient {
   /** Whether a token service answer is `{"errors":[{"code":"DENIED",…}]}`; any other body, or one that is not JSON, is not. */
   async function isDenied(response: Response): Promise<boolean> {
     try {
-      const body = JSON.parse((await readCapped(response, MAX_SMALL_BYTES)).toString('utf8')) as { errors?: unknown }
-      return Array.isArray(body.errors) && body.errors.some(item => typeof item === 'object' && item !== null && (item as { code?: unknown }).code === DENIED)
+      const errors = fieldOf(JSON.parse((await readCapped(response, MAX_SMALL_BYTES)).toString('utf8')), 'errors')
+      return Array.isArray(errors) && errors.some(item => fieldOf(item, 'code') === DENIED)
     } catch (error) {
       if (error instanceof RegistryError) throw error
       return false
@@ -197,8 +198,8 @@ export function createOciClient(options: OciClientOptions): OciClient {
     const response = await send(realm, new Headers({ 'accept': 'application/json', 'accept-encoding': 'identity' }), signal)
     if (response.status === 403 && (await isDenied(response))) throw new RegistryError('not-found', `${repository} is not in the registry or is not public`)
     if (!response.ok) throw new RegistryError('registry', `the token service answered ${response.status}`)
-    const body = JSON.parse((await readCapped(response, MAX_SMALL_BYTES)).toString('utf8')) as { token?: unknown, access_token?: unknown }
-    const value = body.token ?? body.access_token
+    const body: unknown = JSON.parse((await readCapped(response, MAX_SMALL_BYTES)).toString('utf8'))
+    const value = fieldOf(body, 'token') ?? fieldOf(body, 'access_token')
     if (typeof value !== 'string' || value === '' || value.length > MAX_TOKEN_LENGTH || /[\s]/.test(value)) throw new RegistryError('registry', 'the token service returned no usable token')
     return value
   }
@@ -227,7 +228,7 @@ export function createOciClient(options: OciClientOptions): OciClient {
       return await readCapped(response, maxBytes, onChunk)
     } catch (error) {
       if (error instanceof RegistryError) throw error
-      throw new RegistryError('network', `${repository}/${path}: ${(error as Error).message}`, {}, { cause: error })
+      throw new RegistryError('network', `${repository}/${path}: ${errorMessage(error)}`, {}, { cause: error })
     }
   }
 

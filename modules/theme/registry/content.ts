@@ -1,6 +1,7 @@
 import { declarativeSlotOf, parseSlotSvg } from '../slot-svg'
 import { THEME_JSON } from './constants'
 import { UnpackError } from './error'
+import { errorMessage } from '../fields'
 import { checkSvg } from './svg'
 
 // What a file's bytes must look like for its extension (ADR 0009, section 2): magic numbers, SVG as inert text, bounded JSON
@@ -73,7 +74,7 @@ export function parseBoundedJson(data: Uint8Array, path: string, capped = true):
     })
   } catch (error) {
     if (error instanceof UnpackError) throw error
-    throw new UnpackError('json', `is not valid JSON (${(error as Error).message})`, path)
+    throw new UnpackError('json', `is not valid JSON (${errorMessage(error)})`, path)
   }
 }
 

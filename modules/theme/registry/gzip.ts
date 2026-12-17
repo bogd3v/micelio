@@ -1,6 +1,6 @@
-import type { ZlibOptions } from 'node:zlib'
 import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib'
 import { UnpackError } from './error'
+import { errorMessage, fieldOf } from '../fields'
 
 // A gzip member written and read by hand, so the header (and with it the digest) does not depend on the Node version
 
@@ -45,14 +45,15 @@ export function gunzipBounded(data: Uint8Array, maxOutput: number): Buffer {
   let inflated: { buffer: Buffer, engine: { bytesWritten: number } }
   try {
     // `info: true` returns the engine next to the buffer, which the typings of Node do not model
-    inflated = inflateRawSync(body, { maxOutputLength: Math.min(maxOutput, byRatio), info: true } as ZlibOptions) as unknown as typeof inflated
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- with `info: true` Node returns the buffer and its engine, which its typings do not model; `bytesWritten` is checked below
+    inflated = inflateRawSync(body, { maxOutputLength: Math.min(maxOutput, byRatio), info: true }) as unknown as typeof inflated
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ERR_BUFFER_TOO_LARGE') {
+    if (fieldOf(error, 'code') === 'ERR_BUFFER_TOO_LARGE') {
       throw byRatio < maxOutput
         ? new UnpackError('ratio', `inflates to more than ${MAX_COMPRESSION_RATIO} times its compressed size`)
         : new UnpackError('unpacked-size', `inflates to more than ${maxOutput} bytes`)
     }
-    throw new UnpackError('gzip', `the deflate stream is invalid (${(error as Error).message})`)
+    throw new UnpackError('gzip', `the deflate stream is invalid (${errorMessage(error)})`)
   }
   const consumed = (inflated as Partial<typeof inflated>).engine?.bytesWritten
   if (typeof consumed !== 'number') throw new UnpackError('gzip', 'cannot tell where the deflate stream ends')

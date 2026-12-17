@@ -40,7 +40,13 @@ export const AccessibilityRecordSchema = z.strictObject({
   date: z.iso.date().describe('When the checklist was run.'),
   by: z.string().min(1).max(200).regex(/^\P{Cc}+$/u, 'must be one line without control characters').describe('Who ran it, as they want to be named, on one line.'),
   method: Note.optional().describe('The browsers, screen readers and tools used.'),
-  lines: z.strictObject(Object.fromEntries(ACCESSIBILITY_LINES.map(line => [line, AccessibilityLine])) as Record<(typeof ACCESSIBILITY_LINES)[number], typeof AccessibilityLine>),
+  lines: z.strictObject({
+    'keyboard.operable': AccessibilityLine, 'keyboard.order': AccessibilityLine, 'keyboard.focus-visible': AccessibilityLine, 'keyboard.focus-not-hidden': AccessibilityLine, 'keyboard.skip-link': AccessibilityLine, 'keyboard.overlays': AccessibilityLine,
+    'screen-reader.landmarks': AccessibilityLine, 'screen-reader.headings': AccessibilityLine, 'screen-reader.names': AccessibilityLine, 'screen-reader.announcements': AccessibilityLine, 'screen-reader.language': AccessibilityLine,
+    'zoom.200': AccessibilityLine, 'zoom.reflow-320': AccessibilityLine, 'zoom.text-spacing': AccessibilityLine,
+    'motion.reduced': AccessibilityLine, 'motion.forced-colors': AccessibilityLine,
+    'pointer.target-size': AccessibilityLine, 'pointer.dragging': AccessibilityLine,
+  } satisfies Record<(typeof ACCESSIBILITY_LINES)[number], typeof AccessibilityLine>),
 }).describe('The manual check of docs/themes/accessibility-checklist.md for one theme version (standard, section 9).')
 
 /** The lines of a record that failed because of the core, each with the issue of `bogd3v/micelio` that tracks it. */

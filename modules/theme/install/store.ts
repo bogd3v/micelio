@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { constants, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { chmod, lstat, mkdir, mkdtemp, open, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
+import { fieldOf } from '../fields'
 import { COMPILED_DIGEST, ENTRY_MANIFEST, INSTALL_LEASE_MS, MAX_ENTRY_MANIFEST_BYTES, MAX_LOADED_BYTES, STORE_DIR, STORE_VERSION } from './constants'
 import { InstallError } from './error'
 import type { EntryFile, EntryManifest, LoadedEntry } from './types'
@@ -58,7 +59,7 @@ async function exists(path: string): Promise<boolean> {
     await lstat(path)
     return true
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    if (fieldOf(error, 'code') === 'ENOENT') return false
     throw error
   }
 }
@@ -83,6 +84,7 @@ function parseEntryManifest(raw: Buffer, digest: string): EntryManifest {
   if (raw.length > MAX_ENTRY_MANIFEST_BYTES) return integrityFail(digest, 'the manifest is too large')
   let manifest: EntryManifest
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- only `storeVersion`, `digest` and that `files` is an object are checked, below; the other fields are trusted as the installer wrote them
     manifest = JSON.parse(raw.toString('utf8')) as EntryManifest
   } catch {
     return integrityFail(digest, 'the manifest is not valid JSON')
@@ -178,10 +180,10 @@ async function withLock<T>(storeDir: string, digest: string, run: () => Promise<
       }
       break
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      if (fieldOf(error, 'code') !== 'EEXIST') throw error
       let expires = 0
       try {
-        expires = Number((JSON.parse(await readFile(file, 'utf8')) as { expires?: unknown }).expires)
+        expires = Number(fieldOf(JSON.parse(await readFile(file, 'utf8')), 'expires'))
       } catch {
         // An unreadable lock is a lock that was cut short: treat it as expired
       }
@@ -193,7 +195,7 @@ async function withLock<T>(storeDir: string, digest: string, run: () => Promise<
     return await run()
   } finally {
     try {
-      if ((JSON.parse(await readFile(file, 'utf8')) as { owner?: unknown }).owner === owner) await rm(file, { force: true })
+      if (fieldOf(JSON.parse(await readFile(file, 'utf8')), 'owner') === owner) await rm(file, { force: true })
     } catch {
       // The lease ran out and another install replaced or removed the lock: it is theirs now
     }
@@ -227,7 +229,7 @@ async function keepPackage(storeDir: string, packageDigest: string, tgz: Uint8Ar
     try {
       await rename(staging, dir)
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code
+      const code = fieldOf(error, 'code')
       if (code !== 'ENOTEMPTY' && code !== 'EEXIST') throw error
     }
   } finally {
@@ -293,7 +295,7 @@ export async function cleanTemporary(storeDir: string): Promise<void> {
     const path = join(tmp, entry.name)
     if (entry.isFile() && entry.name.startsWith('lock-')) {
       try {
-        if (Number((JSON.parse(await readFile(path, 'utf8')) as { expires?: unknown }).expires) > Date.now()) continue
+        if (Number(fieldOf(JSON.parse(await readFile(path, 'utf8')), 'expires')) > Date.now()) continue
       } catch {
         // An unreadable lock was cut short: remove it
       }
@@ -358,6 +360,7 @@ export async function pruneStore(storeDir: string, currentKey: string, keep: Rea
     if (!COMPILED_DIGEST.test(name)) continue
     let manifest: EntryManifest | null = null
     try {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- not verified: `compileKey` and `packageDigest` are only compared, and kept in a set of digests to keep
       manifest = JSON.parse(await readFile(join(entries, name, ENTRY_MANIFEST), 'utf8')) as EntryManifest
     } catch {
       // An unreadable manifest means a broken entry: it is removed below

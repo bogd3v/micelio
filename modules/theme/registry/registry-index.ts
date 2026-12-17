@@ -3,6 +3,7 @@ import { THEME_ID, THEME_VERSION, VERSION_MAX_LENGTH } from '../constants'
 import { parseContractVersion } from '../version'
 import { ATTESTATION_TAG_SUFFIX, THEME_DIGEST } from './constants'
 import { RegistryError } from './error'
+import { fieldOf } from '../fields'
 import type { RegistryIndex } from './types'
 
 // The index of the registry (ADR 0008, section 4): every theme and version with its digest, contract, tier, distribution and status.
@@ -62,10 +63,11 @@ export function parseIndex(text: string): RegistryIndex {
     throw new RegistryError('registry', 'the index is not valid JSON', {}, { cause: error })
   }
   // zod's record skips a `__proto__` key; an index with one is refused, not read as if the entry were absent
-  const raw = value as { themes?: Record<string, { versions?: Record<string, unknown> }> } | null
-  const rawThemes = typeof raw?.themes === 'object' && raw.themes !== null ? raw.themes : {}
-  for (const [id, theme] of Object.entries(rawThemes)) {
-    const keys = [id, ...(typeof theme === 'object' && theme !== null && typeof theme.versions === 'object' && theme.versions !== null ? Object.keys(theme.versions) : [])]
+  const themesValue = fieldOf(value, 'themes')
+  const rawThemes: [string, unknown][] = typeof themesValue === 'object' && themesValue !== null ? Object.entries(themesValue) : []
+  for (const [id, theme] of rawThemes) {
+    const versionsValue = fieldOf(theme, 'versions')
+    const keys = [id, ...(typeof versionsValue === 'object' && versionsValue !== null ? Object.keys(versionsValue) : [])]
     if (keys.includes('__proto__')) throw new RegistryError('registry', 'the index has a key that is not valid')
   }
   const parsed = IndexSchema.safeParse(value)

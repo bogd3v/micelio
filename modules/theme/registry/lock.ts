@@ -5,6 +5,7 @@ import { THEME_ID } from '../constants'
 import { parseContractVersion } from '../version'
 import { LOCK_FILE, THEME_DIGEST } from './constants'
 import { RegistryError, safeText } from './error'
+import { errorMessage } from '../fields'
 import { pinProblem } from './pin'
 import type { ThemeLock } from './types'
 
@@ -37,7 +38,7 @@ export function parseLock(text: string): ThemeLock {
   try {
     value = JSON.parse(text)
   } catch (error) {
-    throw new RegistryError('lock', `${LOCK_FILE} is not valid JSON: ${safeText((error as Error).message)}`, {}, { cause: error })
+    throw new RegistryError('lock', `${LOCK_FILE} is not valid JSON: ${safeText(errorMessage(error))}`, {}, { cause: error })
   }
   // zod's record skips a `__proto__` key; a lock with one is refused, not read as if the entry were absent
   for (const key of typeof value === 'object' && value !== null ? Object.keys(value) : []) {

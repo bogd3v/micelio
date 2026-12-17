@@ -22,6 +22,7 @@ function packageVersion(name: string): string {
   for (let dir = dirname(fileURLToPath(import.meta.url)); ; dir = dirname(dir)) {
     const file = join(dir, 'node_modules', name, 'package.json')
     if (existsSync(file)) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the `package.json` of a package npm installed, whose `version` npm requires to be a string
       const pkg = JSON.parse(readFileSync(file, 'utf8')) as { version?: string }
       if (pkg.version) return pkg.version
     }

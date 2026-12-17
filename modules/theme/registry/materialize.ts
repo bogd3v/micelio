@@ -5,6 +5,7 @@ import { parseContractVersion } from '../version'
 import { CONTRACT_VERSION } from '../constants'
 import { THEME_JSON } from './constants'
 import { RegistryError, safeText } from './error'
+import { fieldOf } from '../fields'
 import type { ThemePin, UnpackedTheme } from './types'
 
 /**
@@ -16,16 +17,18 @@ import type { ThemePin, UnpackedTheme } from './types'
  * @throws `RegistryError` (`identity`) when `theme.json` names another id or version, (`contract`) when it declares a newer one.
  */
 export function checkIdentity(pin: ThemePin, unpacked: UnpackedTheme): { contract: string } {
-  let manifest: Record<string, unknown>
+  let manifest: unknown
   try {
-    manifest = JSON.parse(new TextDecoder().decode(unpacked.files.get(THEME_JSON))) as Record<string, unknown>
+    manifest = JSON.parse(new TextDecoder().decode(unpacked.files.get(THEME_JSON))) as unknown
   } catch (error) {
     throw new RegistryError('identity', 'theme.json is not valid JSON', pin, { cause: error })
   }
-  if (manifest.id !== pin.id || manifest.version !== pin.version) {
-    throw new RegistryError('identity', `the package says it is ${safeText(manifest.id)}@${safeText(manifest.version)}`, pin)
+  const id = fieldOf(manifest, 'id')
+  const version = fieldOf(manifest, 'version')
+  if (id !== pin.id || version !== pin.version) {
+    throw new RegistryError('identity', `the package says it is ${safeText(id)}@${safeText(version)}`, pin)
   }
-  const contract = parseContractVersion(manifest.contract)
+  const contract = parseContractVersion(fieldOf(manifest, 'contract'))
   if (!contract) throw new RegistryError('contract', 'theme.json declares no contract version', pin)
   if (contract.major !== CONTRACT_VERSION.major || contract.minor > CONTRACT_VERSION.minor) {
     throw new RegistryError('contract', `declares contract ${contract.major}.${contract.minor}; this core implements ${CONTRACT_VERSION.major}.${CONTRACT_VERSION.minor}`, pin)
