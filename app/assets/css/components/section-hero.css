@@ -8,6 +8,28 @@
     gap: var(--space-6);
 }
 
+/* The badge: a short label above the title, with an optional decorative icon; it follows the head's alignment */
+[data-section="hero"] .myc-section-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    font: var(--text-meta);
+    letter-spacing: var(--tracking-meta);
+    color: var(--ink);
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    overflow-wrap: anywhere;
+}
+
+[data-section="hero"] .myc-section-badge > .myc-icon {
+    flex: none;
+}
+
 [data-section="hero"][data-variant="centered"] .myc-section-inner {
     justify-items: center;
     text-align: center;

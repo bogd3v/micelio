@@ -8,6 +8,7 @@ import type {
   FeatureItem,
   GalleryItem,
   GallerySection,
+  HeroBadge,
   HeroSection,
   LogoCloudSection,
   LogoItem,
@@ -110,6 +111,13 @@ const groupShape = {
   group: groupSchema.optional(),
 }
 
+const heroBadgeSchema = responseSchema<HeroBadge>()(
+  z.strictObject({
+    text: z.string(),
+    icon: z.string().optional().meta({ description: 'A name of the icon catalogue (ADR 0021), decorative.' }),
+  }).meta({ id: 'HeroBadge', description: 'A short label above the title of a hero, with an optional icon.' }),
+)
+
 const heroSchema = responseSchema<HeroSection>()(
   z.strictObject({
     __component: z.literal('section.hero'),
@@ -120,10 +128,12 @@ const heroSchema = responseSchema<HeroSection>()(
     variant: z.enum(['centered', 'split', 'full-bleed']),
     title: z.string(),
     text: z.string().optional(),
+    badge: heroBadgeSchema.optional(),
     primaryLink: pageLinkSchema.optional(),
     secondaryLink: pageLinkSchema.optional(),
-    media: pageMediaSchema.optional(),
-  }).meta({ id: 'HeroSection', description: 'The opening section of a page: a title, an optional text, up to two links and a media.' }),
+    media: pageMediaSchema.optional().meta({ description: 'Drawn beside the text by `centered` and `split`; behind it by `full-bleed` when there is no `background`.' }),
+    background: pageMediaSchema.optional().meta({ description: 'Drawn behind the text by `full-bleed` only.' }),
+  }).meta({ id: 'HeroSection', description: 'The opening section of a page: a title, an optional text, up to two links, a badge, a media and a background.' }),
 )
 
 const featureItemSchema = responseSchema<FeatureItem>()(

@@ -52,6 +52,17 @@ for (const entry of PAGES) {
   })
 }
 
+// bogd3v/micelio-cms#460: the badge above the title, with no icon when it has none (the specimen covers the icon); a split hero draws its media, not its background
+test('the showcase hero shows its badge, and draws its media', async ({ page }) => {
+  await page.goto('/showcase', { waitUntil: 'networkidle' })
+  const hero = page.locator('section[data-section="hero"]')
+  const badge = hero.locator('.myc-section-head > .myc-section-badge')
+  await expect(badge).toHaveText('Spring notes')
+  await expect(badge.locator('svg')).toHaveCount(0)
+  expect(await hero.locator('.myc-section-head > *').evaluateAll(nodes => nodes.map(node => node.className))).toEqual(['myc-section-badge', 'myc-section-title', 'myc-section-text'])
+  await expect(hero.locator('.myc-section-media img')).toHaveAttribute('src', /hero\.png/)
+})
+
 test('the locale switcher goes to the translated slug', async ({ page }) => {
   await page.goto('/showcase', { waitUntil: 'networkidle' })
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Español' }).click()

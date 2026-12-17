@@ -124,7 +124,19 @@ export interface SectionHeadFields {
 }
 
 /**
- * The opening section of a page, `section.hero`: a title, an optional text, up to two links and a media.
+ * The badge of a hero, `section.hero-badge`: a short label above its title, with an optional icon.
+ *
+ * @public
+ */
+export interface HeroBadge {
+  /** The label. A badge stored without one never reaches the page. */
+  text: string
+  /** A name of the core's icon catalogue (ADR 0021), drawn beside the text as decoration. */
+  icon?: string
+}
+
+/**
+ * The opening section of a page, `section.hero`: a title, an optional text, up to two links, a badge, a media and a background.
  *
  * @public
  */
@@ -132,9 +144,13 @@ export interface HeroSection extends SectionBase<'hero'>, SectionGroupFields, Se
   variant: 'centered' | 'split' | 'full-bleed'
   title: string
   text?: string
+  badge?: HeroBadge
   primaryLink?: PageLink
   secondaryLink?: PageLink
+  /** The picture or video beside the text of `centered` and `split`; the background of `full-bleed` when it has no `background`, the shape stored before the field. */
   media?: PageMedia
+  /** The picture behind the text of `full-bleed`; the other variants do not draw it. */
+  background?: PageMedia
 }
 
 /**

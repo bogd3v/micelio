@@ -16,7 +16,8 @@ and the ordering rule of sections 1 and 2
 2026-12-02: the options vocabulary gains `iconPosition` (A1, bogd3v/micelio-cms#462);
 2026-12-07: `table` enters section 6 (A5, bogd3v/micelio-cms#449);
 2026-12-09: `slider` leaves section 6, merged into `gallery`, which is allowed in `article.blocks` (A5, bogd3v/micelio-cms#446);
-2026-12-16: `iconStyle` is rendered through the sprite and has no hook (bogd3v/micelio#1079)
+2026-12-16: `iconStyle` is rendered through the sprite and has no hook (bogd3v/micelio#1079);
+2026-12-16: `hero` gains `badge` and `background` apart from `media` (line 16 of the plan, bogd3v/micelio-cms#460)
 
 **Amendment (2026-11-12, bogd3v/micelio#871): the block catalogue plan.** The maintainer approved the amendments to this record that `docs/architecture/block-catalogue-plan.md` proposes, in the section "Amendments to ADR-0018 for the maintainer to approve". Each takes effect when the issue that makes it ships (the numbers are lines of the plan's issue list) and binds nothing before; this note changes no sentence of the record. The seven are:
 
@@ -185,11 +186,14 @@ The components of `micelio-cms` at `v0.4.0` under `src/components/section` and `
 
 **Amendment (2026-12-09, bogd3v/micelio-cms#446, A5 of the block catalogue plan, its part for this block): `slider` leaves, merged into `gallery`, which is allowed in `article.blocks`.** The catalogue has one block of pictures, `gallery` (`section.gallery`), with the variants `grid`, `masonry` and `slider`, allowed in `page.sections` and in `article.blocks`, and in the About page's `blocks`; the entry `slider` (`shared.slider`) is merged into it, as the variant `slider`, and the "Article and About blocks" row above that names it no longer holds. Its pictures are `items`, a repeatable `shared.slide` (`file`, `caption` and `credit`, `shared.image-credit`), which replaces the bare `images` list of the old `gallery`. The change is made in four pull requests, the frontend never breaking between them: `micelio-cms` adds `items` and the zones and keeps `images` and `shared.slider`; `micelio-plugin-core` writes the entry; `micelio` renders both shapes; `micelio-cms` migrates the content and retires the old component and field for one release (deleting them is bogd3v/micelio-cms#503). The renderer is `app/components/section/SectionGallery.vue`, for a page and for an article, which draws a gallery's `items`, its `images` when it has no items and a `shared.slider` as a gallery of variant `slider`; the carousel is `SectionGallerySlider.vue` (the old `SliderBlock.vue`, unchanged in its hooks; each slide is now a link to its file, and the frame sits inside `<micelio-lightbox>`). Island: `lightbox`, a modal dialog opened from a thumbnail, loaded when the gallery is near the viewport and never before, with no animation (so it honours reduced motion); the slider's own controls stay hydrated, as in the table above. The static alternative is the block itself: every picture is a link to its file, with its caption and credit under it, and the slider without JavaScript shows its first slide with its caption and credit. A visitor without the island, with Save-Data, or with a modified click, follows the link. The tables above keep their words.
 
+**Amendment (2026-12-16, bogd3v/micelio-cms#460, line 16 of the block catalogue plan): `hero` gains `badge` and `background`.** The block `hero` gains `badge` (the part `section.hero-badge`: `text`, and `icon`, an optional name of the icon catalogue of [ADR-0021](0021-icons-in-the-block-contract.md), drawn as decoration beside the text) and `background` (one image or video), next to `media`. `centered` and `split` read `media`; `full-bleed` reads `background`. The change is made in four pull requests, the frontend never breaking between them: `micelio-cms` adds the fields and moves nothing; `micelio-plugin-core` adds them to the catalogue entry; `micelio` renders both shapes (`app/components/section/SectionHero.vue`): a `full-bleed` hero draws `background`, and `media` when it has none (the shape stored before the fourth pull request), a badge renders only with a text, above the eyebrow and the title; then `micelio-cms` migrates the `media` of every `full-bleed` hero with no `background` to `background` on boot. That last step changes the meaning of a stored field (section 2, M1), so it is the breaking one. The `hero` row above keeps its words.
+
 **Parts and fields** (not blocks):
 
 | Component | Kind | Where |
 | --- | --- | --- |
 | `section.link` | Part of | `hero`, `media-showcase`, `cta`, `pricing` (through `section.plan`) |
+| `section.hero-badge` | Part of | `hero` |
 | `section.feature-item` | Part of | `feature-grid` |
 | `section.faq-item` | Part of | `faq` |
 | `section.logo` | Part of | `logo-cloud` |

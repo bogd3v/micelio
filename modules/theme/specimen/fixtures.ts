@@ -240,14 +240,16 @@ const STATS: StatItem[] = [
   { value: '3', label: 'months to compost' },
 ]
 
+// The centered hero carries the badge with its icon; the full-bleed one paints its picture from `background`, the field it reads first
 const hero = (variant: HeroSection['variant']): HeroSection => ({
   __component: 'section.hero',
   variant,
+  ...(variant === 'centered' ? { badge: { text: 'Spring notes', icon: 'leaf' } } : {}),
   title: 'Grow food where you live',
   text: SECTION_LEAD,
   primaryLink: link('Read the notes', '/blog'),
   secondaryLink: link('Micelio', 'https://github.com/bogd3v/micelio'),
-  media: media('hero.svg', { width: 1600, height: 900 }),
+  ...(variant === 'full-bleed' ? { background: media('hero.svg', { width: 1600, height: 900 }) } : { media: media('hero.svg', { width: 1600, height: 900 }) }),
 })
 const featureGrid = (variant: FeatureGridSection['variant']): FeatureGridSection => ({
   __component: 'section.feature-grid',

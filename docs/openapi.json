@@ -8856,6 +8856,23 @@
         ],
         "additionalProperties": false
       },
+      "HeroBadge": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "icon": {
+            "description": "A name of the icon catalogue (ADR 0021), decorative.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "A short label above the title of a hero, with an optional icon."
+      },
       "HeroSection": {
         "type": "object",
         "properties": {
@@ -8930,6 +8947,9 @@
           "text": {
             "type": "string"
           },
+          "badge": {
+            "$ref": "#/components/schemas/HeroBadge"
+          },
           "primaryLink": {
             "$ref": "#/components/schemas/PageLink"
           },
@@ -8937,6 +8957,11 @@
             "$ref": "#/components/schemas/PageLink"
           },
           "media": {
+            "description": "Drawn beside the text by `centered` and `split`; behind it by `full-bleed` when there is no `background`.",
+            "$ref": "#/components/schemas/PageMedia"
+          },
+          "background": {
+            "description": "Drawn behind the text by `full-bleed` only.",
             "$ref": "#/components/schemas/PageMedia"
           }
         },
@@ -8946,7 +8971,7 @@
           "title"
         ],
         "additionalProperties": false,
-        "description": "The opening section of a page: a title, an optional text, up to two links and a media."
+        "description": "The opening section of a page: a title, an optional text, up to two links, a badge, a media and a background."
       },
       "HeroTarget": {
         "type": "object",
@@ -9019,6 +9044,9 @@
           "text": {
             "type": "string"
           },
+          "badge": {
+            "$ref": "#/components/schemas/HeroBadge"
+          },
           "primaryLink": {
             "$ref": "#/components/schemas/PageLink"
           },
@@ -9026,6 +9054,11 @@
             "$ref": "#/components/schemas/PageLink"
           },
           "media": {
+            "description": "Drawn beside the text by `centered` and `split`; behind it by `full-bleed` when there is no `background`.",
+            "$ref": "#/components/schemas/PageMedia"
+          },
+          "background": {
+            "description": "Drawn behind the text by `full-bleed` only.",
             "$ref": "#/components/schemas/PageMedia"
           }
         },
