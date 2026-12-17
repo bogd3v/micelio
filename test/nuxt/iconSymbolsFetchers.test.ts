@@ -11,7 +11,7 @@ registerEndpoint('/api/pages/plain', () => ({ documentId: 'q', title: 'T', slug:
 registerEndpoint('/api/about', () => ({ id: 1, documentId: 'a', title: 'About', locale: 'en', blocks: [], iconSymbols: { 'myc-i-leaf': LEAF } }))
 
 // What a page of the app does: fetch, and keep what the fetch returned
-const results: { value?: object } = {}
+const results: { value: object | undefined } = { value: undefined }
 
 describe('the page-data fetchers and the icon symbols of their response', () => {
   afterEach(() => {

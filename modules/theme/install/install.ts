@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
+import { withoutUndefined } from '../without-undefined'
 import { checkTheme } from '../check'
 import { themeProblems } from '../validate'
 import { formatContractVersion, parseContractVersion } from '../version'
@@ -105,13 +106,13 @@ export async function installTheme(source: InstallSource, options: InstallOption
     }
     const manifest = readManifest(dir)
     const theme: InstalledTheme = { id: String(manifest.id), dir, manifest }
-    const subject = { id: theme.id, version: manifest.version, digest: packageDigest }
+    const subject = withoutUndefined({ id: theme.id, version: manifest.version, digest: packageDigest })
     if (code && !options.allowCode) throw new InstallError('code', subject, 'the theme ships code (a slot component or templates/), which only an image built with it can run')
     // The build checks (contract, hooks, package) always; contrast and budgets are admission checks, which the image's own build does not make
     const report = options.buildChecksOnly ? undefined : checkTheme(theme, options.hooks)
     const problems = report ? report.errors.map(issue => issue.message) : themeProblems(theme, options.hooks)
     if (problems.length) throw new InstallError('validation', subject, problems.join('; ').replaceAll(dir, '.'))
-    const compiled = await compileTheme({ theme, packageDigest, code, coreBuild: options.coreBuild, layoutCss: options.layoutCss })
+    const compiled = await compileTheme(withoutUndefined({ theme, packageDigest, code, coreBuild: options.coreBuild, layoutCss: options.layoutCss }))
     const total = [...compiled.files].reduce((sum, [path, data]) => sum + (/\.(gz|br)$/.test(path) ? 0 : data.length), 0)
     if (total > MAX_ENTRY_BYTES) throw new InstallError('compile', subject, `the compiled theme is ${total} bytes before compression; the limit is ${MAX_ENTRY_BYTES}`)
     const entry = buildEntryManifest({
@@ -124,7 +125,7 @@ export async function installTheme(source: InstallSource, options: InstallOption
       code,
       origin: source.kind,
     }, compiled.files)
-    const { created } = await writeEntry(options.storeDir, entry, compiled.files, { tgz, attestation: source.kind === 'package' ? source.attestation : undefined })
+    const { created } = await writeEntry(options.storeDir, entry, compiled.files, withoutUndefined({ tgz, attestation: source.kind === 'package' ? source.attestation : undefined }))
     return { digest: compiled.digest, packageDigest, created, manifest: entry, warnings: compiled.warnings }
   } finally {
     if (temporary !== undefined) await rm(temporary, { recursive: true, force: true })

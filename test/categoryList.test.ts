@@ -55,7 +55,7 @@ describe('shapeCategories', () => {
 
   it('keeps a color from 1 to 5 and drops anything else to null', () => {
     const colors = [1, 5, 0, 6, 2.5, null, undefined, '3' as unknown as number]
-    const shaped = shapeCategories(colors.map((color, index) => ({ id: index, name: `C${index}`, slug: `c${index}`, color, order: index })))
+    const shaped = shapeCategories(colors.map((color, index) => ({ id: index, name: `C${index}`, slug: `c${index}`, color: color!, order: index })))
     expect(shaped.map(category => category.color)).toEqual([1, 5, null, null, null, null, null, null])
   })
 })

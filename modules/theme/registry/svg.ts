@@ -1,3 +1,4 @@
+import { withoutUndefined } from '../without-undefined'
 import { UnpackError } from './error'
 
 // An SVG of a package is accepted only if a small tokenizer reads all of it and every element, attribute and value is on a list
@@ -384,7 +385,7 @@ export function checkSvg(source: string, path: string): void {
         const chain = found.find(reference => reference.chain)
         if (chain) chains.set(id, chain.id)
       }
-      stack.push({ box, name, id, size: 1, references: own, own, inherited })
+      stack.push(withoutUndefined({ box, name, id, size: 1, references: own, own, inherited }))
       if (selfClosing) close()
       if (stack.length > MAX_DEPTH) fail(path, `is nested deeper than ${MAX_DEPTH} elements`)
       at = end

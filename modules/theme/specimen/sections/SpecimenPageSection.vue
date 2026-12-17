@@ -2,6 +2,7 @@
 import type { PageSection, PageSectionKind } from '~/interfaces'
 import SectionRenderer from '~/components/section/SectionRenderer.vue'
 import { TRUSTED_MEDIA_PREFIX } from '~/constants/media'
+import { withoutUndefined } from '~/helpers/site'
 import { PAGE_SECTIONS } from '../fixtures'
 
 // One group per section kind: every variant goes through the real SectionRenderer
@@ -18,7 +19,7 @@ const newsletter = useModule('newsletter')
 const { origin } = useRequestURL()
 function withOwnOrigin(section: PageSection): PageSection {
   if (section.__component !== 'section.gallery') return section
-  return { ...section, items: section.items?.map(item => ({ ...item, file: { ...item.file, url: `${origin}${item.file.url}` } })) }
+  return withoutUndefined({ ...section, items: section.items?.map(item => ({ ...item, file: { ...item.file, url: `${origin}${item.file.url}` } })) })
 }
 
 const entries = computed<typeof PAGE_SECTIONS>(() => PAGE_SECTIONS

@@ -65,7 +65,7 @@ export function setupSpecimen(ctx: ThemeContext): void {
     register({ langDir, locales: (['en', 'es'] as const).map(code => ({ code, file: `${code}.json` })) })
   })
   // The specimen's own images, same-origin at /_theme/media/ (only when the page exists)
-  ;(ctx.nuxt.options.nitro.publicAssets ||= []).push({ dir: join(DIR, 'media'), baseURL: '/_theme/media' })
+  ;(ctx.nuxt.options.nitro.publicAssets ||= []).push({ dir: join(DIR, 'media'), baseURL: '/_theme/media', maxAge: 0 })
   // Not part of #micelio/theme: the active theme's data never lists the other variants
   ctx.nuxt.options.alias['#micelio/specimen-variants'] = join(ctx.nuxt.options.buildDir, 'micelio/specimen-variants.mjs')
   addTemplate({

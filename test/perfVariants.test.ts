@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { budgetProblems, pageLimits } from '../scripts/perf/limits.mjs'
 import { storeLayouts, variantAllowance, variantBudgetErrors } from '../scripts/perf/variants.mjs'
 import { REGION_VARIANTS } from '../modules/theme/layout/variants'
+import { withoutUndefined } from '../app/helpers/site'
 
 const BOGOTA = { header: 'bar', home: 'showcase', postList: 'grid', article: 'aside', footer: 'columns' }
 const SECOND = { header: 'centered', home: 'index', postList: 'list', article: 'centered', footer: 'minimal' }
@@ -120,7 +121,7 @@ describe('the carbon budget', () => {
   it('admits the static carbon cartel and espora measured on core 93b9459 only with their exception', () => {
     const static_ = BUDGETS.modes.static.limits
     const co2Of = (page: string, value: number, exceptionLimits?: Record<string, unknown>) =>
-      budgetProblems(page, { co2Mg: value }, pageLimits({ modeLimits: static_, exceptionLimits, page, level: 'error' }), 'error').filter(problem => problem.metric === 'co2Mg')
+      budgetProblems(page, { co2Mg: value }, pageLimits({ modeLimits: static_, ...withoutUndefined({ exceptionLimits }), page, level: 'error' }), 'error').filter(problem => problem.metric === 'co2Mg')
     for (const [id, measured] of Object.entries(MEASURED)) {
       for (const [page, value] of Object.entries(measured)) {
         const excepted = page in (EXCEPTIONS[id] ?? {})
@@ -135,7 +136,7 @@ describe('the carbon budget', () => {
   it('admits cartel\'s static about page at the LCP of the slow simulation only with its exception', () => {
     const static_ = BUDGETS.modes.static.limits
     const lcpOf = (value: number, exceptionLimits?: Record<string, unknown>) =>
-      budgetProblems('about', { lcpMs: value }, pageLimits({ modeLimits: static_, exceptionLimits, page: 'about', level: 'error' }), 'error').filter(problem => problem.metric === 'lcpMs')
+      budgetProblems('about', { lcpMs: value }, pageLimits({ modeLimits: static_, ...withoutUndefined({ exceptionLimits }), page: 'about', level: 'error' }), 'error').filter(problem => problem.metric === 'lcpMs')
     // 1516 ms: the slow value of the simulation in the dry run of the 0.10.0 Release (run 46739253670)
     expect(static_.about.error.lcpMs).toBe(1500)
     expect(lcpOf(1516)).toEqual([{ level: 'error', page: 'about', metric: 'lcpMs', value: 1516, limit: 1500 }])

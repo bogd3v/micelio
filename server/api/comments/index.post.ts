@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Comment, GuestComment } from '~/interfaces/comment'
 import { toPublicComment } from '~/helpers/comments'
+import { withoutUndefined } from '~/helpers/site'
 import { guestCommentSchema } from '../../schemas/comments'
 import { ipBucket } from '../../lib/clientIp'
 
@@ -10,7 +11,7 @@ export default defineEventHandler(async (event): Promise<Comment> => {
   const input = await validBody(event, guestCommentSchema, () => problem('invalidInput', { message: 'Content, author name and a valid email are required' }))
   const locale = commentLocale(input.locale)
   const comment: GuestComment = {
-    author: { id: `guest-${randomUUID()}`, ...input.author },
+    author: { id: `guest-${randomUUID()}`, ...withoutUndefined(input.author) },
     content: input.content,
     ...(input.threadOf ? { threadOf: input.threadOf } : {}),
   }

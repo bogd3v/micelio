@@ -3,6 +3,7 @@ import qs from 'qs'
 import { defaultLocale } from '~/interfaces'
 import type { RawStrapiArticle, StrapiPaginatedResponse } from '~/interfaces'
 import { MIN_SEARCH_LENGTH } from '~/constants/search'
+import { withoutUndefined } from '~/helpers/site'
 import { postsQuerySchema } from '../../schemas/query'
 import { ARTICLE_HAS_SLUG, POST_CARD_POPULATE } from '../../lib/constants'
 
@@ -97,7 +98,7 @@ export default defineEventHandler(async (event) => {
   }
 
   async function fetchContentMatches(): Promise<StrapiPaginatedResponse<RawStrapiArticle[]>> {
-    const matches = await searchArticles({ event, query: validSearch!, locale, content: true, limit: SEARCH_MAX_RESULTS })
+    const matches = await searchArticles(withoutUndefined({ event, query: validSearch!, locale, content: true, limit: SEARCH_MAX_RESULTS }))
     if (matches.length === 0) return emptyPage()
 
     const ids = matches.map(match => match.documentId)

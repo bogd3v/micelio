@@ -673,7 +673,7 @@ export async function startMockStrapi(): Promise<MockStrapiResult> {
       const pageSize = Number(getNestedValue(query, ['pagination', 'pageSize']) || 10)
       const populated = (article: RawStrapiArticle): RawStrapiArticle => {
         const { tags, ...rest } = article
-        const withTags = getNestedValue(query, ['populate', 'tags']) === undefined ? rest : { ...rest, tags }
+        const withTags = getNestedValue(query, ['populate', 'tags']) === undefined ? rest : { ...rest, tags } as RawStrapiArticle
         if (getNestedValue(query, ['populate', 'localizations']) === undefined) return withTags
         return { ...withTags, localizations: localizations[article.slug] ?? [] }
       }

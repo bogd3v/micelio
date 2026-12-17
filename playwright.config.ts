@@ -25,7 +25,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: true,
   // The build (E2E_BUILD=1) keeps up with one worker per core; nuxt dev does not
-  workers: process.env.E2E_BUILD ? '100%' : undefined,
+  ...(process.env.E2E_BUILD ? { workers: '100%' } : {}),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'html',
   use: { baseURL: `http://127.0.0.1:${appPort}`, colorScheme: 'light' },

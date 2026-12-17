@@ -4,7 +4,7 @@ import { activeTheme, observeTheme } from './activeTheme'
 import type { Locale, Site, AppSiteConfig } from '~/interfaces'
 import { effectiveModules } from '~/helpers/modules'
 import { moduleRequirements } from '~/helpers/runtimeConfig'
-import { fediverseCreator, mergeSite, resolveSiteMedia, siteFromAppConfig } from '~/helpers/site'
+import { fediverseCreator, mergeSite, resolveSiteMedia, siteFromAppConfig, withoutUndefined } from '~/helpers/site'
 import { SITE_POPULATE } from '../lib/constants'
 import { decidesTheme } from '../lib/themeSwitch/request'
 import { parseSiteSettings } from '../schemas/site'
@@ -50,7 +50,7 @@ export async function loadSite(locale: Locale, options: { quiet?: boolean } = {}
     const theme = resolveTheme(settings?.theme, runtime.palette, runtime.id)
     const site = { ...mergeSite(defaults, settings), ...(theme && { theme }) }
     const fediverseHandle = siteFediverseHandle(site, parsed?.fediverseUsername)
-    loaded = { site: { ...site, ...(fediverseHandle && { fediverseHandle }) }, fromStrapi: true, securityContact: parsed?.securityContact, themeDigest }
+    loaded = withoutUndefined({ site: { ...site, ...(fediverseHandle && { fediverseHandle }) }, fromStrapi: true, securityContact: parsed?.securityContact, themeDigest })
   } catch (error: unknown) {
     if (!options.quiet) logError('cms.site-setting', 'Fetching the site settings failed', { error })
     loaded = { site: defaults, fromStrapi: false, themeDigest }

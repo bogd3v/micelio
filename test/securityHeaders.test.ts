@@ -65,7 +65,7 @@ describe('contentSecurityPolicy frameAncestors', () => {
     const today = 'default-src \'self\'; script-src \'self\' \'sha256-abc\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob: https://media.example.com; media-src \'self\' https://media.example.com; font-src \'self\'; connect-src \'self\'; frame-src https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com https://player.vimeo.com https://vimeo.com; frame-ancestors \'none\'; base-uri \'none\'; form-action \'self\'; object-src \'none\''
     expect(contentSecurityPolicy(base)).toBe(today)
     for (const frameAncestors of [undefined, '', 'nope', 'https://*.example.com', 'ftp://cms.example.com', 'https://a;b.com']) {
-      expect(contentSecurityPolicy({ ...base, frameAncestors }), String(frameAncestors)).toBe(today)
+      expect(contentSecurityPolicy({ ...base, frameAncestors: frameAncestors! }), String(frameAncestors)).toBe(today)
     }
   })
 

@@ -3,6 +3,7 @@ import type { H3Event } from 'h3'
 import type { DraftArticleRunResponse, Locale, PublishedVersion, RawStrapiArticle } from '~/interfaces'
 import { renderArticleBlocks } from '~/helpers/markdown'
 import { withoutIndex } from '~/helpers/preview'
+import { withoutUndefined } from '~/helpers/site'
 import { ARTICLE_POPULATE } from '../../lib/constants'
 import { playgroundPositions, publicArticle } from '../../lib/publicShapes'
 
@@ -37,7 +38,7 @@ export default defineEventHandler(async (event): Promise<DraftArticleRunResponse
     // The weight report renders the draft once per block without it (`withoutIndex`); only a grant may ask
     const without = withoutIndex(getQuery(event).without)
     const blocks = without === undefined ? raw.blocks : raw.blocks?.filter((_, index) => index !== without)
-    return { ...draftArticle({ ...raw, blocks }, locale), published: null, ...(grant && { preview: draftPreview() }) }
+    return { ...draftArticle(withoutUndefined({ ...raw, blocks }), locale), published: null, ...(grant && { preview: draftPreview() }) }
   }
 
   const jwt = editorSession(event)

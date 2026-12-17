@@ -101,7 +101,7 @@ function schema(): z.ZodType<RuntimeData> {
     code: z.boolean(),
     modes: z.array(Mode).min(1).max(6),
     fonts: z.array(z.strictObject({ family: TEXT, file: z.string().regex(FONT_FILE_NAME), preload: z.boolean().optional(), url: z.string() })).max(20),
-    images: z.strictObject({ favicon: z.string().optional(), ogImage: z.string().optional(), profile: z.string().optional() }),
+    images: z.strictObject({ favicon: z.string().exactOptional(), ogImage: z.string().exactOptional(), profile: z.string().exactOptional() }),
     layout: z.strictObject(Object.fromEntries(LAYOUT_REGIONS.map(region => [region, z.string().regex(IDENT)]))),
     slots: z.strictObject(Object.fromEntries(SLOT_NAMES.map(name => [name, z.strictObject({ island: z.boolean().optional() }).optional()]))),
     declarativeSlots: z.strictObject(Object.fromEntries(SLOT_NAMES.map(name => [name, drawingsOf(name).optional()]))),

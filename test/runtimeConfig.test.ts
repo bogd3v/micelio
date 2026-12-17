@@ -35,7 +35,7 @@ describe('missingRuntimeSettings', () => {
       'NUXT_PUBLIC_STRAPI_URL',
       'NUXT_PUBLIC_SITE_URL',
     ])
-    expect(missingRuntimeSettings({ ...complete, public: undefined })).toEqual(['NUXT_PUBLIC_STRAPI_URL', 'NUXT_PUBLIC_SITE_URL'])
+    expect(missingRuntimeSettings({ ...complete, public: undefined! })).toEqual(['NUXT_PUBLIC_STRAPI_URL', 'NUXT_PUBLIC_SITE_URL'])
   })
 })
 

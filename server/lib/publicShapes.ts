@@ -141,7 +141,7 @@ export function playgroundPositions(blocks: RawStrapiArticle['blocks']): number[
 /** A full article as the CMS sent it, reduced to the fields the article page reads. */
 export function publicArticle(article: RawStrapiArticle): RawStrapiArticle {
   const result = allow(article, articleShape) as RawStrapiArticle
-  return result?.blocks ? { ...result, blocks: keepValidOptions(result.blocks) as RawStrapiArticle['blocks'] } : result
+  return result?.blocks ? { ...result, blocks: keepValidOptions(result.blocks) as NonNullable<RawStrapiArticle['blocks']> } : result
 }
 
 /** An article of a list, reduced to the fields a card reads. */

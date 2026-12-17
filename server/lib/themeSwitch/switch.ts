@@ -20,9 +20,16 @@ import type { PersistedPins, PreviewedTheme, SwitchDeps, ThemeSwitch } from './t
 
 /** A switch or an install of the list that did not happen, with the rule that refused it. */
 class SwitchError extends Error {
-  /** `backoff` is the wait after an earlier failure of the same pin: where that failure is still shown, its reason stays and nothing is logged again. */
-  constructor(readonly rule: ThemeSwitchRule, message: string, readonly retryable = false, readonly backoff = false) {
+  readonly rule: ThemeSwitchRule
+  readonly retryable: boolean
+  /** The wait after an earlier failure of the same pin: where that failure is still shown, its reason stays and nothing is logged again. */
+  readonly backoff: boolean
+
+  constructor(rule: ThemeSwitchRule, message: string, retryable = false, backoff = false) {
     super(message)
+    this.rule = rule
+    this.retryable = retryable
+    this.backoff = backoff
   }
 }
 

@@ -108,7 +108,7 @@ describe('StrapiPlaygroundBlock', () => {
 
   it('omits the expected output when there is none', async () => {
     for (const expectedOutput of [undefined, null, '', '  \n']) {
-      const wrapper = await mountSuspended(StrapiPlaygroundBlock, { props: { block: playground({ expectedOutput }) } })
+      const wrapper = await mountSuspended(StrapiPlaygroundBlock, { props: { block: playground({ expectedOutput: expectedOutput! }) } })
       expect(wrapper.find('.myc-playground-expected').exists()).toBe(false)
       expect(wrapper.find('pre.myc-playground-output').exists()).toBe(false)
       expect(wrapper.find('.myc-code').exists()).toBe(true)
@@ -117,7 +117,7 @@ describe('StrapiPlaygroundBlock', () => {
 
   it('omits the caption when there is none', async () => {
     for (const caption of [undefined, null, ' ']) {
-      const wrapper = await mountSuspended(StrapiPlaygroundBlock, { props: { block: playground({ caption }) } })
+      const wrapper = await mountSuspended(StrapiPlaygroundBlock, { props: { block: playground({ caption: caption! }) } })
       expect(wrapper.find('figure.myc-playground > figcaption').exists()).toBe(false)
       expect(wrapper.get('figure.myc-playground').attributes('aria-describedby')).toBeUndefined()
     }
