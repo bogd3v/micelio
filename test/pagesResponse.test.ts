@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { PAGE_SECTION_COMPONENTS } from '~/interfaces/page'
-import type { Page, PostListItem, RawStrapiArticle } from '~/interfaces'
+import type { Page, PostListItem } from '~/interfaces'
 import { pageSchema, pageSectionSchema } from '~/schemas/pages'
 import { postListItemSchema } from '~/schemas/posts'
 import { parsePage } from '../server/schemas/page'
 import { publicPostCard } from '../server/lib/publicShapes'
-import { pageFixtures } from '../e2e/fixtures/pages.mjs'
+import { PAGE_FIXTURES } from './fixtures/pages'
 
 const context = { render: (markdown: string): string => `<p>${markdown}</p>`, siteUrl: 'https://notes.example.com', mediaOrigins: ['https://cms.example.com'] }
 
@@ -27,13 +27,13 @@ function realPage(fixture: unknown): Page {
   const page = parsePage(fixture, context)
   if (!page) throw new Error('fixture is not a page')
   // What `resolvePostLists` adds: cards through the allow-list, as `postsOf` does
-  const sections = page.sections.map(section => section.__component === 'section.post-list' ? { ...section, posts: [publicPostCard(cmsCard as unknown as RawStrapiArticle)] } : section)
+  const sections = page.sections.map(section => section.__component === 'section.post-list' ? { ...section, posts: [publicPostCard(cmsCard)] } : section)
   return JSON.parse(JSON.stringify({ ...page, sections })) as Page
 }
 
 describe('pageSchema', () => {
   it('accepts the showcase page built by parsePage, with every section kind', () => {
-    const showcase = pageFixtures.find(fixture => fixture.slug === 'muestra')
+    const showcase = PAGE_FIXTURES.find(fixture => fixture.slug === 'muestra')
     if (!showcase) throw new Error('muestra fixture is missing')
     const parsed = pageSchema.parse(realPage(showcase))
     const kinds = new Set(parsed.sections.map(section => section.__component.replace('section.', '')))
@@ -42,7 +42,7 @@ describe('pageSchema', () => {
   })
 
   it('accepts every fixture page, including the scene hero and the many lists', () => {
-    for (const fixture of pageFixtures) expect(pageSchema.safeParse(realPage(fixture)).error?.issues ?? []).toEqual([])
+    for (const fixture of PAGE_FIXTURES) expect(pageSchema.safeParse(realPage(fixture)).error?.issues ?? []).toEqual([])
   })
 
   it('accepts a minimal page: no sections, no seo, no locale, no translations', () => {
@@ -65,7 +65,7 @@ describe('pageSchema', () => {
   })
 
   it('rejects a wrong shape and an extra key', () => {
-    const page = realPage(pageFixtures[0])
+    const page = realPage(PAGE_FIXTURES[0])
     expect(pageSchema.safeParse({ ...page, extra: 1 }).success).toBe(false)
     expect(pageSchema.safeParse({ ...page, locale: 7 }).success).toBe(false)
     expect(pageSchema.safeParse({ ...page, translations: undefined }).success).toBe(false)
@@ -80,7 +80,7 @@ describe('pageSchema', () => {
   })
 
   it('describes the card the allow-list sends, and rejects the CMS keys it drops', () => {
-    const card: PostListItem = publicPostCard(cmsCard as unknown as RawStrapiArticle)
+    const card: PostListItem = publicPostCard(cmsCard)
     expect(postListItemSchema.safeParse(card).success).toBe(true)
     expect(postListItemSchema.safeParse(cmsCard).success).toBe(false)
   })

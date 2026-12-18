@@ -84,7 +84,7 @@ describe('the table block in an article', () => {
   })
 
   it('takes a block with nothing but its component', () => {
-    const [rendered] = renderArticleBlocks([{ id: 4, __component: 'shared.table' } as StrapiBlock], [], renderer)
+    const [rendered] = renderArticleBlocks([{ id: 4, __component: 'shared.table' }], [], renderer)
     expect(rendered).toMatchObject({ rows: null })
     expect(strapiBlockSchema.safeParse(rendered).success).toBe(true)
   })

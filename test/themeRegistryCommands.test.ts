@@ -13,6 +13,7 @@ import { DEFAULT_THEME, discoverThemes, selectTheme, themeRoots } from '../modul
 import { digestOf, startRegistry, stubVerifier, TEST_IDENTITY } from './fixtures/registry'
 import type { FakeRegistry } from './fixtures/registry'
 import { packageOf } from './fixtures/tar'
+import { stringMatching } from './fixtures/matchers'
 
 const ROOT = process.cwd()
 const started: FakeRegistry[] = []
@@ -348,7 +349,7 @@ describe('the commands', () => {
   it('pins the default theme in the lock of the repository, in the form theme:add writes', () => {
     const text = readFileSync(join(ROOT, 'themes.lock.json'), 'utf8')
     expect(text).toBe(formatLock(parseLock(text)))
-    expect(readLock(ROOT)[DEFAULT_THEME]).toMatchObject({ version: expect.stringMatching(/^\d+\.\d+\.\d+$/), digest: expect.stringMatching(THEME_DIGEST), tier: 'official', distribution: 'public', registry: DEFAULT_REGISTRY, code: true })
+    expect(readLock(ROOT)[DEFAULT_THEME]).toMatchObject({ version: stringMatching(/^\d+\.\d+\.\d+$/), digest: stringMatching(THEME_DIGEST), tier: 'official', distribution: 'public', registry: DEFAULT_REGISTRY, code: true })
   })
 
   it('theme:add prints the usage without a spec', () => {

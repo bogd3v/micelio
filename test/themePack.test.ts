@@ -12,6 +12,7 @@ import { unpackOwnTheme, unpackTheme } from '../modules/theme/registry/unpack'
 import { discoverThemes } from '../modules/theme/themes'
 import type { InstalledTheme } from '../modules/theme/types'
 import { noise, PNG } from './fixtures/tar'
+import { stringMatching } from './fixtures/matchers'
 
 const ROOT = process.cwd()
 const hooks = loadHooks(join(ROOT, 'app'))
@@ -151,16 +152,16 @@ describe('reading a file of a theme', () => {
     const dir = folder()
     writeFileSync(join(dir, 'a.css'), 'x')
     linkSync(join(dir, 'a.css'), join(dir, 'b.css'))
-    expect(readPackageFile(dir, 'b.css')).toEqual({ problem: expect.stringMatching(/b\.css: has 2 hard links/) })
+    expect(readPackageFile(dir, 'b.css')).toEqual({ problem: stringMatching(/b\.css: has 2 hard links/) })
   })
 
   it('refuses a directory, and a file that is too large without reading it', () => {
     const dir = folder()
     mkdirSync(join(dir, 'd'))
-    expect(readPackageFile(dir, 'd')).toEqual({ problem: expect.stringMatching(/not a regular file|cannot be opened/) })
+    expect(readPackageFile(dir, 'd')).toEqual({ problem: stringMatching(/not a regular file|cannot be opened/) })
     writeFileSync(join(dir, 'big'), '')
     truncateSync(join(dir, 'big'), 2 * 1024 * 1024 * 1024)
-    expect(readPackageFile(dir, 'big')).toEqual({ problem: expect.stringMatching(/file-size: big: is 2147483648 bytes/) })
+    expect(readPackageFile(dir, 'big')).toEqual({ problem: stringMatching(/file-size: big: is 2147483648 bytes/) })
   })
 
   it('refuses a file in a folder that is a symlink to outside the theme', () => {
@@ -192,7 +193,7 @@ describe('reading a file of a theme', () => {
     writeFileSync(join(dir, 'other'), 'two')
     expect(lstatSync(join(dir, 'other'), { bigint: true }).ino).not.toBe(ino)
     renameSync(join(dir, 'other'), join(dir, 'a.css'))
-    expect(readPackageFile(dir, 'a.css', { dev, ino })).toEqual({ problem: expect.stringMatching(/a\.css: is not the file that was listed/) })
+    expect(readPackageFile(dir, 'a.css', { dev, ino })).toEqual({ problem: stringMatching(/a\.css: is not the file that was listed/) })
   })
 
   const fifo = spawnSync('mkfifo', ['--version'], { encoding: 'utf8' }).error ? 'mkfifo is not available on this system' : ''
@@ -207,11 +208,11 @@ describe('reading a file of a theme', () => {
     mkdirSync(join(dir, 'images'))
     writeFileSync(join(dir, 'images/x.png'), PNG)
     const { dev, ino } = lstatSync(join(dir, 'images/x.png'), { bigint: true })
-    expect(readPackageFile(dir, 'images/x.png', { dev, ino, folder: { dev, ino: ino + 1n } })).toEqual({ problem: expect.stringMatching(/its folder is not the one that was listed/) })
+    expect(readPackageFile(dir, 'images/x.png', { dev, ino, folder: { dev, ino: ino + 1n } })).toEqual({ problem: stringMatching(/its folder is not the one that was listed/) })
   })
 
   it('names a missing file', () => {
-    expect(readPackageFile(folder(), 'gone')).toEqual({ problem: expect.stringMatching(/gone: cannot be opened \(ENOENT\)/) })
+    expect(readPackageFile(folder(), 'gone')).toEqual({ problem: stringMatching(/gone: cannot be opened \(ENOENT\)/) })
   })
 })
 

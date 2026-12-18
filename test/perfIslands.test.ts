@@ -7,7 +7,7 @@ const PLAYGROUND: HeavyIsland = { id: 'playground', entry: 'playground', trigger
 const BUDGET = { page: '/blog/diagrams', ready: 'micelio-mermaid svg', error: { scriptGzKb: 200 } }
 
 function stray(pathname: string, { beforeLoad = true, isStatic = false, declaredScripts = [] as string[] } = {}): boolean {
-  return isStrayRequest({ pathname, beforeLoad, isStatic, declaredScripts })
+  return isStrayRequest({ pathname, beforeLoad, isStatic, declaredScripts }) as boolean
 }
 
 describe('isStrayRequest', () => {

@@ -11,6 +11,7 @@ import { pruneStore } from '../modules/theme/install/store'
 import type { InstallOptions } from '../modules/theme/install/types'
 import { buildPackage } from '../modules/theme/registry/build'
 import { discoverThemes } from '../modules/theme/themes'
+import { stringContaining } from './fixtures/matchers'
 
 const ROOT = resolve(__dirname, '..')
 const HOOKS = loadHooks(join(ROOT, 'app'))
@@ -97,7 +98,7 @@ describe('recompileStored', () => {
     const { data, pin } = packaged()
     await installTheme({ kind: 'package', data, pin }, options(store, 'old'))
     const [outcome] = await recompileStored([pin], options(store, 'new'), {}, () => undefined)
-    expect(outcome).toMatchObject({ status: 'failed', error: expect.stringContaining('no attestation') })
+    expect(outcome).toMatchObject({ status: 'failed', error: stringContaining('no attestation') })
   })
 })
 

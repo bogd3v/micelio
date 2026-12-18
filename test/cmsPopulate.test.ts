@@ -133,7 +133,7 @@ function checkEntry(entry: unknown, attribute: Attribute, uid: string, path: str
   if (entry.fields !== undefined) {
     if (!Array.isArray(entry.fields)) failures.push(`${path}.fields: an array of attribute names`)
     else {
-      for (const name of entry.fields) {
+      for (const name of entry.fields as string[]) {
         if (!(name in attributes) && !(target.includes('::') && DOCUMENT_FIELDS.includes(name))) failures.push(`${path}.fields.${name}: not an attribute of ${target}`)
       }
     }

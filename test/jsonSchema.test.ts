@@ -41,7 +41,7 @@ describe('satisfiesSchema', () => {
   })
 
   it('agrees with zod\'s own reading of the same schema', () => {
-    const reference = z.fromJSONSchema(schema as never)
+    const reference = z.fromJSONSchema(schema)
     for (const [name, value] of corpus) expect(satisfiesSchema(schema, value), name).toBe(reference.safeParse(value).success)
   })
 

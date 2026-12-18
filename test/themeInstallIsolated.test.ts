@@ -12,6 +12,7 @@ import { installIsolated } from '../modules/theme/install/isolated'
 import { loadEntry } from '../modules/theme/install/store'
 import type { InstallOptions } from '../modules/theme/install/types'
 import { discoverThemes } from '../modules/theme/themes'
+import { stringContaining } from './fixtures/matchers'
 
 const ROOT = resolve(__dirname, '..')
 const HOOKS = loadHooks(join(ROOT, 'app'))
@@ -102,14 +103,14 @@ describe('installIsolated', { timeout: CHILD_TIMEOUT_MS }, () => {
   it('stops an install that runs past the timeout, and the next one still works', async () => {
     const hang = worker('process.once("message", () => { for (;;); })')
     const started = Date.now()
-    await expect(installIsolated({ kind: 'folder', dir: dataOnly() }, options(), { worker: hang, timeoutMs: 500 })).rejects.toMatchObject({ rule: 'compile', detail: expect.stringContaining('ran past 500 ms') })
+    await expect(installIsolated({ kind: 'folder', dir: dataOnly() }, options(), { worker: hang, timeoutMs: 500 })).rejects.toMatchObject({ rule: 'compile', detail: stringContaining('ran past 500 ms') })
     expect(Date.now() - started).toBeLessThan(5000)
     expect((await installIsolated({ kind: 'folder', dir: dataOnly() }, options())).created).toBe(true)
   })
 
   it('stops an install that runs out of memory', async () => {
     const greedy = worker('process.once("message", () => { const kept = []; for (;;) kept.push(new Array(1e6).fill(1)) })')
-    await expect(installIsolated({ kind: 'folder', dir: dataOnly() }, options(), { worker: greedy, heapMb: 32, timeoutMs: 20_000 })).rejects.toMatchObject({ rule: 'compile', detail: expect.stringContaining('stopped before it answered') })
+    await expect(installIsolated({ kind: 'folder', dir: dataOnly() }, options(), { worker: greedy, heapMb: 32, timeoutMs: 20_000 })).rejects.toMatchObject({ rule: 'compile', detail: stringContaining('stopped before it answered') })
   })
 
   it('does not hand the child the environment of the server', async () => {

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ACCESSIBILITY_LINES, AccessibilityRecordSchema } from '../modules/theme/admission/report'
 import { CRITERIA, LINES, NTC_5854_NOTE, buildReport, evaluate, readAxe, readRecord } from '../scripts/a11y/conformance.mjs'
+import { parseJson } from '../e2e/fixtures/json'
 
 type Line = { result: 'pass' } | { result: 'fail', issue: string, cause?: string, note?: string } | { result: 'not-verified', note: string }
 
@@ -124,9 +125,9 @@ describe('the conformance report', () => {
   })
 
   it('the record of starter is valid and the report built from it never claims more than its lines', () => {
-    const file = JSON.parse(readFileSync('accessibility/starter.json', 'utf8'))
+    const file = parseJson<{ lines: Record<string, { result: string }> }>(readFileSync('accessibility/starter.json', 'utf8'))
     expect(AccessibilityRecordSchema.safeParse(file).success).toBe(true)
-    const results = Object.values(file.lines as Record<string, { result: string }>).map(line => line.result)
+    const results = Object.values(file.lines).map(line => line.result)
     const text = buildReport(input(file, axeReport(['expected'])))
     expect(text.includes('**Conforms')).toBe(results.every(result => result === 'pass'))
   })

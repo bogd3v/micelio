@@ -13,6 +13,7 @@ import { startRegistry } from './fixtures/registry'
 import type { FakeRegistry } from './fixtures/registry'
 import { cleanup, installFor, packaged, publishAll, rig, ROOT } from './fixtures/themeSwitch'
 import type { Rig } from './fixtures/themeSwitch'
+import { anything } from './fixtures/matchers'
 
 // The theme override of a preview grant (ADR 0019, amendment of 2026-11-25): `ThemeSwitch.preview` finds an installed theme by id and version,
 // for one draft response, and never activates, installs or evicts one.
@@ -200,7 +201,7 @@ describe('the draft response of a preview', () => {
     const { headers, warnings } = stubs(null)
     expect(await previewedTheme(event(), { id: 'absent', version: '1.0.0' })).toBeNull()
     expect(headers).toEqual({})
-    expect(warnings).toEqual([['preview.theme-not-installed', expect.any(String), { event: expect.anything(), cause: 'absent@1.0.0' }]])
+    expect(warnings).toEqual([['preview.theme-not-installed', expect.any(String), { event: anything(), cause: 'absent@1.0.0' }]])
   })
 })
 

@@ -9,6 +9,8 @@ import { discoverThemes } from '../modules/theme/themes'
 import type { ThemeManifest } from '../modules/theme/types'
 import { accentRoleColors, resetThemeLog, resolveTheme, themeOverridesCss, withPreviewAccents } from '../server/utils/theme'
 import type { ThemeSettings } from '../app/interfaces/site'
+import { parseJson } from '../e2e/fixtures/json'
+import { stringMatching } from './fixtures/matchers'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const installed = discoverThemes([join(root, 'themes')])
@@ -20,7 +22,7 @@ type TokenValue = string | Record<string, string>
 function withTokens(manifest: ThemeManifest, patch: Record<string, TokenValue>): ThemeManifest {
   const tokens = manifest.color.tokens.map(token => (token.name in patch ? { ...token, value: patch[token.name]! } : token))
   for (const [name, value] of Object.entries(patch)) {
-    if (!tokens.some(token => token.name === name)) tokens.push({ name, value } as (typeof tokens)[number])
+    if (!tokens.some(token => token.name === name)) tokens.push({ name, value })
   }
   return { ...manifest, color: { ...manifest.color, tokens } }
 }
@@ -55,7 +57,7 @@ afterEach(() => warn.mockRestore())
 
 /** The `message` of each structured line written to the warning log (server/utils/log.ts). */
 function warned(): string[] {
-  return warn.mock.calls.map(call => JSON.parse(String(call[0])).message as string)
+  return warn.mock.calls.map(call => parseJson<{ message: string }>(String(call[0])).message)
 }
 
 describe.each(THEMES)('accent override on %s', (_name, manifest) => {
@@ -218,7 +220,7 @@ describe('accentRoleColors', () => {
     const accents = { accent: '#8a1c1c', accentSoft: '#f1dfd1', accentHover: '#6f1d16', onAccent: '#ffffff' }
     const [own, linked, soft] = THEMES.map(([, manifest]) => buildPalette(manifest).modes.light!)
     expect(Object.keys(accentRoleColors(accents, own!)).sort()).toEqual(['accent', 'accent-hover', 'accent-soft', 'on-accent'])
-    expect(accentRoleColors(accents, linked!)).toMatchObject({ 'link': '#8a1c1c', 'focus': '#8a1c1c', 'link-soft': expect.stringMatching(/^#[\da-f]{6}$/) })
+    expect(accentRoleColors(accents, linked!)).toMatchObject({ 'link': '#8a1c1c', 'focus': '#8a1c1c', 'link-soft': stringMatching(/^#[\da-f]{6}$/) })
     expect(accentRoleColors(accents, soft!)['link-soft']).toBe('#f1dfd1')
   })
 })

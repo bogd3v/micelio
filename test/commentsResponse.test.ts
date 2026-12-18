@@ -101,7 +101,7 @@ describe('commentSchema', () => {
 describe('commentTreeSchema and commentsResponseSchema', () => {
   it('accept the hierarchy as a bare array, hidden comments pruned', () => {
     const hidden = { ...cmsComment, id: 9, approvalStatus: 'REJECTED' }
-    const tree = sent(toPublicComments([{ ...cmsComment, children: [cmsReply, hidden] }, hidden] as unknown as Comment[]))
+    const tree = sent(toPublicComments([{ ...cmsComment, children: [cmsReply, hidden] }, hidden]))
     const parsed = commentTreeSchema.parse(tree)
     expect(parsed.map(comment => comment.id)).toEqual([201])
     expect(parsed[0]?.children?.map(comment => comment.id)).toEqual([203])
@@ -110,7 +110,7 @@ describe('commentTreeSchema and commentsResponseSchema', () => {
   })
 
   it('accept the flat list with the pagination beside the data', () => {
-    const data = sent(toPublicComments([cmsComment, cmsReply] as unknown as Comment[]))
+    const data = sent(toPublicComments([cmsComment, cmsReply]))
     const body = { data, pagination: { page: 1, pageSize: 10, pageCount: 1, total: 2 } }
     expect(commentsResponseSchema.safeParse(body).error?.issues ?? []).toEqual([])
     expect(commentsResponseSchema.safeParse({ data: [] }).success).toBe(true)

@@ -269,7 +269,7 @@ describe('registerSpecimenVariants', () => {
   })
 
   it('registers nothing without the specimen flag (setupLayout)', async () => {
-    const addTemplate = vi.fn()
+    const addTemplate = vi.fn<(template: { filename: string }) => void>()
     vi.doMock('nuxt/kit', () => ({ addTemplate, addTypeTemplate: vi.fn(), extendPages: vi.fn() }))
     const { setupLayout } = await import('../modules/theme/layout')
     const make = (dev: boolean): ThemeContext => ({

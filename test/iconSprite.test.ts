@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BuiltInTheme } from '../server/lib/types'
 import { iconSymbol } from '../app/helpers/icons'
 import { iconSources, resetReportedIcons, spriteFor, withIconSymbols } from '../server/utils/iconSprite'
+import { parseJson } from '../e2e/fixtures/json'
 
 const THEME_LEAF = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M1 1"/></svg>'
 
@@ -49,7 +50,7 @@ describe('spriteFor', () => {
     expect(await spriteFor([{ name: 'no-such-icon', style: 'outline' }], iconSources())).toBe('')
     expect(await spriteFor([{ name: 'no-such-icon', style: 'filled' }, { name: 'no-such-icon', style: 'outline' }], iconSources())).toBe('')
     expect(warn).toHaveBeenCalledTimes(1)
-    const line = JSON.parse(String(warn.mock.calls[0]?.[0]))
+    const line = parseJson<{ cause: string }>(String(warn.mock.calls[0]?.[0]))
     expect(line).toMatchObject({ level: 'warn', event: 'icons.unknown', cause: 'no-such-icon' })
     await spriteFor([{ name: 'other-missing', style: 'outline' }], iconSources())
     expect(warn).toHaveBeenCalledTimes(2)
@@ -57,7 +58,7 @@ describe('spriteFor', () => {
 
   it('never writes a value that is not a name into the log', async () => {
     await spriteFor([{ name: '../etc/passwd\n{"forged":1}', style: 'outline' }], iconSources())
-    const line = JSON.parse(String(warn.mock.calls[0]?.[0]))
+    const line = parseJson<{ cause: string }>(String(warn.mock.calls[0]?.[0]))
     expect(line.cause).toBe('invalid name')
   })
 

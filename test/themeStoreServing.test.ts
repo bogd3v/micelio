@@ -9,6 +9,7 @@ import { loadHooks } from '../modules/theme/hooks'
 import { installTheme } from '../modules/theme/install/install'
 import { loadEntrySync } from '../modules/theme/install/store'
 import type { BuiltInIndex, LoadedEntry } from '../modules/theme/install/types'
+import { stringContaining } from './fixtures/matchers'
 
 const ROOT = resolve(__dirname, '..')
 const HOOKS = loadHooks(join(ROOT, 'app'))
@@ -45,7 +46,7 @@ describe('themeAsset', () => {
       'content-type': 'text/css; charset=utf-8',
       'cache-control': 'public, max-age=31536000, immutable',
       'x-content-type-options': 'nosniff',
-      'content-security-policy': expect.stringContaining('sandbox'),
+      'content-security-policy': stringContaining('sandbox'),
       'vary': 'Accept-Encoding',
     })
     expect(asset.headers['content-encoding']).toBeUndefined()
