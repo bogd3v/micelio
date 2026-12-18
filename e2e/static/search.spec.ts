@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib'
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { parseJson } from '../fixtures/json'
 
 // ADR 0006, sections 3 and 4: the palette is an island; Pagefind loads only when it opens
 const ARTICLE = '/blog/understanding-vue-composables'
@@ -73,7 +74,7 @@ const gzipKb = (file: string): number => gzipSync(readFileSync(file), { level: 9
 const site = join(process.cwd(), '.output/public')
 
 test('the search island and Pagefind stay within the islands budget', () => {
-  const budget = JSON.parse(readFileSync(join(process.cwd(), 'scripts/perf/budgets.json'), 'utf8')).modes.static.islands.search.error as Record<string, number>
+  const budget = parseJson<{ modes: { static: { islands: { search: { error: Record<string, number> } } } } }>(readFileSync(join(process.cwd(), 'scripts/perf/budgets.json'), 'utf8')).modes.static.islands.search.error
   const [island] = readdirSync(join(site, '_islands')).filter(name => /^search-[\w-]+\.js$/.test(name))
   expect(island).toBeDefined()
   const loaderGzKb = gzipKb(join(site, '_islands', island!))

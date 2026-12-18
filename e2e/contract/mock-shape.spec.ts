@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import { mockIssues, shapeOf } from '../../scripts/contract/shape.mjs'
+import { parseJson } from '../fixtures/json'
 import { FRONTEND_REQUESTS, KNOWN_DIFFERENCES, MOCK_ROUTES, routeOf, servedBy } from './mock-shape'
 import { CMS_URL, STRAPI_TOKEN } from './support'
 
@@ -16,7 +17,7 @@ interface Recorded {
 
 test('the mock Strapi answers with the shapes of the real CMS', async ({ request }) => {
   for (const path of FRONTEND_REQUESTS) await request.get(path)
-  const recorded: Recorded[] = readFileSync(process.env.CONTRACT_RECORD_FILE!, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
+  const recorded: Recorded[] = readFileSync(process.env.CONTRACT_RECORD_FILE!, 'utf8').split('\n').filter(Boolean).map(line => parseJson<Recorded>(line))
   const urls = [...new Set(recorded.filter(entry => entry.method === 'GET').map(entry => entry.url))]
   expect(urls.length, 'the frontend made no request to the CMS').toBeGreaterThan(0)
 
@@ -29,7 +30,7 @@ test('the mock Strapi answers with the shapes of the real CMS', async ({ request
       found.push({ route, issue: `status: the mock answers ${mock.status}, the CMS ${real.status}` })
       continue
     }
-    for (const issue of mockIssues(shapeOf(await mock.json()), shapeOf(await real.json()))) found.push({ route, issue })
+    for (const issue of mockIssues(shapeOf(await mock.json()), shapeOf(await real.json())) as string[]) found.push({ route, issue })
   }
 
   const known = (entry: { route: string, issue: string }) => KNOWN_DIFFERENCES.some(difference => difference.route === entry.route && difference.issue === entry.issue)

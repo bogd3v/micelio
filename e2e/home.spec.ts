@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { parseJson } from './fixtures/json'
 
 test('renders a single h1 and the featured post', async ({ page }) => {
   await page.goto('/')
@@ -12,7 +13,7 @@ test('emits WebSite JSON-LD structured data', async ({ page }) => {
   await page.goto('/')
   const script = page.locator('script[type="application/ld+json"]').first()
   const json = await script.textContent()
-  const data = JSON.parse(json || '{}')
+  const data = parseJson<{ '@graph'?: Array<{ '@type': string }> }>(json || '{}')
   const types = data['@graph']?.map((node: { '@type': string }) => node['@type']) || []
   expect(types).toContain('WebSite')
   expect(types).toContain('Organization')
@@ -23,8 +24,8 @@ test('resolves relative site media against the Strapi origin', async ({ page }) 
   const origin = `http://127.0.0.1:${process.env.E2E_MOCK_PORT ?? 4310}/uploads/`
   expect(await page.locator('link[rel="icon"]').getAttribute('href')).toBe(`${origin}favicon.svg`)
   expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toBe(`${origin}og.png`)
-  const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent() || '{}')['@graph']
-  expect(graph.find((node: { '@type': string }) => node['@type'] === 'Organization').logo.url).toBe(`${origin}logo.svg`)
+  const graph = parseJson<{ '@graph': Array<{ '@type': string, 'logo': { url: string } }> }>(await page.locator('script[type="application/ld+json"]').first().textContent() || '{}')['@graph']
+  expect(graph.find((node: { '@type': string }) => node['@type'] === 'Organization')!.logo.url).toBe(`${origin}logo.svg`)
 })
 
 test('filters the latest articles by the topics that have articles', async ({ page }) => {

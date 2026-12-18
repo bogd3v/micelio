@@ -60,7 +60,7 @@ export async function disableNativeMotionApis(page: Page): Promise<void> {
     for (const name of ['animationTimeline', 'animationRange', 'viewTimeline', 'scrollTimeline', 'anchorName', 'positionAnchor', 'positionArea', 'positionTryFallbacks']) {
       for (const key of [name, dashed(name)]) Object.defineProperty(CSSStyleDeclaration.prototype, key, { configurable: true, get: () => '', set: () => undefined })
     }
-    CSS.supports = ((...args: string[]) => /animation-timeline|view-timeline|scroll-timeline|anchor-name|position-anchor|position-area|position-try/.test(args.join(' ')) ? false : supports(...(args as [string, string]))) as typeof CSS.supports
+    CSS.supports = (...args: string[]) => /animation-timeline|view-timeline|scroll-timeline|anchor-name|position-anchor|position-area|position-try/.test(args.join(' ')) ? false : supports(...(args as [string, string]))
   })
   await page.route(url => url.hostname === '127.0.0.1', async (route) => {
     const type = route.request().resourceType()

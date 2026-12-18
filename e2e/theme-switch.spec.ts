@@ -24,9 +24,11 @@ async function name(request: APIRequestContext, theme: Record<string, string>): 
 
 /** The build files of a theme's own slot components, JavaScript and CSS, read from the client manifest the server renders with. */
 async function slotFiles(slotsDir: string): Promise<string[]> {
-  const manifest = (await import(pathToFileURL(resolve('.output/server/chunks/virtual/precomputed.mjs')).href)).default as {
-    modules: Record<string, { file: string }>
-    dependencies: Record<string, { styles: Record<string, { file: string }> }>
+  const { default: manifest } = await import(pathToFileURL(resolve('.output/server/chunks/virtual/precomputed.mjs')).href) as {
+    default: {
+      modules: Record<string, { file: string }>
+      dependencies: Record<string, { styles: Record<string, { file: string }> }>
+    }
   }
   const sources = Object.keys(manifest.modules).filter(src => src.includes(`/${slotsDir}/slots/`))
   return sources.flatMap(src => [manifest.modules[src]!.file, ...Object.values(manifest.dependencies[src]?.styles ?? {}).map(style => style.file)]).map(file => `/_nuxt/${file}`)

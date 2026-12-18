@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { parseJson } from './fixtures/json'
+
+interface FaqJsonLd {
+  '@type': string
+  'mainEntity': [{ name: string }, ...unknown[]]
+}
 
 // How many stylesheets (linked or inline) of a page hold the section rules
 async function sectionStylesheets(request: APIRequestContext, path: string): Promise<number> {
@@ -59,7 +65,7 @@ test('the showcase hero shows its badge, and draws its media', async ({ page }) 
   const badge = hero.locator('.myc-section-head > .myc-section-badge')
   await expect(badge).toHaveText('Spring notes')
   await expect(badge.locator('svg')).toHaveCount(0)
-  expect(await hero.locator('.myc-section-head > *').evaluateAll(nodes => nodes.map(node => node.className))).toEqual(['myc-section-badge', 'myc-section-title', 'myc-section-text'])
+  expect(await hero.locator('.myc-section-head > *').evaluateAll(nodes => nodes.map((node): unknown => node.className))).toEqual(['myc-section-badge', 'myc-section-title', 'myc-section-text'])
   await expect(hero.locator('.myc-section-media img')).toHaveAttribute('src', /hero\.png/)
 })
 
@@ -180,7 +186,7 @@ test('after a client-side navigation a filled link icon has its symbol in the pa
 test('/showcase emits one FAQPage JSON-LD with the questions of its FAQ block, in Spanish too', async ({ request }) => {
   for (const [path, first] of [['/showcase', 'Do I need a garden?'], ['/es/muestra', '¿Necesito un jardín?']] as const) {
     const html = await (await request.get(path)).text()
-    const faqs = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([^]*?)<\/script>/g)].map(match => JSON.parse(match[1]!)).filter(block => block['@type'] === 'FAQPage')
+    const faqs = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([^]*?)<\/script>/g)].map(match => parseJson<FaqJsonLd>(match[1]!)).filter(block => block['@type'] === 'FAQPage') as [FaqJsonLd]
     expect(faqs, path).toHaveLength(1)
     expect(faqs[0].mainEntity).toHaveLength(2)
     expect(faqs[0].mainEntity[0].name).toBe(first)
