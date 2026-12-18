@@ -61,8 +61,7 @@ export function usePageSeo(page: Ref<Page | undefined>, canonicalPath: string): 
  */
 export async function useAlternates(page: Page, isHome: boolean): Promise<LocalePaths> {
   const { locale } = useI18n()
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- i18n's locale is one of the codes nuxt.config.ts configures, the values of `Locale`. TODO(#1161): drop this once `Locale` is a union
-  const current = locale.value as Locale
+  const current = locale.value
   const { data } = await useAsyncData<LocalePaths>(`home-alternates-${page.slug}-${locale.value}`, async () => {
     const homeSlugs: Partial<Record<Locale, string | undefined>> = {}
     await Promise.all(page.translations.filter(item => item.locale !== current).map(async (item) => {
