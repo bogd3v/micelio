@@ -210,6 +210,22 @@ describe('where a published version was built from', () => {
     expect(sourceOf(bundleOf([{ uri: 'https://example.test/x' }]), expected)).toEqual({ reason: 'its provenance names no source commit' })
     expect(sourceOf(Buffer.from('not json'), expected)).toEqual({ reason: 'its provenance cannot be read' })
   })
+
+  it('is no source when the statement is null', () => {
+    const bundle = Buffer.from(JSON.stringify({ dsseEnvelope: { payload: Buffer.from('null').toString('base64') } }))
+    expect(sourceOf(bundle, 'bogd3v/micelio-themes')).toEqual({ reason: 'its provenance names no source commit' })
+  })
+
+  it('is no source when the resolved dependencies are not a list', () => {
+    const payload = Buffer.from(JSON.stringify({ predicate: { buildDefinition: { resolvedDependencies: 5 } } })).toString('base64')
+    const bundle = Buffer.from(JSON.stringify({ dsseEnvelope: { payload } }))
+    expect(sourceOf(bundle, 'bogd3v/micelio-themes')).toEqual({ reason: 'its provenance names no source commit' })
+  })
+
+  it('cannot read a provenance with a null dependency, even before one that names the source', () => {
+    const dependencies = [null, dependency('git+https://github.com/bogd3v/micelio-themes@refs/heads/main')]
+    expect(sourceOf(bundleOf(dependencies), 'bogd3v/micelio-themes')).toEqual({ reason: 'its provenance cannot be read' })
+  })
 })
 
 describe('a breaking change of the core', () => {

@@ -1,7 +1,8 @@
 import { baseCompile } from '@intlify/message-compiler'
 import { MESSAGE_NAMESPACE } from './constants'
 
-interface Messages {
+/** The messages of one locale: texts by key, nested by namespace. */
+export interface Messages {
   [key: string]: string | Messages
 }
 

@@ -1,5 +1,6 @@
 import { compareVersions } from '../../modules/theme/registry/semver'
 import type { RegistryIndex } from '../../modules/theme/registry/types'
+import { fieldOf } from '../../modules/theme/fields'
 
 // What the compatibility check (#314) looks at: the latest version of every theme in the index that is not yanked, and the commit it was built from.
 
@@ -45,16 +46,22 @@ export interface SourceCommit {
  * The repository must be `expected`: the themes of the registry are published from one repository, and a commit of any other is not their source.
  */
 export function sourceOf(bundle: Uint8Array, expected: string): SourceCommit | { reason: string } {
-  let statement: { predicate?: { buildDefinition?: { resolvedDependencies?: Array<{ uri?: unknown, digest?: { gitCommit?: unknown } }> } } }
+  let statement: unknown
   try {
-    const envelope = (JSON.parse(Buffer.from(bundle).toString('utf8')) as { dsseEnvelope?: { payload?: string } }).dsseEnvelope
-    statement = JSON.parse(Buffer.from(envelope?.payload ?? '', 'base64').toString('utf8')) as typeof statement
+    const parsed: unknown = JSON.parse(Buffer.from(bundle).toString('utf8'))
+    const payload = fieldOf(fieldOf(parsed, 'dsseEnvelope'), 'payload') ?? ''
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `Buffer.from` takes the payload as it is: it decodes base64 text or a list of bytes, and throws on what it cannot read
+    statement = JSON.parse(Buffer.from(payload as string, 'base64').toString('utf8'))
   } catch {
     return { reason: 'its provenance cannot be read' }
   }
-  for (const dependency of statement.predicate?.buildDefinition?.resolvedDependencies ?? []) {
-    const match = typeof dependency.uri === 'string' ? /^git\+https:\/\/github\.com\/([^@/]+\/[^@/]+)@/.exec(dependency.uri) : null
-    const commit = dependency.digest?.gitCommit
+  const listed = fieldOf(fieldOf(fieldOf(statement, 'predicate'), 'buildDefinition'), 'resolvedDependencies')
+  const dependencies: unknown[] = Array.isArray(listed) ? listed : []
+  for (const dependency of dependencies) {
+    if (dependency === null) return { reason: 'its provenance cannot be read' }
+    const uri = fieldOf(dependency, 'uri')
+    const match = typeof uri === 'string' ? /^git\+https:\/\/github\.com\/([^@/]+\/[^@/]+)@/.exec(uri) : null
+    const commit = fieldOf(fieldOf(dependency, 'digest'), 'gitCommit')
     if (!match || typeof commit !== 'string') continue
     if (match[1] !== expected) return { reason: `its provenance names ${match[1]?.slice(0, 80)}, not ${expected}` }
     if (!/^[0-9a-f]{40}$/.test(commit)) return { reason: 'its provenance names a commit that is not a full SHA' }

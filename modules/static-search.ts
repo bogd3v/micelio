@@ -2,8 +2,7 @@ import { readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { defineNuxtModule, useLogger } from 'nuxt/kit'
 import { indexablePage, indexedPages } from '../app/helpers/searchIndex'
-import { isStaticMode } from '../app/helpers/siteMode'
-import type { SiteMode } from '../app/interfaces/site'
+import { isStaticMode, parseSiteMode } from '../app/helpers/siteMode'
 
 const UNUSED_FILES = [
   'pagefind-ui.js', 'pagefind-ui.css', 'pagefind-modular-ui.js', 'pagefind-modular-ui.css',
@@ -15,7 +14,7 @@ const UNUSED_FILES = [
 export default defineNuxtModule({
   meta: { name: 'micelio-static-search' },
   setup(_options, nuxt) {
-    const mode = nuxt.options.runtimeConfig.public.siteMode as SiteMode
+    const mode = parseSiteMode(nuxt.options.runtimeConfig.public.siteMode)
     if (nuxt.options.dev || !isStaticMode(mode)) return
 
     const logger = useLogger('micelio')

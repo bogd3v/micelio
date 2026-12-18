@@ -1,3 +1,4 @@
+import { fieldOf } from '../theme/fields'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
@@ -27,8 +28,9 @@ interface PyodideAssetsPlugin {
  * does not ship (docs/security.md, the Python runtime). Keeps `info`, which Pyodide checks against its own version.
  */
 export function stripLockFile(lock: string): string {
-  const parsed = JSON.parse(lock) as { info: unknown }
-  return JSON.stringify({ info: parsed.info, packages: {} })
+  const parsed: unknown = JSON.parse(lock)
+  if (parsed === null) throw new TypeError('The Pyodide lock file holds null instead of an object')
+  return JSON.stringify({ info: fieldOf(parsed, 'info'), packages: {} })
 }
 
 /** `virtual:micelio-pyodide` exports `PYODIDE_DIR`, the folder (next to the runtime chunks) that holds the files of the Pyodide package. */

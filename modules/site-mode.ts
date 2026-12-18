@@ -1,7 +1,6 @@
 import { addTypeTemplate, defineNuxtModule, useLogger } from 'nuxt/kit'
 import { formFieldName, hiddenFields, providerHost, validFormAction } from '../app/helpers/newsletterForm'
-import { isStaticMode, SITE_MODES } from '../app/helpers/siteMode'
-import type { SiteMode } from '../app/interfaces/site'
+import { isStaticMode, parseSiteMode, SITE_MODES } from '../app/helpers/siteMode'
 
 const BUILD_SITE_MODE_MODULE = '#micelio/build-site-mode'
 
@@ -9,7 +8,7 @@ const BUILD_SITE_MODE_MODULE = '#micelio/build-site-mode'
 export default defineNuxtModule({
   meta: { name: 'micelio-site-mode' },
   setup(_options, nuxt) {
-    const mode = nuxt.options.runtimeConfig.public.siteMode as SiteMode
+    const mode = parseSiteMode(nuxt.options.runtimeConfig.public.siteMode)
     const formAction = process.env.NUXT_PUBLIC_NEWSLETTER_FORM_ACTION?.trim() ?? ''
     const action = isStaticMode(mode) ? validFormAction(formAction) : ''
     // Only resolved strings reach the client, so no validation code ships there (docs/performance.md)

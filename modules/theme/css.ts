@@ -1,4 +1,5 @@
 import { addTemplate } from 'nuxt/kit'
+import { LAYOUT_REGIONS } from './constants'
 import type { CssSource, ThemeContext, LayoutRegion } from './types'
 
 /** Template of each region's CSS; main.css imports it where the core file it replaces sits. */
@@ -26,9 +27,9 @@ function joinCss(sources: CssSource[]): string {
  * Each template is generated again on every regeneration.
  */
 export function setupCss(ctx: ThemeContext): void {
-  for (const [region, filename] of Object.entries(REGION_TEMPLATES) as Array<[LayoutRegion, string]>) {
+  for (const region of LAYOUT_REGIONS) {
     addTemplate({
-      filename,
+      filename: REGION_TEMPLATES[region],
       write: true,
       getContents: () => joinCss(ctx.layoutCss[region]),
     })

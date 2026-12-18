@@ -9,10 +9,9 @@ import { defaultLocale, Locale } from '../app/interfaces/locale'
 import { formActionOrigin } from '../app/helpers/newsletterForm'
 import { contentSecurityPolicy, inlineScripts, islandPolicyOptions, workerPolicy } from '../app/helpers/securityHeaders'
 import { validSecurityContact } from '../app/helpers/securityTxt'
-import { isStaticMode } from '../app/helpers/siteMode'
+import { isStaticMode, parseSiteMode } from '../app/helpers/siteMode'
 import { redirectsFile, resolveRedirects } from '../app/helpers/redirects'
 import { speculationRules } from '../app/helpers/speculation'
-import type { SiteMode } from '../app/interfaces/site'
 import { ABOUT_ROUTES, articleRoute, BLOG_ROUTES, categoryRoute, categorySlugsByLocale, failsBuild, headersFile, initialRoutes, injectCspMeta, injectSpeculationRules, isCopyableMedia, landingHomeCheck, mediaFileName, mediaUrlsIn, missingRoutes, noScriptsViolations, rewriteMediaUrls, scriptHashDisagreements, sectionPageRoute, staticFileRoutes, stripImageErrorHandlers, unreachableScripts } from '../app/helpers/staticBuild'
 import { HEAVY_ISLANDS } from '../app/islands/lib/constants'
 import { MAX_CATEGORIES } from '../server/lib/constants'
@@ -86,7 +85,7 @@ async function fetchSlugs(config: StrapiRequestConfig, collection: 'articles' | 
 export default defineNuxtModule({
   meta: { name: 'micelio-static-routes' },
   async setup(_options, nuxt) {
-    const mode = nuxt.options.runtimeConfig.public.siteMode as SiteMode
+    const mode = parseSiteMode(nuxt.options.runtimeConfig.public.siteMode)
     if (nuxt.options.dev || !isStaticMode(mode)) return
 
     const logger = useLogger('micelio')
@@ -166,7 +165,7 @@ export default defineNuxtModule({
 
         let articles = 0
         let pages = 0
-        const ownCategories = {} as Record<Locale, string[]>
+        const ownCategories: Record<Locale, string[]> = { [Locale.English]: [], [Locale.SpanishColombia]: [] }
         try {
           for (const locale of Object.values(Locale)) {
             for (const slug of articleSlugs.get(locale) ?? await fetchSlugs(config, 'articles', locale)) {

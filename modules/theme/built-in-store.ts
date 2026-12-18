@@ -20,6 +20,7 @@ import { adoptResolvedTheme, copyPublishedFiles, resolveStaticTheme } from './st
 import type { StaticTheme } from './static-theme'
 import { discoverThemes } from './themes'
 import type { ThemeContext } from './types'
+import { errorMessage } from './fields'
 
 const MODULE = '#micelio/built-in-store'
 /** A store folder untouched for this long belongs to a build nobody is running any more. */
@@ -182,7 +183,7 @@ function reloadOnEdit(ctx: ThemeContext, install: (themeDir: string, id: string)
       writeIndex()
       vite?.ws.send({ type: 'full-reload' })
     } catch (error) {
-      useLogger('micelio-theme').error((error as Error).message)
+      useLogger('micelio-theme').error(errorMessage(error))
     }
   })
 }

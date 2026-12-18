@@ -3,7 +3,7 @@
 // incompatible. docs/themes/publishing-a-theme.md (section 12) explains them.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import pkg from '../package.json'
 import { readSignedIndex } from '../modules/theme/publish/update'
 import { createRegistry } from '../modules/theme/registry/client'
 import { DEFAULT_REGISTRY } from '../modules/theme/registry/constants'
@@ -14,7 +14,6 @@ import { decide, markReason, resultsTable } from './theme-compat/results'
 
 /** Where the themes of the registry are published from (`micelio-themes`): the only repository a provenance may name as the source. */
 const DEFAULT_SOURCE_REPOSITORY = 'bogd3v/micelio-themes'
-const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const [step, ...rest] = process.argv.slice(2)
 const args = parseArgs(rest)
 
@@ -42,8 +41,8 @@ function writeJson(file: string, value: unknown): void {
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`)
 }
 
-function readJson<T>(file: string): T {
-  return JSON.parse(readFileSync(file, 'utf8')) as T
+function readJson(file: string): unknown {
+  return JSON.parse(readFileSync(file, 'utf8'))
 }
 
 interface Plan {
@@ -74,13 +73,14 @@ async function plan(): Promise<void> {
     if ('reason' in found) unchecked.push({ ...entry, reason: found.reason })
     else checked.push({ ...entry, commit: found.commit })
   }
-  const { version } = readJson<{ version: string }>(join(ROOT, 'package.json'))
+  const { version } = pkg
   writeJson(required('out'), { core: { version }, source, checked, unchecked, matrix: checked.map((entry, n) => ({ n, id: entry.id, commit: entry.commit })) })
   process.stdout.write(`${checked.length} theme(s) to check on micelio ${version}${unchecked.length > 0 ? `; ${unchecked.length} without a source commit: ${unchecked.map(entry => `${entry.id}@${entry.version}`).join(', ')}` : ''}\n`)
 }
 
 function decision(): void {
-  const planned = readJson<Plan>(required('plan'))
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the file the `plan` step of this script wrote
+  const planned = readJson(required('plan')) as Plan
   const dir = required('reports')
   const reports = new Map<string, unknown>()
   for (const entry of planned.checked) {

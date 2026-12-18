@@ -54,7 +54,8 @@ export function buildPalette(manifest: ThemeManifest): ThemePalette {
       skipped.push({ mode: mode.id, reason: base })
       continue
     }
-    const colors = {} as Record<typeof COLOR_ROLES[number], string>
+    // Every role is set below, or the mode is skipped
+    const colors = { 'surface': '', 'surface-raised': '', 'surface-sunken': '', 'ink': '', 'on-ink': '', 'accent': '', 'accent-soft': '', 'accent-hover': '', 'on-accent': '', 'link-soft': '' } satisfies Record<typeof COLOR_ROLES[number], string>
     let failure: string | null = null
     for (const role of COLOR_ROLES) {
       const color = resolveOver(lookup, role, role === 'surface' ? null : base)

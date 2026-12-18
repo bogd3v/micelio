@@ -20,6 +20,9 @@ import { buildPackage, writePackage } from '../modules/theme/registry/build'
 import { discoverThemes, themeRoots } from '../modules/theme/themes'
 import type { InstalledTheme } from '../modules/theme/types'
 import { formatContractVersion } from '../modules/theme/version'
+import { errorMessage, fieldOf } from '../modules/theme/fields'
+import pkg from '../package.json'
+import budgets from './perf/budgets.json'
 import { loadDefaultTheme } from '../server/lib/builtInStore'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -94,8 +97,7 @@ function themesToAdmit(): InstalledTheme[] {
 /** Plan: the matrix of every job, written as one JSON line for `$GITHUB_OUTPUT`. */
 function plan(): void {
   const themes = themesToAdmit()
-  const budgets = JSON.parse(readFileSync(join(ROOT, 'scripts/perf/budgets.json'), 'utf8')) as { modes: Record<string, { ci?: boolean }> }
-  const known = Object.keys(budgets.modes).filter(mode => budgets.modes[mode]!.ci !== false)
+  const known = Object.entries(budgets.modes).filter(([, mode]) => fieldOf(mode, 'ci') !== false).map(([name]) => name)
   const modes = listInput('modes') ?? known
   if (!modes.length) throw new Error('--modes is empty: name at least one site mode, or leave it blank for every mode')
   const unknown = modes.filter(mode => !known.includes(mode))
@@ -129,7 +131,7 @@ function packTheme(theme: InstalledTheme, hooks: ReturnType<typeof loadHooks>): 
     process.stdout.write(`${built.tgzName}: ${built.digest}\n  ${written.tgz}\n`)
     return { pack: { file: built.tgzName, digest: built.digest, bytes: built.tgz.length } }
   } catch (error) {
-    return { packError: `theme:pack: ${(error as Error).message}` }
+    return { packError: `theme:pack: ${errorMessage(error)}` }
   }
 }
 
@@ -165,6 +167,7 @@ function storeOf(output: string): string {
 function readIndex(store: string): BuiltInIndex {
   const file = join(store, BUILT_IN_INDEX)
   if (!existsSync(file)) throw new Error(`${file} is missing: the output folder is not a core build`)
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- read unchecked, as before: `install` calls `loadDefaultTheme`, which applies the schema, only after it has written its entry, and `buildInfo` copies `coreBuild` unchecked
   return JSON.parse(readFileSync(file, 'utf8')) as BuiltInIndex
 }
 
@@ -192,7 +195,7 @@ async function install(): Promise<void> {
     loadDefaultTheme(store, id)
   } catch (error) {
     // The report quotes the reason instead of only "see the job log"
-    writeJson(required('out'), { ...record, error: `Installing "${id}" into the shared build failed: ${(error as Error).message}` })
+    writeJson(required('out'), { ...record, error: `Installing "${id}" into the shared build failed: ${errorMessage(error)}` })
     throw error
   }
   writeJson(required('out'), record)
@@ -209,8 +212,8 @@ function buildInfo(): void {
 function report(): void {
   const id = required('theme')
   const dir = resolve(required('dir'))
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the matrix the `plan` step of this script wrote for this job
   const planned = readJson(required('plan')) as { performance: { theme: string, mode: string, font: PerformanceInput['font'] }[], quality: { theme: string }[] }
-  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }
   const builds = (existsSync(dir) ? readdirSync(dir) : []).filter(file => /^build-[a-z0-9-]+\.json$/.test(file)).sort().map(file => readJson(join(dir, file))).filter(Boolean)
   const env = process.env
   const result = assembleReport({
@@ -240,6 +243,6 @@ try {
   else if (step === 'report') report()
   else throw new Error('Usage: npm run theme:admit -- plan|static|install|build-info|report [options] (docs/themes/publishing-a-theme.md)')
 } catch (error) {
-  process.stderr.write(`${(error as Error).message}\n`)
+  process.stderr.write(`${errorMessage(error)}\n`)
   process.exit(1)
 }

@@ -12,20 +12,15 @@ import { HEAVY_ISLANDS } from '../app/islands/lib/constants'
 import { validateHeavyIslands } from '../app/islands/heavy'
 import { runtimesImportingWorkers, sharedWithLoader } from './lib/islands-graph'
 import { dropPyodideCopies, pyodideAssets } from './lib/pyodide-assets'
-import { isStaticMode } from '../app/helpers/siteMode'
-import type { SiteMode } from '../app/interfaces/site'
+import { cachedBuild } from './lib/islands-cache'
+import { fieldOf } from './theme/fields'
+import type { CachedBuild } from './lib/islands-cache'
+import { isStaticMode, parseSiteMode } from '../app/helpers/siteMode'
 import type { BuiltChunk } from './lib/islands-graph'
 import type { IslandManifest } from '../app/helpers/islands'
 
 const STALE_MS = 7 * 24 * 60 * 60 * 1000
 const TMP_STALE_MS = 60 * 60 * 1000
-
-// What the cache keeps next to the built files: entry name -> file, and the source modules the build read
-interface CachedBuild {
-  files: Record<string, string>
-  modules: string[]
-  modulesHash: string
-}
 
 // Not islands: the heavy registry, the shared types and constants, and everything under lib/ (shared helpers the islands import)
 function islandEntries(sourceDir: string): Record<string, string> {
@@ -117,7 +112,8 @@ async function cacheFolder(rootDir: string): Promise<string> {
     await mkdir(preferred, { recursive: true })
     return preferred
   } catch (error) {
-    if (!['EACCES', 'EPERM', 'EROFS'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error
+    const code = fieldOf(error, 'code')
+    if (!['EACCES', 'EPERM', 'EROFS'].some(denied => denied === code)) throw error
     const fallback = join(tmpdir(), 'micelio')
     await mkdir(fallback, { recursive: true })
     return fallback
@@ -127,7 +123,8 @@ async function cacheFolder(rootDir: string): Promise<string> {
 async function readCache(rootDir: string, outDir: string, manifestFile: string): Promise<CachedBuild | undefined> {
   if (!existsSync(outDir) || !existsSync(manifestFile)) return undefined
   try {
-    const cached = JSON.parse(await readFile(manifestFile, 'utf8')) as CachedBuild
+    const cached = cachedBuild(JSON.parse(await readFile(manifestFile, 'utf8')))
+    if (!cached) return undefined
     const complete = Object.values(cached.files).every(file => existsSync(join(outDir, file)))
     return complete && cached.modulesHash === modulesHash(rootDir, cached.modules) ? cached : undefined
   } catch {
@@ -279,7 +276,7 @@ export default defineNuxtModule({
         Object.assign(downloads, runtimeDownloads(await gzipSizes(outDir)))
 
         // After Nitro compressed the public assets: Pyodide's `.gz` copies (and `.br` in a static site) are 7 MB nobody asks for
-        nuxt.hook('nitro:build:public-assets', nitro => dropPyodideCopies(nitro.options.output.publicDir, !isStaticMode(nuxt.options.runtimeConfig.public.siteMode as SiteMode)))
+        nuxt.hook('nitro:build:public-assets', nitro => dropPyodideCopies(nitro.options.output.publicDir, !isStaticMode(parseSiteMode(nuxt.options.runtimeConfig.public.siteMode))))
 
         nuxt.hook('nitro:config', (config) => {
           config.publicAssets ||= []

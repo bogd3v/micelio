@@ -13,6 +13,7 @@ import type { StrapiRequestConfig } from '../../server/lib/types'
 import { THEME_ID } from './constants'
 import { BUILT_IN_INDEX, INSTALL_LEASE_MS, STORE_DIR } from './install/constants'
 import type { BuiltInIndex } from './install/types'
+import { fieldOf, isRecord } from './fields'
 
 // The theme of a static or landing build comes from the site settings and the registry, not from the image (ADR 0009, section 7, #315).
 // The checks are the ones the server makes when it switches (`server/lib/themeSwitch/`): the grammar of the pin, the tier, the signed index,
@@ -81,10 +82,10 @@ export async function readNamedTheme(config: StrapiRequestConfig): Promise<Named
   if (typeof data !== 'object' || data === undefined) throw new StaticThemeError('Static theme: Strapi did not answer with the site settings, so the theme they name is unknown')
   const theme = (data as { theme?: unknown }).theme ?? undefined
   if (theme === undefined) return {}
-  if (typeof theme !== 'object') throw new StaticThemeError('Static theme: site-setting.theme is not an object')
+  if (!isRecord(theme)) throw new StaticThemeError('Static theme: site-setting.theme is not an object')
   const named: NamedTheme = {}
   for (const field of FIELDS) {
-    const value = (theme as Record<string, unknown>)[field]
+    const value = theme[field]
     if (value === undefined || value === null) continue
     if (typeof value !== 'string') throw new StaticThemeError(`Static theme: site-setting.theme.${field} is not a string`)
     named[field] = value
@@ -142,8 +143,9 @@ export function listInstalledTheme(index: BuiltInIndex, { identity, source }: St
 export function readLiveDigest(dir: string | undefined): string | undefined {
   if (!dir) return undefined
   try {
-    const { theme } = JSON.parse(readFileSync(join(dir, STATIC_AUDIT_PATH), 'utf8')) as { theme?: { packageDigest?: unknown } }
-    return typeof theme?.packageDigest === 'string' && /^sha256:[0-9a-f]{64}$/.test(theme.packageDigest) ? theme.packageDigest : undefined
+    const audit: unknown = JSON.parse(readFileSync(join(dir, STATIC_AUDIT_PATH), 'utf8'))
+    const digest = fieldOf(fieldOf(audit, 'theme'), 'packageDigest')
+    return typeof digest === 'string' && /^sha256:[0-9a-f]{64}$/.test(digest) ? digest : undefined
   } catch {
     return undefined // no site was published here yet, or its audit file is not ours: nothing is live
   }

@@ -24,10 +24,6 @@ export interface SlotApiDeclaration {
 const SCAN_DIRS = ['app', 'modules', 'server', 'themes']
 const SCANNED_EXTENSIONS = ['.ts', '.mjs', '.vue']
 
-interface JsDocHolder {
-  jsDoc?: ts.JSDoc[]
-}
-
 const DECLARATION_KINDS: [(node: ts.Node) => boolean, SlotApiDeclaration['kind']][] = [
   [ts.isFunctionDeclaration, 'function'],
   [ts.isInterfaceDeclaration, 'interface'],
@@ -43,7 +39,8 @@ function commentText(comment: string | ts.NodeArray<ts.JSDocComment> | undefined
 
 function nameOf(node: ts.Node, sf: ts.SourceFile): string {
   if (ts.isVariableStatement(node)) return node.declarationList.declarations.map(item => item.name.getText(sf)).join(', ')
-  return (node as ts.NamedDeclaration).name?.getText(sf) ?? ''
+  if (ts.isFunctionDeclaration(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isEnumDeclaration(node) || ts.isClassDeclaration(node)) return node.name?.getText(sf) ?? ''
+  return ''
 }
 
 function signatureOf(node: ts.Node, sf: ts.SourceFile): string {
@@ -68,8 +65,8 @@ export function publicDeclarations(fileName: string, text: string): SlotApiDecla
   const found: SlotApiDeclaration[] = []
   for (const node of sf.statements) {
     const kind = DECLARATION_KINDS.find(([test]) => test(node))?.[1]
-    const docs = (node as unknown as JsDocHolder).jsDoc
-    if (!kind || !docs?.length) continue
+    const docs = ts.getJSDocCommentsAndTags(node).filter(ts.isJSDoc)
+    if (!kind || !docs.length) continue
     const tags = ts.getJSDocTags(node)
     if (!tags.some(tag => tag.tagName.text === 'public')) continue
     const signature = signatureOf(node, sf)

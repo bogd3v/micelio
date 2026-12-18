@@ -5,6 +5,7 @@ import type { ThemeContext } from './types'
 import { IMAGES_URL, IMAGE_FILE } from './constants'
 import { discoverThemes } from './themes'
 import { STATIC_CSP } from '../../app/constants/security'
+import { errorMessage } from './fields'
 
 const logger = useLogger('micelio-theme')
 
@@ -67,6 +68,7 @@ function setupImages(ctx: ThemeContext): void {
   // @nuxt/image reads image.dirs when it is set up, so this module has to be set up first
   const installed = (nuxt.options._installedModules ?? []).some(({ meta }) => meta?.name === '@nuxt/image')
   if (installed) throw new Error('micelio-theme must be listed before @nuxt/image in nuxt.config.ts: image.dirs is read when @nuxt/image is set up')
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `image` is typed by @nuxt/image, which is not set up yet (the check above); this module writes only `dirs`
   const image = (nuxt.options as { image?: { dirs?: string[] } }).image ||= {}
   image.dirs = [...(image.dirs ?? []), publicRoot]
   // No page lives under /theme/ (the specimen is /_theme)
@@ -83,7 +85,7 @@ function setupImages(ctx: ThemeContext): void {
     try {
       copyImages(theme.id)
     } catch (error) {
-      logger.error((error as Error).message)
+      logger.error(errorMessage(error))
     }
   })
 }
