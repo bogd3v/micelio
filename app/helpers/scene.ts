@@ -48,28 +48,36 @@ interface Chunks {
   bin: Uint8Array
 }
 
-function chunksOf(bytes: ArrayBuffer): Chunks | undefined {
+const UNREADABLE = 'unreadable glTF JSON'
+
+// The chunks `GLTFBinaryExtension` of Three.js parses, or why the file is refused: the next header starts where the declared
+// length ends (no padding) and the last BIN chunk is the body. A second JSON chunk is refused (glTF 2.0 allows one).
+function chunksOf(bytes: ArrayBuffer): Chunks | string {
   const view = new DataView(bytes)
-  let json: GltfJson | undefined
+  let text: Uint8Array | undefined
   let bin = new Uint8Array(0)
   for (let offset = 12; offset + 8 <= view.byteLength;) {
     const length = view.getUint32(offset, true)
     const type = view.getUint32(offset + 4, true)
     const start = offset + 8
-    if (start + length > view.byteLength) return undefined
-    if (type === JSON_CHUNK && !json) {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the file is only known to hold valid JSON here: the shape and the types of its fields are not verified
-        json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, start, length))) as GltfJson
-      } catch {
-        return undefined
-      }
-    } else if (type === BIN_CHUNK && bin.length === 0) {
+    if (start + length > view.byteLength) return UNREADABLE
+    if (type === JSON_CHUNK) {
+      if (text) return 'more than one JSON chunk'
+      text = new Uint8Array(bytes, start, length)
+    } else if (type === BIN_CHUNK) {
       bin = new Uint8Array(bytes, start, length)
     }
-    offset = start + length + ((4 - (length % 4)) % 4)
+    offset = start + length
   }
-  return json && typeof json === 'object' ? { json, bin } : undefined
+  if (!text) return UNREADABLE
+  let json: GltfJson | null
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the file is only known to hold valid JSON here: the shape and the types of its fields are not verified
+    json = JSON.parse(new TextDecoder().decode(text)) as GltfJson | null
+  } catch {
+    return UNREADABLE
+  }
+  return json && typeof json === 'object' ? { json, bin } : UNREADABLE
 }
 
 /** Width and height of a PNG or JPEG, from its header; undefined for any other format. */
@@ -90,11 +98,12 @@ export function imageSize(image: Uint8Array): [number, number] | undefined {
 /**
  * Why a model must not be parsed, or undefined when it may be. Three.js allocates what the accessors say, even with no data behind
  * them, so a few hundred bytes of JSON can ask for gigabytes; embedded images can decode to far more than their size; and anything
- * the file points to outside itself is refused. Runs on the raw bytes, before GLTFLoader.
+ * the file points to outside itself is refused. A file with more than one JSON chunk is refused, and the chunks checked are the ones
+ * GLTFLoader parses. Runs on the raw bytes, before GLTFLoader.
  */
 export function glbProblem(bytes: ArrayBuffer): string | undefined {
   const chunks = chunksOf(bytes)
-  if (!chunks) return 'unreadable glTF JSON'
+  if (typeof chunks === 'string') return chunks
   const { json, bin } = chunks
   let total = 0
   for (const accessor of json.accessors ?? []) {
