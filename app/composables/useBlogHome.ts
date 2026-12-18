@@ -1,5 +1,5 @@
 import type { ComputedRef } from 'vue'
-import type { FieldGuideTopic, Locale, PostListItem } from '~/interfaces'
+import type { FieldGuideTopic, PostListItem } from '~/interfaces'
 import { fieldGuideTopics } from '~/helpers/categoryList'
 import { siteLogoUrl } from '~/helpers/site'
 
@@ -21,8 +21,7 @@ export function useBlogHome(): BlogHome {
   const site = useSite()
   const { canonicalUrl } = useCanonicalUrl('/')
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- i18n's locale is one of the codes nuxt.config.ts configures, the values of `Locale`. TODO(#1161): drop this once `Locale` is a union
-  const { data: postsResult } = fetchPosts({ pageSize: 1, locale: locale.value as Locale })
+  const { data: postsResult } = fetchPosts({ pageSize: 1, locale: locale.value })
   const { categories } = useCategories()
 
   const featuredPost = computed<PostListItem | undefined>(() => postsResult.value?.data[0])

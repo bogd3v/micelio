@@ -1,6 +1,6 @@
 import { hasInjectionContext, inject } from 'vue'
 import type { ComputedRef } from 'vue'
-import type { CategoryEntry, Locale } from '~/interfaces'
+import type { CategoryEntry } from '~/interfaces'
 import { CATEGORIES_SOURCE_KEY, NEUTRAL_CATEGORY_COLOR } from '~/constants/categories'
 import { categoryColorRoles } from '~/helpers/categories'
 import { categoryNameIn } from '~/helpers/categoryList'
@@ -42,8 +42,7 @@ export function useCategories(): UseCategories {
 
   const fixed = hasInjectionContext() ? inject<readonly CategoryEntry[] | null>(CATEGORIES_SOURCE_KEY, null) : null
   // The key follows the locale: the blog page is reused when the language changes, so setup does not run again
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- i18n's locale is one of the codes nuxt.config.ts configures, the values of `Locale`. TODO(#1161): drop this once `Locale` is a union
-  const request = blogEnabled && !fixed ? fetchCategories(computed(() => locale.value as Locale)) : null
+  const request = blogEnabled && !fixed ? fetchCategories(computed(() => locale.value)) : null
   const categories = computed<CategoryEntry[]>(() => fixed ? [...fixed] : request?.data.value ?? [])
   const listed = computed<CategoryEntry[]>(() => categories.value.filter(category => category.count > 0))
   const failed = computed<boolean>(() => Boolean(request?.error.value))
