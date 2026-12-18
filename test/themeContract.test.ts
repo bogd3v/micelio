@@ -9,6 +9,7 @@ import { discoverThemes, themeRoots } from '../modules/theme/themes'
 import { themeProblems, validateThemes } from '../modules/theme/validate'
 import { contractUsage, contractUsageProblems, formatContractVersion, parseContractVersion } from '../modules/theme/version'
 import type { ContractAddition } from '../modules/theme/types'
+import { parseJson } from '../e2e/fixtures/json'
 
 const FIXTURES = join(process.cwd(), 'test/fixtures/themes')
 const hooks = loadHooks(join(process.cwd(), 'app'))
@@ -27,7 +28,7 @@ interface Manifest {
 }
 
 function minimal(): Manifest {
-  return JSON.parse(readFileSync(join(FIXTURES, 'minimal/theme.json'), 'utf8'))
+  return parseJson<Manifest>(readFileSync(join(FIXTURES, 'minimal/theme.json'), 'utf8'))
 }
 
 /** An installed copy of the minimal theme under a fresh root, changed by `change` and `files`. */

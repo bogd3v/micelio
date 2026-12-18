@@ -310,7 +310,7 @@ describe('the targets of a page in a weight report', () => {
       ],
     }
     const event = await reportEvent()
-    const report = await previewWeightReport(event as unknown as H3Event, 'page', 'page-1', 'en' as never, 'dynamic', draft)
+    const report = await previewWeightReport(event as unknown as H3Event, 'page', 'page-1', 'en', 'dynamic', draft)
     expect(report.blocks.map(block => block.id)).toEqual(['hero', 'reusable', 'reusable', 'reusable'])
     // Five renders (whole, and once without each block), one read of the two distinct targets
     expect(rendered).toHaveLength(5)
@@ -319,7 +319,7 @@ describe('the targets of a page in a weight report', () => {
     expect(rendered[0]).toContain('Published B')
     expect(rendered[4]).not.toContain('Published B')
     // The report kept for this version reads nothing more
-    await previewWeightReport(event as unknown as H3Event, 'page', 'page-1', 'en' as never, 'dynamic', draft)
+    await previewWeightReport(event as unknown as H3Event, 'page', 'page-1', 'en', 'dynamic', draft)
     expect(strapiFetch).toHaveBeenCalledTimes(1)
   })
 
@@ -339,8 +339,8 @@ describe('the targets of a page in a weight report', () => {
     const second = await reportEvent()
     // The second request arrives while the first one is still reading the targets
     const reports = await Promise.all([
-      previewWeightReport(first as unknown as H3Event, 'page', 'page-1', 'en' as never, 'dynamic', draft),
-      previewWeightReport(second as unknown as H3Event, 'page', 'page-1', 'en' as never, 'dynamic', draft),
+      previewWeightReport(first as unknown as H3Event, 'page', 'page-1', 'en', 'dynamic', draft),
+      previewWeightReport(second as unknown as H3Event, 'page', 'page-1', 'en', 'dynamic', draft),
     ])
     expect(reports[1]).toEqual(reports[0])
     expect(reads()).toEqual([['reusable-a']])
@@ -362,7 +362,7 @@ describe('the targets of a page in a weight report', () => {
       ],
     }
     const event = await reportEvent()
-    await previewWeightReport(event as unknown as H3Event, 'page', 'page-1', 'en' as never, 'dynamic', draft, { documentId: 'reusable-a', version: '2026-11-27T09:00:00.000Z' })
+    await previewWeightReport(event as unknown as H3Event, 'page', 'page-1', 'en', 'dynamic', draft, { documentId: 'reusable-a', version: '2026-11-27T09:00:00.000Z' })
     // Only the other target is read, though the CMS would answer the published `reusable-a` too
     expect(reads()).toEqual([['reusable-b']])
     expect(rendered).toHaveLength(3)

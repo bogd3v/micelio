@@ -87,7 +87,7 @@ describe('strapiRequest', () => {
   it('sends the token and the query, and fails on an error status', async () => {
     const seen: Array<{ url: string, authorization: string | null }> = []
     const server = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const request = new Request(input as RequestInfo, init)
+      const request = new Request(input, init)
       seen.push({ url: request.url, authorization: request.headers.get('authorization') })
       return new Response(request.url.includes('fail') ? '{}' : '{"data":[]}', { status: request.url.includes('fail') ? 500 : 200, headers: { 'content-type': 'application/json' } })
     })

@@ -12,6 +12,7 @@ import type { BuiltInTheme } from '../server/lib/types'
 import { RegistryError } from '../modules/theme/registry/error'
 import { lockedDigest } from '../modules/theme/install/pinned'
 import { cleanup, scratch } from './fixtures/themeSwitch'
+import { stringContaining } from './fixtures/matchers'
 
 afterEach(cleanup)
 
@@ -43,7 +44,7 @@ describe('the install limiter', () => {
       limiter.begin()
       now += 60_000
     }
-    expect(limiter.refusal(pin(7))).toMatchObject({ kind: 'rate', message: expect.stringContaining('6 installs') })
+    expect(limiter.refusal(pin(7))).toMatchObject({ kind: 'rate', message: stringContaining('6 installs') })
     now = 60 * 60_000 - 1
     expect(limiter.refusal(pin(7))).not.toBeNull()
     now = 60 * 60_000
@@ -116,7 +117,7 @@ describe('the guarded fetch', () => {
 
   it('refuses a host other than the registry\'s that resolves to a private address, without sending anything', async () => {
     const send = vi.fn(() => Promise.resolve(new Response('ok')))
-    const guarded = createGuardedFetch({ registryHost: 'registry.example.test', signal: new AbortController().signal, resolve: host => Promise.resolve(host === 'storage.example.test' ? ['203.0.113.7'] : ['203.0.113.7', '10.0.0.5']), fetch: send as unknown as typeof fetch })
+    const guarded = createGuardedFetch({ registryHost: 'registry.example.test', signal: new AbortController().signal, resolve: host => Promise.resolve(host === 'storage.example.test' ? ['203.0.113.7'] : ['203.0.113.7', '10.0.0.5']), fetch: send })
     await expect(guarded('https://rebind.example.test/blob')).rejects.toBeInstanceOf(RegistryError)
     await expect(guarded('https://169.254.169.254/latest')).rejects.toBeInstanceOf(RegistryError)
     expect(send).not.toHaveBeenCalled()
@@ -132,7 +133,7 @@ describe('the guarded fetch', () => {
     })
     const resolve = vi.fn(() => Promise.resolve(['10.0.0.5']))
     const deadline = new AbortController()
-    const guarded = createGuardedFetch({ registryHost: '10.0.0.5:5000', signal: deadline.signal, resolve, fetch: send as unknown as typeof fetch })
+    const guarded = createGuardedFetch({ registryHost: '10.0.0.5:5000', signal: deadline.signal, resolve, fetch: send })
     await guarded('http://10.0.0.5:5000/v2/')
     expect(resolve).not.toHaveBeenCalled()
     deadline.abort()
@@ -140,7 +141,7 @@ describe('the guarded fetch', () => {
     expect(aborted).toEqual([false, true])
     // A request's own signal and the deadline both stop it
     const own = new AbortController()
-    const fresh = createGuardedFetch({ registryHost: '10.0.0.5:5000', signal: new AbortController().signal, fetch: send as unknown as typeof fetch })
+    const fresh = createGuardedFetch({ registryHost: '10.0.0.5:5000', signal: new AbortController().signal, fetch: send })
     own.abort()
     await fresh('http://10.0.0.5:5000/v2/', { signal: own.signal })
     expect(aborted).toEqual([false, true, true])

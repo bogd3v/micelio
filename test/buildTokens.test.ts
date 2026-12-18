@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildTokensCss } from '../modules/theme/tokens.mjs'
 import type { ThemeData } from '../modules/theme/tokens.mjs'
+import { parseJson } from '../e2e/fixtures/json'
 
 const SCRIPT = join(process.cwd(), 'scripts/build-tokens.mjs')
 const STARTER = 'themes/starter/theme.json'
@@ -167,7 +168,7 @@ describe('buildTokensCss', () => {
 describe('scripts/build-tokens.mjs', () => {
   it('prints the roles of a theme, or writes them to a file', () => {
     const printed = execFileSync('node', [SCRIPT, STARTER], { encoding: 'utf8' })
-    expect(printed).toBe(buildTokensCss(JSON.parse(readFileSync(STARTER, 'utf8'))))
+    expect(printed).toBe(buildTokensCss(parseJson<ThemeData>(readFileSync(STARTER, 'utf8'))))
     const out = join(mkdtempSync(join(tmpdir(), 'myc-tokens-')), 'roles.css')
     execFileSync('node', [SCRIPT, STARTER, out])
     expect(readFileSync(out, 'utf8')).toBe(printed)

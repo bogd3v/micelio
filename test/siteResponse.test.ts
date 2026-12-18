@@ -3,6 +3,7 @@ import { siteSchema } from '~/schemas/site'
 import { mergeSite, resolveSiteMedia, siteFromAppConfig } from '~/helpers/site'
 import { parseSiteSettings } from '../server/schemas/site'
 import type { AppSiteConfig, Site } from '~/interfaces'
+import { parseJson } from '../e2e/fixtures/json'
 
 const config: AppSiteConfig = {
   name: 'Micelio',
@@ -52,7 +53,7 @@ describe('siteSchema', () => {
   })
 
   it('rejects a wrong shape and an extra key', () => {
-    const site = JSON.parse(JSON.stringify(defaults))
+    const site = parseJson<{ modules: Record<string, unknown> }>(JSON.stringify(defaults))
     expect(siteSchema.safeParse({ ...site, extra: 1 }).success).toBe(false)
     expect(siteSchema.safeParse({ ...site, defaultLocale: 'fr' }).success).toBe(false)
     expect(siteSchema.safeParse({ ...site, modules: { ...site.modules, comments: 'yes' } }).success).toBe(false)

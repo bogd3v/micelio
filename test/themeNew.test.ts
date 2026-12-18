@@ -6,6 +6,7 @@ import { loadHooks } from '../modules/theme/hooks'
 import { checkTheme } from '../modules/theme/check'
 import { discoverThemes } from '../modules/theme/themes'
 import { parseThemeNewArgs, scaffoldTheme } from '../modules/theme/scaffold'
+import { parseJson } from '../e2e/fixtures/json'
 
 const STARTER = join(__dirname, '..', 'themes', 'starter')
 let tmp: string
@@ -70,7 +71,7 @@ describe('scaffoldTheme', () => {
 
   it('uses the id as the default name', () => {
     scaffoldTheme(STARTER, join(tmp, 'plain'), 'plain', [])
-    expect(JSON.parse(readFileSync(join(tmp, 'plain', 'theme.json'), 'utf8')).name).toBe('plain')
+    expect(parseJson<{ name: string }>(readFileSync(join(tmp, 'plain', 'theme.json'), 'utf8')).name).toBe('plain')
   })
 
   it.each(['x-', '--x', '-x', 'a'.repeat(65)])('rejects the id "%s" with the id grammar', (id) => {

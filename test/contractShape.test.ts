@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mockIssues, shapeOf } from '../scripts/contract/shape.mjs'
 
-const issues = (mock: unknown, real: unknown) => mockIssues(shapeOf(mock), shapeOf(real))
+const issues = (mock: unknown, real: unknown): string[] => mockIssues(shapeOf(mock), shapeOf(real)) as string[]
 
 describe('mockIssues', () => {
   it('finds nothing when the mock has the keys and types of the CMS', () => {

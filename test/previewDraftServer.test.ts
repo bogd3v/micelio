@@ -6,8 +6,8 @@ import { PAGE_POPULATE, REFERENCE_PAGE_POPULATE } from '../server/lib/constants'
 import { fetchPreviewDraft, previewContextDraft } from '../server/utils/preview'
 
 // The server utils use Nitro's auto-imports, which are globals here: stand-ins for the few the draft read touches
-const strapiFetch = vi.fn()
-const logWarn = vi.fn()
+const strapiFetch = vi.fn<(...args: unknown[]) => unknown>()
+const logWarn = vi.fn<(...args: unknown[]) => unknown>()
 const logError = vi.fn()
 const draftNotFound = () => Object.assign(new Error('notFound'), { code: 'notFound' })
 const problem = (code: string) => Object.assign(new Error(code), { code })
@@ -145,7 +145,7 @@ describe('a grant bound to a reference', () => {
       { __component: 'section.reusable', blockId: 'b1', reusableBlock: { documentId: 'reusable-a', name: 'Banner', blocks: [draftBlock] } },
     ],
   })
-  const assertRateLimit = vi.fn()
+  const assertRateLimit = vi.fn<(...args: unknown[]) => unknown>()
   const rendered: string[] = []
 
   type Handler = (event: H3Event) => Promise<unknown>
@@ -415,7 +415,7 @@ describe('a grant bound to a reference', () => {
     await handlers.weight(weightRequest(handlers, { mode: 'dynamic', measure: 'reference' }) as unknown as H3Event)
     expect(assertRateLimit.mock.calls.map(call => call.slice(1))).toEqual([['previewWeightSystemPerIp', '192.0.2.1'], ['previewWeightPerDocument', `${PAGE_UID}:page-1`]])
     // Over the limit, the report is not rendered
-    assertRateLimit.mockImplementation((_: unknown, bucket: string) => {
+    assertRateLimit.mockImplementation((_: unknown, bucket: unknown) => {
       if (bucket === 'previewWeightPerDocument') throw problem('tooManyRequests')
     })
     strapiFetch.mockResolvedValueOnce({ data: publishedPage('2026-11-23T08:09:00.000Z'), meta: referenceMeta })

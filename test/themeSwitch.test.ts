@@ -15,6 +15,7 @@ import { noise } from './fixtures/tar'
 import type { ThemePin } from '../modules/theme/registry/types'
 import { cleanup, installFor, packaged, publishAll, repacked, rig, ROOT, STARTER_PINNED } from './fixtures/themeSwitch'
 import type { Rig } from './fixtures/themeSwitch'
+import { stringContaining, stringMatching } from './fixtures/matchers'
 
 const registries: FakeRegistry[] = []
 
@@ -89,7 +90,7 @@ describe('the theme the site settings name', () => {
     expect(r.themeSwitch.active()).toBe(before)
     expect(r.switches).toEqual([])
     expect(r.themeSwitch.status().requested).toEqual({ id: 'nope' })
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'unknown', message: expect.stringContaining('"nope" is not built into this image') })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'unknown', message: stringContaining('"nope" is not built into this image') })
     expect(r.warnings).toHaveLength(1)
   })
 
@@ -115,7 +116,7 @@ describe('the theme the site settings name', () => {
     }
     expect(r.warnings).toHaveLength(invalid.length)
     // The same invalid pin again is not logged again
-    await observed(r, invalid.at(-1)!)
+    await observed(r, invalid.at(-1))
     expect(r.warnings).toHaveLength(invalid.length)
     expect(fake.seen).toEqual([])
     expect(r.switches).toEqual([])
@@ -164,7 +165,7 @@ describe('a theme from the registry', () => {
     const before = r.themeSwitch.active()
     await observed(r, { themeId: 'sample', themeVersion: '1.0.0', themeDigest: `sha256:${'b'.repeat(64)}` })
     expect(r.themeSwitch.active()).toBe(before)
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'registry', message: expect.stringContaining('does not list this version with this digest') })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'registry', message: stringContaining('does not list this version with this digest') })
     expect(downloaded(fake)).toBe(false)
     expect(readdirSync(r.deployment)).toEqual([])
   })
@@ -203,7 +204,7 @@ describe('a theme from the registry', () => {
     const before = r.themeSwitch.active()
     await observed(r, { themeId: 'sample', themeVersion: '1.0.0', themeDigest: sample.pin.digest })
     expect(r.themeSwitch.active()).toBe(before)
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'registry', message: expect.stringContaining('MICELIO_THEME_REGISTRY_IDENTITY') })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'registry', message: stringContaining('MICELIO_THEME_REGISTRY_IDENTITY') })
     expect(fake.seen).toEqual([])
   })
 
@@ -215,7 +216,7 @@ describe('a theme from the registry', () => {
     const strangers = await rig({ registry: fake })
     await observed(strangers, { themeId: 'sample', themeVersion: '1.0.0', themeDigest: sample.pin.digest })
     expect(strangers.themeSwitch.active().runtime.id).toBe('minimal')
-    expect(strangers.themeSwitch.status().error).toMatchObject({ rule: 'registry', message: expect.stringContaining('yanked') })
+    expect(strangers.themeSwitch.status().error).toMatchObject({ rule: 'registry', message: stringContaining('yanked') })
     // The theme the site had before the last switch may come back after it was yanked, even if the store lost it
     publishAll(fake, [sample, other])
     const r = await rig({ registry: fake })
@@ -238,7 +239,7 @@ describe('a theme from the registry', () => {
     const before = r.themeSwitch.active()
     await observed(r, { themeId: 'big', themeVersion: '1.0.0', themeDigest: digestOf(big) })
     expect(r.themeSwitch.active()).toBe(before)
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'registry', message: expect.stringContaining('limit is') })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'registry', message: stringContaining('limit is') })
     expect(r.persisted).toEqual([])
   })
 
@@ -251,7 +252,7 @@ describe('a theme from the registry', () => {
     const before = refused.themeSwitch.active()
     await observed(refused, pin)
     expect(refused.themeSwitch.active()).toBe(before)
-    expect(refused.themeSwitch.status().error).toMatchObject({ rule: 'tier', message: expect.stringContaining('"community"') })
+    expect(refused.themeSwitch.status().error).toMatchObject({ rule: 'tier', message: stringContaining('"community"') })
     expect(downloaded(fake)).toBe(false)
     const allowed = await rig({ registry: fake, install: { tiers: readTiers('official,verified,community') } })
     await observed(allowed, pin)
@@ -266,7 +267,7 @@ describe('a theme from the registry', () => {
     const before = r.themeSwitch.active()
     await observed(r, { themeId: 'sample', themeVersion: '1.0.0', themeDigest: sample.pin.digest })
     expect(r.themeSwitch.active()).toBe(before)
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'code', message: expect.stringContaining('only an image built with it') })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'code', message: stringContaining('only an image built with it') })
     expect(downloaded(fake)).toBe(false)
   })
 
@@ -347,7 +348,7 @@ describe('a theme from the registry', () => {
     const before = r.themeSwitch.active()
     await observed(r, { themeId: 'bad', themeVersion: '1.0.0', themeDigest: bad.pin.digest })
     expect(r.themeSwitch.active()).toBe(before)
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'install', message: expect.stringMatching(/needs 4\.5:1/) })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'install', message: stringMatching(/needs 4\.5:1/) })
     expect(existsSync(join(r.deployment, 'v1/entries'))).toBe(false)
   })
 
@@ -359,7 +360,7 @@ describe('a theme from the registry', () => {
     const before = r.themeSwitch.active()
     await observed(r, { themeId: 'starter', themeVersion: '1.0.0', themeDigest: impostor.pin.digest })
     expect(r.themeSwitch.active()).toBe(before)
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'code', message: expect.stringContaining('another version of it') })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'code', message: stringContaining('another version of it') })
     expect(fake.seen).toEqual([])
   })
 
@@ -422,7 +423,7 @@ describe('the off switch and the store', () => {
     const before = r.themeSwitch.active()
     await observed(r, { themeId: 'sample', themeVersion: '1.0.0', themeDigest: sample.pin.digest })
     expect(r.themeSwitch.active()).toBe(before)
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'off', message: expect.stringContaining('MICELIO_THEME_INSTALL') })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'off', message: stringContaining('MICELIO_THEME_INSTALL') })
     expect(r.themeSwitch.status().available.registry).toEqual({ install: false, tiers: ['official', 'verified'] })
     expect(fake.seen).toEqual([])
   })
@@ -430,7 +431,7 @@ describe('the off switch and the store', () => {
   it('reports it also when there is no store at all', async () => {
     const r = await rig({ install: null })
     await observed(r, { themeId: 'sample', themeVersion: '1.0.0', themeDigest: `sha256:${'d'.repeat(64)}` })
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'off', message: expect.stringContaining('MICELIO_THEME_STORE') })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'off', message: stringContaining('MICELIO_THEME_STORE') })
     expect(r.themeSwitch.status().available.registry).toEqual({ install: false, tiers: [] })
   })
 
@@ -479,7 +480,7 @@ describe('the off switch and the store', () => {
     const before = r.themeSwitch.active()
     await observed(r, { themeId: 'sample', themeVersion: '1.0.0', themeDigest: sample.pin.digest })
     expect(r.themeSwitch.active()).toBe(before)
-    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'limit', message: expect.stringContaining('50 entries') })
+    expect(r.themeSwitch.status().error).toMatchObject({ rule: 'limit', message: stringContaining('50 entries') })
     expect(readdirSync(entries)).toHaveLength(50)
     expect(downloaded(fake)).toBe(false)
   })
@@ -511,7 +512,7 @@ describe('the off switch and the store', () => {
       const digest = `sha256:${index.toString(16).repeat(64).slice(0, 64)}`
       await observed(many, { themeId: `t${index}`, themeVersion: '1.0.0', themeDigest: digest })
     }
-    expect(many.themeSwitch.status().error).toMatchObject({ rule: 'limit', message: expect.stringContaining('6 installs') })
+    expect(many.themeSwitch.status().error).toMatchObject({ rule: 'limit', message: stringContaining('6 installs') })
   })
 
   it('stops an attempt after 60 seconds when the registry never answers, and keeps the current theme', async () => {
@@ -525,7 +526,7 @@ describe('the off switch and the store', () => {
       init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
     })) as unknown as typeof fetch
     const base = await rig()
-    const r = await rig({ builtIn: base.builtIn, install: { registry: signal => createRegistry({ registry: base.registry.registry, identity: TEST_IDENTITY, verifier: stubVerifier, fetch: ((url, init) => silent(url, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal })) as typeof fetch }) } })
+    const r = await rig({ builtIn: base.builtIn, install: { registry: signal => createRegistry({ registry: base.registry.registry, identity: TEST_IDENTITY, verifier: stubVerifier, fetch: (url, init) => silent(url, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal }) }) } })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
       const before = r.themeSwitch.active()

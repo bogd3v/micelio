@@ -187,9 +187,9 @@ describe('hooks.json', () => {
 
   it('declares the section catalog: every section in data-section and its variants in data-variant', () => {
     const raw = JSON.parse(readFileSync(join(process.cwd(), 'app/theme/hooks.json'), 'utf8')) as { attributes: Record<string, { values: string[] }> }
-    const variants = Object.fromEntries(raw.attributes['data-variant']!.values.map((entry) => {
+    const variants = Object.fromEntries(raw.attributes['data-variant']!.values.map((entry): [string, string[]] => {
       const [section, list] = entry.split(': ')
-      return [section, list!.split(', ')]
+      return [section!, list!.split(', ')]
     }))
     expect(raw.attributes['data-section']!.values.filter(id => id !== 'rich-text' && id !== 'code' && id !== 'table').sort()).toEqual(Object.keys(variants).sort())
     expect(variants['hero']).toEqual(['centered', 'split', 'full-bleed'])
