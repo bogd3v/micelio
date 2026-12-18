@@ -102,6 +102,7 @@ async function index(): Promise<void> {
 
 async function checkBase(): Promise<void> {
   const registry = args.registry ?? process.env.MICELIO_THEME_REGISTRY ?? DEFAULT_REGISTRY
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the file the `index` step of this script wrote next to the index; `assertBase` compares both values with what the registry holds
   const info = JSON.parse(readFileSync(required('info'), 'utf8')) as { digest?: string, base?: string | null }
   process.stdout.write(`state=${await assertBase({ registry, base: info.base ?? null, ...(info.digest ? { digest: info.digest } : {}) })}\n`)
 }

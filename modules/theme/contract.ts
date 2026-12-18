@@ -3,6 +3,7 @@ import { QUOTED_VALUE, REQUIRED_ROLES, TYPE_FAMILIES, TYPE_STEPS, UNSAFE_VALUE }
 import type { RoleGroup } from './roles.mjs'
 import { CONTRACT_VERSION, LAYOUT_REGIONS, MARK_FORMS, SLOT_NAMES, SPDX_LICENSE_IDS, THEME_ID, THEME_VERSION, VERSION_MAX_LENGTH } from './constants'
 import { REGION_VARIANTS } from './layout/variants'
+import { fieldOf } from './fields'
 import { formatContractVersion, parseContractVersion } from './version'
 
 // Contract v2 (ADR 0005, section 6), defined once: the build validates every installed theme with it
@@ -111,16 +112,37 @@ const Images = z.strictObject({
 
 const Slot = z.strictObject({ island: z.boolean({ error: 'must be true or false' }).optional().describe('True when the slot needs JavaScript (ADR 0005, section 12).') }, { error: 'must be an object such as { "island": true }' })
 
+// Written out, in the order of `SLOT_NAMES`: `satisfies` fails when a slot is missing, and the JSON Schema keeps this order
+const slotShape = {
+  ThemeMark: Slot.optional(),
+  ThemeHero: Slot.optional(),
+  ThemeDivider: Slot.optional(),
+  ThemeEmptyState: Slot.optional(),
+  ThemeIllustration: Slot.optional(),
+  ThemeProgressMarker: Slot.optional(),
+  ThemeSupportArt: Slot.optional(),
+} satisfies Record<typeof SLOT_NAMES[number], z.ZodOptional<typeof Slot>>
+
 const Slots = z.strictObject(
-  Object.fromEntries(SLOT_NAMES.map(name => [name, Slot.optional()])) as Record<typeof SLOT_NAMES[number], z.ZodOptional<typeof Slot>>,
+  slotShape,
   { error: iss => iss.code === 'unrecognized_keys' ? `declares the slot "${iss.keys.join('", "')}", which is not one of ${SLOT_NAMES.join(', ')}` : undefined },
 )
 
+function variantOf(region: typeof LAYOUT_REGIONS[number]): z.ZodOptional<z.ZodEnum<{ [key: string]: string }>> {
+  const variants = REGION_VARIANTS[region].variants
+  return z.enum(variants, { error: iss => `"${String(iss.input)}" is not a known variant; expected one of: ${variants.join(', ')}` }).optional()
+}
+
+const layoutShape = {
+  header: variantOf('header'),
+  home: variantOf('home'),
+  postList: variantOf('postList'),
+  article: variantOf('article'),
+  footer: variantOf('footer'),
+} satisfies Record<typeof LAYOUT_REGIONS[number], unknown>
+
 const Layout = z.strictObject(
-  Object.fromEntries(LAYOUT_REGIONS.map((region) => {
-    const variants = REGION_VARIANTS[region].variants
-    return [region, z.enum(variants as [string, ...string[]], { error: iss => `"${String(iss.input)}" is not a known variant; expected one of: ${variants.join(', ')}` }).optional()]
-  })) as Record<typeof LAYOUT_REGIONS[number], z.ZodOptional<z.ZodEnum<{ [key: string]: string }>>>,
+  layoutShape,
   { error: iss => iss.code === 'unrecognized_keys' ? `names the region "${iss.keys.join('", "')}", which is not one of ${LAYOUT_REGIONS.join(', ')}` : undefined },
 )
 
@@ -181,15 +203,15 @@ export const ThemeSchema = z.strictObject({
     }
     for (const token of tokens) {
       if (token.contrast && group !== 'color') problem(`${group} role "${token.name}" declares "contrast", which only color tokens allow`)
-      const perMode = typeof token.value === 'object'
+      const value = token.value
+      const perMode = typeof value === 'object'
       if (THEMED_GROUPS.includes(group)) {
         if (token.at) problem(`${group} role "${token.name}" uses "at", which only applies to single-value roles`)
-        if (!perMode) continue
-        const values = token.value as Record<string, string>
+        if (typeof value !== 'object') continue
         for (const id of modeIds) {
-          if (!(id in values)) problem(`role "${token.name}" has no value for the mode "${id}"`)
+          if (!(id in value)) problem(`role "${token.name}" has no value for the mode "${id}"`)
         }
-        for (const id of Object.keys(values)) {
+        for (const id of Object.keys(value)) {
           if (!modeIds.includes(id)) problem(`role "${token.name}" has a value for the mode "${id}", which the theme does not declare`)
         }
       } else if (perMode) {
@@ -232,7 +254,7 @@ export function contractProblems(manifest: unknown): string[] {
 export function validateContract(manifest: unknown, fallbackName = 'unknown'): void {
   const problems = contractProblems(manifest)
   if (!problems.length) return
-  const id = (manifest as { id?: unknown } | null)?.id
+  const id = fieldOf(manifest, 'id')
   const name = typeof id === 'string' ? id : fallbackName
   throw new Error(problems.map(problem => `Theme "${name}": ${problem}`).join('\n'))
 }

@@ -41,7 +41,7 @@ export function lookupFor(manifest: ThemeManifest, mode: string): Lookup {
   for (const token of [...manifest.color.tokens, ...(manifest.shadow?.tokens ?? [])]) tokens.set(token.name, token.value)
   return (name) => {
     const value = tokens.get(name)
-    if (value === undefined) return (OPTIONAL_ROLES.color as Record<string, string>)[name]
+    if (value === undefined) return OPTIONAL_ROLES.color[name]
     return typeof value === 'object' ? value[mode] : value
   }
 }

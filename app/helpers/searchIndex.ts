@@ -18,11 +18,16 @@ export function indexablePage(html: string): IndexablePage {
   return { body: /\sdata-pagefind-body[\s=>]/i.test(html), lang: (match?.[1] ?? match?.[2] ?? match?.[3])?.trim() || undefined }
 }
 
-interface IndexedLanguages {
-  languages?: Record<string, { page_count?: number }>
+function propertyOf(value: unknown, key: string): unknown {
+  const found: unknown = Reflect.get(Object(value), key)
+  return found
 }
 
-/** Pages per language from Pagefind's `pagefind-entry.json`. */
-export function indexedPages(entry: IndexedLanguages): Record<string, number> {
-  return Object.fromEntries(Object.entries(entry.languages ?? {}).map(([language, { page_count: count }]) => [language, count ?? 0]))
+/** Pages per language from the parsed `pagefind-entry.json` of Pagefind; a count that is absent or not a number is 0. */
+export function indexedPages(entry: unknown): Record<string, number> {
+  const languages = propertyOf(entry, 'languages')
+  return Object.fromEntries(Object.entries(typeof languages === 'object' && languages !== null ? languages : {}).map(([language, indexed]: [string, unknown]) => {
+    const count = propertyOf(indexed, 'page_count')
+    return [language, typeof count === 'number' ? count : 0]
+  }))
 }

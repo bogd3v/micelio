@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { loadHooks } from '../modules/theme/hooks'
 import { buildPackage, writePackage } from '../modules/theme/registry/build'
 import { discoverThemes, themeRoots } from '../modules/theme/themes'
+import { errorMessage } from '../modules/theme/fields'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const id = process.argv.slice(2).find(arg => !arg.startsWith('--'))
@@ -18,6 +19,6 @@ try {
   process.stdout.write(`${built.tgzName}: ${built.tgz.length} bytes, ${built.manifest.files.length} files, ${built.manifest.size} bytes unpacked, code: ${built.manifest.code}\n`)
   process.stdout.write(`  digest ${built.digest}\n  ${written.tgz}\n  ${written.manifest}\n`)
 } catch (error) {
-  process.stderr.write(`${(error as Error).message}\n`)
+  process.stderr.write(`${errorMessage(error)}\n`)
   process.exit(1)
 }

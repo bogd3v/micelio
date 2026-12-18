@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { parseThemeNewArgs, scaffoldTheme } from '../modules/theme/scaffold'
 import { discoverThemes, themeRoots } from '../modules/theme/themes'
+import { errorMessage } from '../modules/theme/fields'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -23,6 +24,6 @@ Next steps:
   Baselines come from CI, not from your machine (docs/theme-testing.md).
 `)
 } catch (error) {
-  process.stderr.write(`${(error as Error).message}\n`)
+  process.stderr.write(`${errorMessage(error)}\n`)
   process.exit(1)
 }

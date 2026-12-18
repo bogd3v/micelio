@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { checkTheme, formatIssue } from '../modules/theme/check'
 import { loadHooks } from '../modules/theme/hooks'
 import { discoverThemes, themeRoots } from '../modules/theme/themes'
+import { errorMessage } from '../modules/theme/fields'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const args = process.argv.slice(2)
@@ -34,7 +35,7 @@ try {
   }
   process.exit(failed ? 1 : 0)
 } catch (error) {
-  if (json) process.stdout.write(`${JSON.stringify({ ok: false, error: (error as Error).message }, null, 2)}\n`)
-  else process.stderr.write(`${(error as Error).message}\n`)
+  if (json) process.stdout.write(`${JSON.stringify({ ok: false, error: errorMessage(error) }, null, 2)}\n`)
+  else process.stderr.write(`${errorMessage(error)}\n`)
   process.exit(1)
 }

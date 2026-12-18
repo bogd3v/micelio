@@ -3,6 +3,7 @@ import { basename, delimiter, join, normalize, resolve, sep } from 'node:path'
 import { FONT_FILE, themeIdProblem } from './contract'
 import { PULLED_THEMES_DIR } from './registry/constants'
 import type { InstalledTheme, ThemeManifest } from './types'
+import { errorMessage } from './fields'
 
 /** The theme used when neither `NUXT_PUBLIC_THEME` nor the runtime config names one; when it is the one selected and is not installed, the build fails. */
 export const DEFAULT_THEME = 'bogota'
@@ -83,9 +84,10 @@ function loadTheme(dir: string): InstalledTheme {
   const file = join(dir, 'theme.json')
   let manifest: ThemeManifest
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- read unchecked on purpose: `validateThemes` checks it against the contract and lists every problem, and a guard here would stop at the first
     manifest = JSON.parse(readFileSync(file, 'utf8')) as ThemeManifest
   } catch (error) {
-    throw new Error(`Cannot read ${file}: ${(error as Error).message}`, { cause: error })
+    throw new Error(`Cannot read ${file}: ${errorMessage(error)}`, { cause: error })
   }
   const idProblem = typeof manifest.id === 'string' ? themeIdProblem(manifest.id) : '"id" must be a string'
   if (idProblem) throw new Error(`${file}: ${idProblem}`)

@@ -9,6 +9,7 @@ import { readThemeBytes, readThemeFile } from './files'
 import { slotProblems } from './island'
 import { declarativeSlotOf, declarativeSlotProblems } from './slot-svg'
 import type { ContractAddition, Hooks, InstalledTheme } from './types'
+import { errorMessage } from './fields'
 
 // ADR 0005, section 6: every installed theme is validated before the build, and a failure names the theme and the problem
 
@@ -17,7 +18,7 @@ function generatedRolesProblems(theme: InstalledTheme, hooks: Hooks): string[] {
   try {
     return checkCss(buildTokensCss(theme.manifest), 'theme.json (generated role CSS)', { themeId: theme.id, themeDir: theme.dir, hooks }).problems
   } catch (error) {
-    return [(error as Error).message]
+    return [errorMessage(error)]
   }
 }
 

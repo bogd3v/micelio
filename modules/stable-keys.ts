@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { relative, sep } from 'node:path'
 import { defineNuxtModule } from 'nuxt/kit'
+import { fieldOf } from './theme/fields'
 
 // What Nuxt appends to a keyed composable (`useFetch`, `useAsyncData`, `useState`...) call that has no key of its own: `'$<10 characters>' /* nuxt-injected */`
 const INJECTED_KEY = /'\$[\w-]{10}'( \/\* nuxt-injected \*\/)/g
@@ -47,7 +48,7 @@ export default defineNuxtModule({
       // The list is typed read-only; Vite and Nuxt both extend it in place
       const target = config as { plugins?: unknown[] }
       target.plugins ||= []
-      if (!target.plugins.some(entry => (entry as { name?: string } | null)?.name === plugin.name)) target.plugins.push(plugin)
+      if (!target.plugins.some(entry => fieldOf(entry, 'name') === plugin.name)) target.plugins.push(plugin)
     })
   },
 })

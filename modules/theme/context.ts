@@ -3,10 +3,9 @@ import type { Nuxt } from '@nuxt/schema'
 import { updateTemplates } from 'nuxt/kit'
 import { DEFAULT_THEME, activeTheme, discoverThemes, themeRoots } from './themes'
 import { readLock } from './registry/lock'
-import type { InstalledTheme, ThemeContext, CssSource, LayoutRegion } from './types'
+import type { InstalledTheme, ThemeContext } from './types'
 import { loadHooks } from './hooks'
 import { validateThemes } from './validate'
-import { LAYOUT_REGIONS } from './constants'
 
 declare module '@nuxt/schema' {
   interface PublicRuntimeConfig {
@@ -46,7 +45,7 @@ export function createContext(nuxt: Nuxt): ThemeContext {
     roots,
     dir: active.dir,
     load,
-    layoutCss: Object.fromEntries(LAYOUT_REGIONS.map(region => [region, []])) as unknown as Record<LayoutRegion, CssSource[]>,
+    layoutCss: { header: [], home: [], postList: [], article: [], footer: [] },
     components: [],
   }
 }

@@ -4,6 +4,7 @@ import { transform } from 'lightningcss'
 import { URL_FUNCTIONS } from './constants'
 import { readThemeFile } from './files'
 import type { Hooks } from './types'
+import { errorMessage, fieldOf, isRecord } from './fields'
 
 // ADR 0005, sections 4 and 5: a theme's CSS selects public hooks only and loads nothing from outside its package
 
@@ -25,8 +26,8 @@ function selectorProblems(node: unknown, ctx: CssRuleContext, found: Set<string>
     for (const item of node) selectorProblems(item, ctx, found)
     return
   }
-  if (!node || typeof node !== 'object') return
-  const component = node as Record<string, unknown>
+  if (!isRecord(node)) return
+  const component = node
   if (ctx.usedHooks && typeof component.name === 'string') {
     if (component.type === 'class' && ctx.hooks.classes.has(component.name)) ctx.usedHooks.add(component.name)
     else if (component.type === 'attribute' && ctx.hooks.attributes.has(component.name.toLowerCase())) ctx.usedHooks.add(component.name.toLowerCase())
@@ -35,11 +36,11 @@ function selectorProblems(node: unknown, ctx: CssRuleContext, found: Set<string>
     found.add(`".${component.name}" is not a public hook (internal myc-* classes can change in any release)`)
   } else if (component.type === 'attribute' && typeof component.name === 'string') {
     const name = component.name.toLowerCase()
-    const operation = component.operation as { value?: unknown } | null
+    const operand = fieldOf(component.operation, 'value')
     if (name.startsWith('data-') && !ctx.hooks.attributes.has(name) && !name.startsWith(`data-${ctx.themeId}-`)) {
       found.add(`"[${name}]" is not a public hook (a theme's own attributes start with data-${ctx.themeId}-)`)
-    } else if (name === 'class' && typeof operation?.value === 'string' && /\bmyc-/i.test(operation.value)) {
-      found.add(`[class …"${operation.value}"] matches internal myc-* classes; select a public hook class instead`)
+    } else if (name === 'class' && typeof operand === 'string' && /\bmyc-/i.test(operand)) {
+      found.add(`[class …"${operand}"] matches internal myc-* classes; select a public hook class instead`)
     }
   }
   for (const value of Object.values(component)) selectorProblems(value, ctx, found)
@@ -48,10 +49,9 @@ function selectorProblems(node: unknown, ctx: CssRuleContext, found: Set<string>
 function collectStrings(value: unknown, urls: Set<string>): void {
   if (Array.isArray(value)) {
     for (const item of value) collectStrings(item, urls)
-  } else if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>
-    if (record.type === 'string' && typeof record.value === 'string') urls.add(record.value)
-    for (const item of Object.values(record)) collectStrings(item, urls)
+  } else if (isRecord(value)) {
+    if (value.type === 'string' && typeof value.value === 'string') urls.add(value.value)
+    for (const item of Object.values(value)) collectStrings(item, urls)
   }
 }
 
@@ -59,11 +59,10 @@ function collectStrings(value: unknown, urls: Set<string>): void {
 function collectUrls(value: unknown, urls: Set<string>): void {
   if (Array.isArray(value)) {
     for (const item of value) collectUrls(item, urls)
-  } else if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>
-    if (typeof record.url === 'string') urls.add(record.url)
-    if (typeof record.name === 'string' && URL_FUNCTIONS.has(record.name.toLowerCase()) && 'arguments' in record) collectStrings(record.arguments, urls)
-    for (const item of Object.values(record)) collectUrls(item, urls)
+  } else if (isRecord(value)) {
+    if (typeof value.url === 'string') urls.add(value.url)
+    if (typeof value.name === 'string' && URL_FUNCTIONS.has(value.name.toLowerCase()) && 'arguments' in value) collectStrings(value.arguments, urls)
+    for (const item of Object.values(value)) collectUrls(item, urls)
   }
 }
 
@@ -156,7 +155,7 @@ export function checkCss(code: string, file: string, ctx: CssRuleContext): { pro
       },
     })
   } catch (error) {
-    return { problems: [`${file}: cannot parse the CSS: ${(error as Error).message}`], imports }
+    return { problems: [`${file}: cannot parse the CSS: ${errorMessage(error)}`], imports }
   }
   for (const property of important) found.add(`!important on "${property}" is not allowed (themes sit in a cascade layer instead)`)
   for (const url of urls) {

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { fileURLToPath } from 'node:url'
 import type { ContrastRule, LayoutRegion } from '../modules/theme/types'
 import { SLOT_SPECS } from '../modules/theme/data'
+import { isKeyOf } from '../modules/theme/fields'
 import { formatContractVersion } from '../modules/theme/version'
 import { CONTRACT_VERSION, CONTRAST_RULES, DEFAULT_LAYOUT, LAYOUT_REGIONS, SLOT_NAMES } from '../modules/theme/constants'
 import { REGION_VARIANTS, VARIANT_DESCRIPTIONS } from '../modules/theme/layout/variants'
@@ -93,7 +94,7 @@ const GROUP_INTRO: Record<RoleGroup, string> = {
 
 function roles(): string {
   const body: string[] = []
-  for (const group of Object.keys(REQUIRED_ROLES) as RoleGroup[]) {
+  for (const group of Object.keys(REQUIRED_ROLES).filter(isKeyOf(REQUIRED_ROLES))) {
     const optional = group === 'color' || group === 'shadow' ? OPTIONAL_ROLES[group] : {}
     const rows = [
       ...REQUIRED_ROLES[group].map(name => [`\`${name}\``, 'required', ROLE_PURPOSES[name]!, textOn(name), backgroundFor(name)]),
@@ -144,7 +145,7 @@ function layout(): string {
 }
 
 function blockOptions(): string {
-  const rows = (Object.keys(BLOCK_OPTIONS) as Array<keyof typeof BLOCK_OPTIONS>).filter(name => !UNHOOKED_OPTION_NAMES.includes(name)).map((name) => {
+  const rows = Object.keys(BLOCK_OPTIONS).filter(isKeyOf(BLOCK_OPTIONS)).filter(name => !UNHOOKED_OPTION_NAMES.includes(name)).map((name) => {
     const blocks = Object.entries(BLOCK_EXPOSES).filter(([, exposed]) => (exposed as readonly string[]).includes(name))
     const offered = blocks.map(([uid]) => {
       const values = optionValues(uid, name)

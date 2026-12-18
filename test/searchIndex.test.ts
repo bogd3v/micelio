@@ -19,4 +19,9 @@ describe('indexedPages', () => {
     expect(indexedPages({ languages: { en: { page_count: 3 }, es: { page_count: 2 }, xx: {} } })).toEqual({ en: 3, es: 2, xx: 0 })
     expect(indexedPages({})).toEqual({})
   })
+
+  it('counts 0 for a page count that is not a number', () => {
+    expect(indexedPages({ languages: { en: { page_count: '3' }, es: null } })).toEqual({ en: 0, es: 0 })
+    expect(indexedPages({ languages: 'en' })).toEqual({})
+  })
 })

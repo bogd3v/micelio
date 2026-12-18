@@ -68,6 +68,10 @@ describe('stripLockFile', () => {
     const lock = JSON.stringify({ info: { version: '314.0.7', python: '3.14.0' }, packages: { numpy: { name: 'numpy' } } })
     expect(JSON.parse(stripLockFile(lock))).toEqual({ info: { version: '314.0.7', python: '3.14.0' }, packages: {} })
   })
+
+  it('refuses a lock file that holds null', () => {
+    expect(() => stripLockFile('null')).toThrow('The Pyodide lock file holds null instead of an object')
+  })
 })
 
 describe('pyodideAssets', () => {

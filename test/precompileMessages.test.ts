@@ -20,6 +20,23 @@ function render(messages: unknown, key: string, count: number): unknown {
   return translate(context as Parameters<typeof translate>[0], key, { count, n: count, total: count, name: 'Ada' }, count)
 }
 
+describe('messagesOf', () => {
+  it('keeps the strings and the nesting of a parsed locale file', async () => {
+    const { messagesOf } = await import('../modules/precompile-messages')
+    expect(messagesOf({ nav: { home: 'Home' }, skip: 'Skip' }, 'en.json')).toEqual({ nav: { home: 'Home' }, skip: 'Skip' })
+  })
+
+  it('refuses a null in place of messages, naming the file and the key', async () => {
+    const { messagesOf } = await import('../modules/precompile-messages')
+    expect(() => messagesOf({ nav: { home: null } }, 'en.json')).toThrow('i18n messages of en.json: "nav.home" is null')
+  })
+
+  it('refuses a locale file that holds null, naming the file', async () => {
+    const { messagesOf } = await import('../modules/precompile-messages')
+    expect(() => messagesOf(null, 'en.json')).toThrow('i18n messages of en.json: the file is null')
+  })
+})
+
 describe('compileMessages', () => {
   it('turns every message into an AST', () => {
     const compiled = compileMessages({ nav: { home: 'Home' } }) as { nav: { home: { b: unknown } } }

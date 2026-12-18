@@ -51,6 +51,15 @@ describe('scaffoldTheme', () => {
     expect(() => scaffoldTheme(STARTER, join(tmp, 'n2'), 'n2', [], 'a\nb')).toThrow(/Invalid theme name/)
   })
 
+  it('refuses a theme.json that is not an object, and leaves no folder', async () => {
+    const { writeFileSync } = await import('node:fs')
+    const scalar = join(tmp, 'scalar-src')
+    cpSync(STARTER, scalar, { recursive: true })
+    writeFileSync(join(scalar, 'theme.json'), '5')
+    expect(() => scaffoldTheme(scalar, join(tmp, 'scalar'), 'scalar', [])).toThrow(/theme\.json is not a JSON object/)
+    expect(existsSync(join(tmp, 'scalar'))).toBe(false)
+  })
+
   it('removes the half-created folder when the rename fails', () => {
     const broken = join(tmp, 'src')
     cpSync(STARTER, broken, { recursive: true })
