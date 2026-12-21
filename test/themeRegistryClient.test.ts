@@ -5,7 +5,7 @@ import { RegistryError } from '../modules/theme/registry/error'
 import { parseRegistry } from '../modules/theme/registry/oci'
 import { parseIndex } from '../modules/theme/registry/registry-index'
 import { unpackTheme } from '../modules/theme/registry/unpack'
-import { digestOf, startRegistry, stubBundle, stubVerifier, TEST_IDENTITY } from './fixtures/registry'
+import { digestOf, startRegistry, stubBundle, stubVerifier, TEST_IDENTITY, urlOf } from './fixtures/registry'
 import type { FakeRegistry, RegistryBehaviour } from './fixtures/registry'
 import { noise, packageOf } from './fixtures/tar'
 
@@ -300,7 +300,7 @@ describe('where a registry may send the client', () => {
   const pin = { id: 'sample', version: '1.0.0', digest: BODY_DIGEST }
 
   function answering(respond: (url: string) => Response): typeof fetch {
-    return input => Promise.resolve(respond(String(input)))
+    return input => Promise.resolve(respond(urlOf(input)))
   }
 
   it('asks for a token only from the registry itself', async () => {

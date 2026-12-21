@@ -12,6 +12,7 @@ import { unpackOwnTheme, unpackTheme as unpackPinned } from '../modules/theme/re
 import type { UnpackOptions, UnpackRule } from '../modules/theme/registry/types'
 import { AVIF, GIF, JPG, noise, packageOf, PNG, rawEntry, rawTar, tgz, THEME_JSON_TEXT, WEBP, WOFF2 } from './fixtures/tar'
 import type { RawEntry } from './fixtures/tar'
+import { parseJson } from '../e2e/fixtures/json'
 
 // The tar and gzip here are built by hand (test/fixtures/tar.ts), not by the packer
 
@@ -442,8 +443,8 @@ describe('the digest and the manifest', () => {
   })
 
   it('rejects a manifest that lists a path twice', () => {
-    const [first] = JSON.parse(manifestOf()).files as unknown[]
-    const doubled = JSON.stringify({ ...JSON.parse(manifestOf()), files: [first, ...JSON.parse(manifestOf()).files] })
+    const { files: listed } = parseJson<{ files: unknown[] }>(manifestOf())
+    const doubled = JSON.stringify({ ...parseJson<object>(manifestOf()), files: [listed[0], ...listed] })
     expect(rule(() => unpackTheme(packageOf(files), { manifest: doubled })).rule).toBe('manifest')
   })
 

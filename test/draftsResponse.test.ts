@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { RawStrapiArticle } from '~/interfaces'
 import { isDraftState, sortDrafts } from '~/helpers/drafts'
 import type { DraftListItem } from '~/interfaces/draft'
 import { draftListItemSchema, draftListResponseSchema } from '~/schemas/drafts'
@@ -38,7 +37,7 @@ const cmsDraft = {
 }
 
 function draftAnswer(published: unknown): unknown {
-  return JSON.parse(JSON.stringify({ article: publicArticle(cmsDraft as unknown as RawStrapiArticle), published }))
+  return JSON.parse(JSON.stringify({ article: publicArticle(cmsDraft), published }))
 }
 
 describe('draftListResponseSchema', () => {

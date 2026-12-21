@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { contractProblems, themeIdProblem, themeJsonSchema } from '../modules/theme/contract'
 import { packProblems } from '../modules/theme/registry/pack'
+import { parseJson } from '../e2e/fixtures/json'
 
 const FIXTURES = join(process.cwd(), 'test/fixtures/themes')
 
 function minimal(): Record<string, unknown> {
-  return JSON.parse(readFileSync(join(FIXTURES, 'minimal/theme.json'), 'utf8'))
+  return parseJson<Record<string, unknown>>(readFileSync(join(FIXTURES, 'minimal/theme.json'), 'utf8'))
 }
 
 function problemsWith(extra: Record<string, unknown>): string {

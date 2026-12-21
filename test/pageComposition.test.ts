@@ -6,7 +6,7 @@ import { drawnSection, sectionRuns } from '../app/helpers/composition'
 import { sectionAnchors } from '../app/helpers/landing'
 import { pageSchema, pageSectionSchema } from '../app/schemas/pages'
 import { parsePage, parseReusableTarget, parseSection } from '../server/schemas/page'
-import { pageFixtures } from '../e2e/fixtures/pages.mjs'
+import { PAGE_FIXTURES } from './fixtures/pages'
 
 // Page composition (ADR-0022): the `group` key of a page section and the `reusable` block, as the plugin's content API answers them
 const context = { render: (markdown: string): string => `<p>${markdown}</p>`, siteUrl: 'https://notes.example.com', mediaOrigins: [] }
@@ -127,7 +127,7 @@ describe('the reusable block', () => {
 
 describe('the response schema of a page with groups and references', () => {
   it('accepts the fixture page of the mock Strapi as parsePage builds it, group and reusable included', () => {
-    const fixture = pageFixtures.find(candidate => candidate.slug === 'composition')
+    const fixture = PAGE_FIXTURES.find(candidate => candidate.slug === 'composition')
     if (!fixture) throw new Error('the composition fixture is missing')
     const page = parsePage(fixture, context) as Page
     expect(page.sections.map(section => section.__component)).toEqual(['section.hero', 'section.stats', 'section.reusable', 'section.cta', 'section.reusable', 'section.reusable'])

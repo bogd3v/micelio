@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { displayFamilyOf, installedManifest } from '../scripts/perf/theme-manifest.mjs'
 import { ADMISSION_ENV, discoverThemes, themeRoots } from '../modules/theme/themes'
+import { parseJson } from '../e2e/fixtures/json'
 
 const ROOT = process.cwd()
 const dirs: string[] = []
@@ -68,7 +69,7 @@ describe('admitting a theme repository against a core that ships the same id', (
     vi.stubEnv('MICELIO_THEME_DIRS', join(root, 'theme-source/themes'))
     vi.stubEnv(ADMISSION_ENV, 'true')
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const manifest = await installedManifest(root, 'same')
+    const manifest = await installedManifest(root, 'same') as { name: string } | undefined
     expect(manifest?.name).toBe('repository')
     expect(displayFamilyOf(manifest)).toBe('repository face')
     expect(await installedManifest(root, 'missing')).toBeUndefined()
@@ -86,7 +87,7 @@ describe('admitting a theme repository against a core that ships the same id', (
       const result = plan({ MICELIO_THEME_DIRS: join(root, 'repo/themes'), [ADMISSION_ENV]: 'true' }, '--modes', '["dynamic"]')
       expect(result.stderr).toContain(`using starter from ${given}, not the core's`)
       expect(result.status).toBe(0)
-      expect(JSON.parse(String(result.stdout)).themes.map((item: { id: string }) => item.id)).toEqual(['starter'])
+      expect(parseJson<{ themes: Array<{ id: string }> }>(String(result.stdout)).themes.map(item => item.id)).toEqual(['starter'])
     })
 
     it('fails as before when the switch is off', () => {

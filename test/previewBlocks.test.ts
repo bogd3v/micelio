@@ -4,6 +4,7 @@ import { PREVIEW_PATCH_TEXT_FIELDS } from '../app/constants/preview'
 import { PAGE_SECTION_COMPONENTS } from '../app/interfaces/page'
 import type { BlockAddress, BlockPatch } from '../app/interfaces/preview'
 import type { PageSection } from '../app/interfaces/page'
+import { parseJson } from '../e2e/fixtures/json'
 
 const VERSION = '2026-10-24T09:30:00.000Z'
 const grid: BlockAddress = { zone: 'sections', index: 1, block: 'feature-grid', version: VERSION }
@@ -96,7 +97,7 @@ describe('readBlockMessage', () => {
       envelope('micelio:patch', { ...patch, content: { html: '<p>x</p>' } }),
       envelope('micelio:patch', { ...patch, content: { id: 9 } }),
       envelope('micelio:patch', { ...patch, content: { __component: 'section.hero' } }),
-      envelope('micelio:patch', { ...patch, content: JSON.parse('{"__proto__": "x"}') }),
+      envelope('micelio:patch', { ...patch, content: parseJson<unknown>('{"__proto__": "x"}') }),
       envelope('micelio:patch', { ...patch, content: { media: { url: '/x' } } }),
       envelope('micelio:patch', { ...patch, content: { title: 'x'.repeat(10_001) } }),
       envelope('micelio:patch', { ...patch, content: { count: Number.POSITIVE_INFINITY } }),

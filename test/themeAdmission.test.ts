@@ -8,6 +8,7 @@ import { ownBuildReason } from '../modules/theme/admission/plan'
 import { readAccessibilityRecord } from '../modules/theme/admission/record'
 import { ACCESSIBILITY_LINES, AdmissionReportSchema, admissionReportJsonSchema, coreFailures } from '../modules/theme/admission/report'
 import { discoverThemes } from '../modules/theme/themes'
+import { objectContaining, stringMatching } from './fixtures/matchers'
 
 const ROOT = resolve(__dirname, '..')
 const CORE = { repository: 'bogd3v/micelio', ref: 'v0.5.0', sha: 'a'.repeat(40), version: '0.5.0', contract: '2.0' }
@@ -159,7 +160,7 @@ describe('the manual accessibility record', () => {
     const report = assembleReport(input({ staticResult: { ...STATIC_OK, accessibilityFile: 'accessibility/calm.json' } }))
     expect(report.ok).toBe(true)
     expect(report.accessibility).toBeUndefined()
-    expect(report.warnings).toEqual([expect.objectContaining({ check: 'accessibility', kind: 'missing', message: expect.stringMatching(/^accessibility\/calm\.json does not exist/) })])
+    expect(report.warnings).toEqual([objectContaining({ check: 'accessibility', kind: 'missing', message: stringMatching(/^accessibility\/calm\.json does not exist/) })])
   })
 
   it('warns on a record of another version and on each failed line, with its issue', () => {
@@ -208,7 +209,7 @@ describe('the manual accessibility record', () => {
       const report = assembleReport(withRecord(bad))
       expect(report.ok).toBe(false)
       expect(report.accessibility).toBeUndefined()
-      expect(report.errors[0]).toMatchObject({ check: 'accessibility', kind: 'record', message: expect.stringMatching(/^accessibility\/calm\.json: (lines|by)/) })
+      expect(report.errors[0]).toMatchObject({ check: 'accessibility', kind: 'record', message: stringMatching(/^accessibility\/calm\.json: (lines|by)/) })
     }
   })
 

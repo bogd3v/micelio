@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ missing: [] as string[], saveData: false, reduced: false, entryLoads: 0, visibleLoads: 0, twoLoads: 0, rescanLoads: 0, hydration: Promise.resolve() as Promise<void>, raceLoads: 0, motionLoads: 0 }))
+const state = vi.hoisted(() => ({ missing: [] as string[], saveData: false, reduced: false, entryLoads: 0, visibleLoads: 0, twoLoads: 0, rescanLoads: 0, hydration: Promise.resolve(), raceLoads: 0, motionLoads: 0 }))
 
 vi.mock('../app/islands/lib/features', () => ({
   missingFeatures: () => state.missing,

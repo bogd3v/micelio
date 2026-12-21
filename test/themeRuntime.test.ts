@@ -110,7 +110,7 @@ describe('parseRuntime', () => {
 
   it('does not echo the offending value', async () => {
     const { runtime, digest } = await parts()
-    const copy = structuredClone(runtime) as RuntimeData
+    const copy = structuredClone(runtime)
     copy.name = '<img src=x onerror=SECRET>'
     expect(() => parse(copy, digest)).toThrow(/^(?!.*SECRET)/s)
   })

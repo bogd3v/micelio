@@ -6,10 +6,21 @@ import { budgetProblems, pageLimits } from '../scripts/perf/limits.mjs'
 import { storeLayouts, variantAllowance, variantBudgetErrors } from '../scripts/perf/variants.mjs'
 import { REGION_VARIANTS } from '../modules/theme/layout/variants'
 import { withoutUndefined } from '../app/helpers/site'
+import { parseJson } from '../e2e/fixtures/json'
 
 const BOGOTA = { header: 'bar', home: 'showcase', postList: 'grid', article: 'aside', footer: 'columns' }
 const SECOND = { header: 'centered', home: 'index', postList: 'list', article: 'centered', footer: 'minimal' }
-const BUDGETS = JSON.parse(readFileSync(join(process.cwd(), 'scripts/perf/budgets.json'), 'utf8'))
+// The fields of scripts/perf/budgets.json that this suite reads; the names it reads are typed as present; the suite's own assertions fail if one is missing from the file
+type Keyed<K extends string, T> = Record<string, T> & Record<K, T>
+interface PageLimits { error: Record<string, number> }
+interface ModeBudget { limits: Keyed<'home' | 'about', PageLimits>, pages: Array<{ name: string }> }
+interface Budgets {
+  variants: { reason?: string, jsKb: Keyed<'postList', Record<string, number>> }
+  modes: Keyed<'dynamic' | 'static' | 'landing', ModeBudget>
+  themes: Keyed<'cartel', { mode: string[], reason: string, limits: Record<string, unknown> }>
+}
+
+const BUDGETS = parseJson<Budgets>(readFileSync(join(process.cwd(), 'scripts/perf/budgets.json'), 'utf8'))
 const ALLOWANCES = BUDGETS.variants.jsKb
 
 describe('variantAllowance', () => {
@@ -78,10 +89,10 @@ describe('the carbon budget', () => {
   })
 
   it('limits every page of the modes CI measures, and none of the landing, which has no CI baseline', () => {
-    for (const mode of ['dynamic', 'static']) {
-      for (const { name } of BUDGETS.modes[mode].pages) expect(BUDGETS.modes[mode].limits[name].error.co2Mg, `${mode} ${name}`).toBeGreaterThan(0)
+    for (const mode of ['dynamic', 'static'] as const) {
+      for (const { name } of BUDGETS.modes[mode].pages) expect(BUDGETS.modes[mode].limits[name]!.error.co2Mg, `${mode} ${name}`).toBeGreaterThan(0)
     }
-    for (const { name } of BUDGETS.modes.landing.pages) expect(BUDGETS.modes.landing.limits[name].error.co2Mg, name).toBeUndefined()
+    for (const { name } of BUDGETS.modes.landing.pages) expect(BUDGETS.modes.landing.limits[name]!.error.co2Mg, name).toBeUndefined()
   })
 
   it('grows by the estimate of the display font and variant allowances, and only at the error level', () => {
@@ -111,7 +122,7 @@ describe('the carbon budget', () => {
 
   it('records the static carbon exceptions of cartel and espora', () => {
     for (const [id, pages] of Object.entries(EXCEPTIONS)) {
-      const entry = BUDGETS.themes[id]
+      const entry = BUDGETS.themes[id]!
       expect(entry.mode, id).toEqual(['static'])
       expect(entry.reason, id).toEqual(expect.stringMatching(/\S/))
       expect(entry.limits, id).toEqual({ ...Object.fromEntries(Object.entries(pages).map(([page, co2Mg]) => [page, { error: { co2Mg } }])), ...LCP_EXCEPTIONS[id] })
@@ -126,9 +137,9 @@ describe('the carbon budget', () => {
       for (const [page, value] of Object.entries(measured)) {
         const excepted = page in (EXCEPTIONS[id] ?? {})
         const alone = co2Of(page, value)
-        if (excepted) expect(alone, `${id} ${page}`).toEqual([{ level: 'error', page, metric: 'co2Mg', value, limit: static_[page].error.co2Mg }])
+        if (excepted) expect(alone, `${id} ${page}`).toEqual([{ level: 'error', page, metric: 'co2Mg', value, limit: static_[page]!.error.co2Mg }])
         else expect(alone, `${id} ${page}`).toEqual([])
-        expect(co2Of(page, value, BUDGETS.themes[id].limits), `${id} ${page} with its exception`).toEqual([])
+        expect(co2Of(page, value, BUDGETS.themes[id]!.limits), `${id} ${page} with its exception`).toEqual([])
       }
     }
   })

@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { compile, createCoreContext, translate } from '@intlify/core-base'
 import { isMessageFile } from '../modules/precompile-messages'
 import { compileMessages, messageProblem } from '../modules/theme/install/messages'
+import { parseJson } from '../e2e/fixtures/json'
 
 type Messages = { [key: string]: string | Messages }
 
 function load(locale: string): Messages {
-  return JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8'))
+  return parseJson<Messages>(readFileSync(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8'))
 }
 
 function keys(messages: Messages, prefix = ''): string[] {

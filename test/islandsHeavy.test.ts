@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { HEAVY_ISLANDS } from '../app/islands/lib/constants'
 import { validateHeavyIslands } from '../app/islands/heavy'
 import type { HeavyIsland } from '../app/islands/types'
+import { parseJson } from '../e2e/fixtures/json'
 
 const valid: HeavyIsland = {
   id: 'mermaid',
@@ -109,7 +110,7 @@ describe('the lightbox island', () => {
     expect(lightbox?.fallback).toContain('file')
     expect(lightbox?.motion).toBeUndefined()
     // The budget the registry names is in the budgets of at least one mode, with the page that renders the element
-    const modes = JSON.parse(await readFile(join(__dirname, '..', 'scripts', 'perf', 'budgets.json'), 'utf8')).modes as Record<string, { islands?: Record<string, { page: string, ready: string }> }>
+    const { modes } = parseJson<{ modes: Record<string, { islands?: Record<string, { page: string, ready: string }> }> }>(await readFile(join(__dirname, '..', 'scripts', 'perf', 'budgets.json'), 'utf8'))
     const budgeted = Object.values(modes).filter(mode => mode.islands?.lightbox)
     expect(budgeted.length).toBeGreaterThan(0)
     for (const mode of budgeted) expect(mode.islands!.lightbox).toMatchObject({ page: '/es/blog/guia-vue-composables', ready: 'micelio-lightbox[data-state="ready"]' })

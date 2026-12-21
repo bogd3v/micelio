@@ -4,6 +4,7 @@ import { creditLine, galleryOf, lightboxLabels } from '../app/helpers/gallery'
 import type { StrapiGallery, StrapiImageCredit, StrapiSlider } from '../app/interfaces'
 import { pageSectionSchema } from '../app/schemas/pages'
 import { strapiBlockSchema } from '../app/schemas/blocks'
+import { anything, objectContaining } from './fixtures/matchers'
 import { ARTICLE_POPULATE, ABOUT_POPULATE, PAGE_POPULATE } from '../server/lib/constants'
 import { articleShape, aboutShape } from '../server/lib/publicShapes'
 import { parseSection } from '../server/schemas/page'
@@ -91,7 +92,7 @@ describe('a gallery of a page', () => {
     expect(items.map(item => item.file.url)).toEqual(['/uploads/a.png', '/uploads/c.png'])
     expect(items[0]).toMatchObject({ caption: 'One', credit: { kind: 'photo', author: 'Ana', license: 'cc-by-4.0' } })
     // A credit without its license is not one: the picture stays, with none
-    expect(items[1]).toEqual({ file: expect.objectContaining({ url: '/uploads/c.png' }) })
+    expect(items[1]).toEqual({ file: objectContaining({ url: '/uploads/c.png' }) })
     expect((parsed as unknown as { images?: unknown }).images).toBeUndefined()
     expect(pageSectionSchema.safeParse(parsed).success).toBe(true)
   })
@@ -124,10 +125,10 @@ describe('a gallery in an article and in the About page', () => {
 
   it('is asked of the CMS with its items and credits in every zone that holds it', () => {
     const zone = (populate: { blocks: { on: Record<string, unknown> } }): unknown => populate.blocks.on['section.gallery']
-    const expected = { populate: { images: expect.anything(), items: { populate: { file: expect.anything(), credit: true } } } }
+    const expected = { populate: { images: anything(), items: { populate: { file: anything(), credit: true } } } }
     expect(zone(ARTICLE_POPULATE)).toEqual(expected)
     expect(zone(ABOUT_POPULATE)).toEqual(expected)
-    expect(PAGE_POPULATE.sections.on['section.gallery']).toEqual({ populate: expect.objectContaining({ images: expect.anything(), items: { populate: { file: expect.anything(), credit: true } } }) })
+    expect(PAGE_POPULATE.sections.on['section.gallery']).toEqual({ populate: objectContaining({ images: anything(), items: { populate: { file: anything(), credit: true } } }) })
     // The names of shared.slider stay until micelio-cms retires the component (bogd3v/micelio-cms#503)
     expect(Object.keys(ARTICLE_POPULATE.blocks.on)).toContain('shared.slider')
     expect(Object.keys(ABOUT_POPULATE.blocks.on)).toContain('shared.slider')

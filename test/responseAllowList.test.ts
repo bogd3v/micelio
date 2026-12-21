@@ -35,7 +35,7 @@ function unwrap(schema: ZodNode): ZodNode {
 /** The paths where `shape` lets a key through that `schema` does not describe. */
 function missing(shape: Shape, schema: z.ZodType, path: string): string[] {
   if (shape === true) return []
-  const node = unwrap(schema as unknown as ZodNode)
+  const node = unwrap(schema)
   const def = define(node)
   if (shape.kind === 'each') {
     return def.type === 'array' && def.element ? missing(shape.item, def.element as unknown as z.ZodType, `${path}[]`) : [`${path} is not an array`]
@@ -70,7 +70,7 @@ describe('response schemas follow the allow-lists of publicShapes', () => {
   })
 
   it('describe the article of a draft with the article allow-list, since the drafts route rebuilds it with publicArticle', () => {
-    const article = (define(draftArticleResponseSchema as unknown as ZodNode).shape as Record<string, ZodNode>).article as unknown as z.ZodType
+    const article = (define(draftArticleResponseSchema).shape as Record<string, ZodNode>).article as unknown as z.ZodType
     expect(missing(articleShape, article, 'draft article')).toEqual([])
     expect(unsent(articleShape, article)).toEqual(['content', 'createdAt'])
   })

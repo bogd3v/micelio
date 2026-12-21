@@ -11,7 +11,7 @@ function newEvent(): H3Event {
   return createEvent(req, new ServerResponse(req))
 }
 
-function defaultResponse(): ReturnType<NitroErrorHandlerContext['defaultHandler']> {
+function defaultResponse(): Awaited<ReturnType<NitroErrorHandlerContext['defaultHandler']>> {
   return { status: 500, statusText: 'Server Error', headers: { 'x-test': '1' }, body: { error: true } }
 }
 
@@ -38,7 +38,7 @@ describe('silenceDefaultReport', () => {
   })
 
   it('gives the handler and the fallback a default answer whose url has no query', async () => {
-    const defaultHandler = vi.fn((): ReturnType<NitroErrorHandlerContext['defaultHandler']> => ({ ...defaultResponse(), body: { error: true, url: 'http://localhost:3000/_preview?token=secret-1' } }))
+    const defaultHandler = vi.fn((): Awaited<ReturnType<NitroErrorHandlerContext['defaultHandler']>> => ({ ...defaultResponse(), body: { error: true, url: 'http://localhost:3000/_preview?token=secret-1' } }))
     const received: unknown[] = []
     const answered = newEvent()
     await silenceDefaultReport(async (error, ev, context) => {

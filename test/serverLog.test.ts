@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatLogLine, visitorHash } from '../server/lib/log'
+import { parseJson } from '../e2e/fixtures/json'
 
 const TIME = new Date('2026-10-14T10:20:30.456Z')
 
@@ -7,7 +8,7 @@ describe('formatLogLine', () => {
   it('is one JSON line with the time in UTC first', () => {
     const line = formatLogLine({ time: TIME, level: 'error', event: 'cms.search', message: 'Search failed', route: '/api/search', requestId: 'r1', visitor: 'abc', cause: 'upstream 500' })
     expect(line).not.toContain('\n')
-    expect(Object.keys(JSON.parse(line))).toEqual(['time', 'level', 'event', 'message', 'route', 'requestId', 'visitor', 'cause'])
+    expect(Object.keys(parseJson<Record<string, unknown>>(line))).toEqual(['time', 'level', 'event', 'message', 'route', 'requestId', 'visitor', 'cause'])
     expect(JSON.parse(line)).toMatchObject({ time: '2026-10-14T10:20:30.456Z', level: 'error', cause: 'upstream 500' })
   })
 
@@ -18,7 +19,7 @@ describe('formatLogLine', () => {
   it('cannot be split by a value that holds line breaks, and cuts a long one', () => {
     const line = formatLogLine({ time: TIME, level: 'error', event: 'e', message: 'a\n{"level":"forged"}', cause: `b\r\n${'x'.repeat(500)}` })
     expect(line.split('\n')).toHaveLength(1)
-    const parsed = JSON.parse(line)
+    const parsed = parseJson<{ message: string, cause: string }>(line)
     expect(parsed.message).toBe('a {"level":"forged"}')
     expect(parsed.cause.length).toBeLessThanOrEqual(301)
   })

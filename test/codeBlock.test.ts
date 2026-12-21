@@ -6,6 +6,15 @@ import { CODE_LANGUAGES, highlightCodeLines } from '~/helpers/highlight'
 import { pageSectionSchema } from '~/schemas/pages'
 import { strapiBlockSchema } from '~/schemas/blocks'
 import { CODE_BLOCK_LINES, CODE_BLOCK_SAMPLE } from '../modules/theme/specimen/fixtures'
+import { parseJson } from '../e2e/fixtures/json'
+
+// The two schemas of docs/openapi.json that list the languages
+interface OpenApiLanguages {
+  components: { schemas: {
+    CodeBlock: { properties: { language: { anyOf: [{ enum: string[] }] } } }
+    CodeSection: { properties: { language: { enum: string[] } } }
+  } }
+}
 
 describe('splitCodeLines', () => {
   it('detects prompt lines and drops the trailing newline', () => {
@@ -73,7 +82,7 @@ describe('the languages of a code block', () => {
     }
     expect(accepted('cobol')).toEqual({ article: false, page: false })
     // The OpenAPI document lists the same, in both places a block is described
-    const schemas = JSON.parse(readFileSync(new URL('../docs/openapi.json', import.meta.url), 'utf8')).components.schemas
+    const schemas = parseJson<OpenApiLanguages>(readFileSync(new URL('../docs/openapi.json', import.meta.url), 'utf8')).components.schemas
     expect(schemas.CodeBlock.properties.language.anyOf[0].enum).toEqual(CODE_LANGUAGES)
     expect(schemas.CodeSection.properties.language.enum).toEqual(CODE_LANGUAGES)
   })

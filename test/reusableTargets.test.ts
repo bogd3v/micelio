@@ -4,6 +4,7 @@ import type { H3Event } from 'h3'
 import type { ReusableSection } from '../app/interfaces'
 import { REUSABLE_BLOCK_POPULATE } from '../server/lib/constants'
 import { readReusableTargets, resolveReusableTargets, reusableTargetIds } from '../server/utils/reusableTargets'
+import { anything } from './fixtures/matchers'
 
 // The read of the targets of a page's references (ADR 0022, section 1): one filtered `GET /api/reusable-blocks` per page, published, in the page's locale
 const context = { render: (markdown: string): string => `<p>${markdown}</p>`, siteUrl: 'https://notes.example.com', mediaOrigins: [] }
@@ -20,7 +21,7 @@ const cta = (title: string) => ({ id: 1, __component: 'section.cta', variant: 'c
 function sent(call = 0): { path: string, query: Record<string, unknown> } {
   const [url] = strapiFetch.mock.calls[call] as [string]
   const [path, search] = url.split('?') as [string, string]
-  return { path, query: qs.parse(search, { depth: 20 }) as Record<string, unknown> }
+  return { path, query: qs.parse(search, { depth: 20 }) }
 }
 
 beforeEach(() => {
@@ -69,14 +70,14 @@ describe('the targets of a page', () => {
       filters: { documentId: { $in: ['reusable-a', 'reusable-b', 'reusable-c', 'reusable-d', 'reusable-missing'] } },
       locale: 'es',
       pagination: { page: '1', pageSize: '5' },
-      populate: JSON.parse(JSON.stringify(REUSABLE_BLOCK_POPULATE), (_, value: unknown) => value === true ? 'true' : value),
+      populate: JSON.parse(JSON.stringify(REUSABLE_BLOCK_POPULATE), (_, value: unknown) => value === true ? 'true' : value) as unknown,
     })
     // Strapi's default status is the published one: the read never asks for a draft
     expect(query).not.toHaveProperty('status')
     // The cached page passes no request: the CMS sees the server, as for the page itself
     expect(strapiFetch.mock.calls[0]![1]).toEqual({})
 
-    expect(resolved.map(section => ((section as ReusableSection).block as { title?: string } | undefined)?.title ?? null)).toEqual(['Join us', null, 'Join us', null, null, null, null, null, 'The block\'s draft'])
+    expect(resolved.map(section => (section.block as { title?: string } | undefined)?.title ?? null)).toEqual(['Join us', null, 'Join us', null, null, null, null, null, 'The block\'s draft'])
     expect(resolved[0]).toMatchObject({ group: { groupId: 'band-1', tone: 'accent' }, block: { __component: 'section.cta', title: 'Join us' } })
     expect(resolved[1]).toBe(sections[1])
     for (const index of [3, 4, 5, 6, 7]) expect(resolved[index], String(index)).not.toHaveProperty('block')
@@ -115,12 +116,12 @@ describe('the targets of a page', () => {
     expect(loaded.sections[1]).toEqual({ __component: 'section.reusable', reusableBlock: { documentId: 'reusable-a' } })
     expect(strapiFetch.mock.calls.map(([url]) => (url as string).split('?')[0])).toEqual(['/api/pages', '/api/reusable-blocks'])
     expect(logError).toHaveBeenCalledTimes(1)
-    expect(logError).toHaveBeenCalledWith('cms.reusable-blocks', expect.any(String), { error: expect.anything() })
+    expect(logError).toHaveBeenCalledWith('cms.reusable-blocks', expect.any(String), { error: anything() })
 
     // Read for a visitor, the line carries the request
     const event = { context: {} } as unknown as H3Event
     await readReusableTargets(['reusable-a'], 'en', event)
-    expect(logError).toHaveBeenLastCalledWith('cms.reusable-blocks', expect.any(String), { error: expect.anything(), event })
+    expect(logError).toHaveBeenLastCalledWith('cms.reusable-blocks', expect.any(String), { error: anything(), event })
   })
 
   it('the draft route reads the targets on each request, with the grant and with the editor session', async () => {

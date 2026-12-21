@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { cmsEnvironment, describedImage, digestFrom, pinnedImage, secret } from '../scripts/contract/lib.mjs'
 
+// The variables of the CMS's environment that the suite reads (scripts/contract/lib.mjs has no types)
+interface CmsSecrets {
+  APP_KEYS: string
+  API_TOKEN_SALT: string
+  ADMIN_JWT_SECRET: string
+  TRANSFER_TOKEN_SALT: string
+  JWT_SECRET: string
+  ENCRYPTION_KEY: string
+  DATABASE_PASSWORD: string
+  NODE_ENV: string
+}
+
 const DIGEST = `sha256:${'ab'.repeat(32)}`
 
 describe('digestFrom', () => {
@@ -77,7 +89,8 @@ describe('cmsEnvironment', () => {
   it('gives the CMS secrets it accepts in production: 32 characters or more, in 200 runs', () => {
     for (let run = 0; run < RUNS; run++) {
       const databasePassword = secret()
-      const { APP_KEYS, API_TOKEN_SALT, ADMIN_JWT_SECRET, TRANSFER_TOKEN_SALT, JWT_SECRET, ENCRYPTION_KEY, DATABASE_PASSWORD, NODE_ENV } = cmsEnvironment({ databaseHost: 'db', databasePassword, frontendToken: secret(48), cmsUrl: 'u', frontendUrl: 'f' })
+      const environmentOfRun: CmsSecrets = cmsEnvironment({ databaseHost: 'db', databasePassword, frontendToken: secret(48), cmsUrl: 'u', frontendUrl: 'f' })
+      const { APP_KEYS, API_TOKEN_SALT, ADMIN_JWT_SECRET, TRANSFER_TOKEN_SALT, JWT_SECRET, ENCRYPTION_KEY, DATABASE_PASSWORD, NODE_ENV } = environmentOfRun
       expect(NODE_ENV).toBe('production')
       expect(APP_KEYS.split(',')).toHaveLength(4)
       for (const value of [...APP_KEYS.split(','), API_TOKEN_SALT, ADMIN_JWT_SECRET, TRANSFER_TOKEN_SALT, JWT_SECRET, ENCRYPTION_KEY]) {
