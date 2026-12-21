@@ -292,3 +292,92 @@ describe('imageSize', () => {
     expect(imageSize(new TextEncoder().encode('RIFF....WEBPVP8 ........'))).toBeUndefined()
   })
 })
+
+describe('imageSize on the marker layouts libjpeg reads', () => {
+  const SOI = [0xFF, 0xD8]
+  const APP0 = [0xFF, 0xE0, 0, 4, 0, 0]
+  /** A baseline frame header that declares a square of `side` pixels. */
+  const frame = (side: number): number[] => [0xFF, 0xC0, 0, 11, 8, side >> 8, side & 0xFF, side >> 8, side & 0xFF, 1, 1, 0x11, 0]
+  const SIDE = 4100
+  const BIG = frame(SIDE)
+
+  const FILL = [
+    [...SOI, ...APP0, 0xFF, ...BIG],
+    [...SOI, ...APP0, 0xFF, 0xFF, ...BIG],
+    [...SOI, 0xFF, ...APP0, ...BIG],
+    [...SOI, 0xFF, 0xFF, ...APP0, ...BIG],
+  ]
+  const BETWEEN = [
+    [...SOI, ...APP0, 0x12, 0x34, ...BIG],
+    [...SOI, ...APP0, 0xFF, 0x00, ...BIG],
+    [...SOI, 0x00, ...APP0, ...BIG],
+  ]
+  const NO_LENGTH = [0x01, 0xD0, 0xD7, 0xD8].map(marker => [...SOI, ...APP0, 0xFF, marker, ...BIG])
+  const SHORT = [0xFE, 0xE1].flatMap(marker => [0, 1].map(length => [...SOI, 0xFF, marker, 0, length, ...BIG]))
+  // A marker with no length, two stray bytes and a COM segment that holds an 8x8 frame header: reading a length after the marker
+  // lands on that header.
+  const trap = (marker: number): number[] => [...SOI, 0xFF, marker, 0, 6, 0xFF, 0xFE, 0, 2 + frame(8).length, ...frame(8), ...BIG]
+  const INSIDE = [trap(0x01)]
+  // Both ends of each range of reserved markers: followed by bytes that, read as a length, cover the frame header, or by the trap.
+  const RESERVED = [[0x02, 0xBF], [0xDE, 0xDF], [0xF0, 0xFD]].map(range =>
+    range.flatMap(marker => [[...SOI, 0xFF, marker, 0, 2 + BIG.length, ...BIG], trap(marker)]))
+  const [LOW = [], MIDDLE = [], HIGH = []] = RESERVED
+
+  const sizes = (layouts: number[][]): unknown[] => layouts.map(layout => imageSize(Uint8Array.from(layout)))
+  const big = (layouts: number[][]): unknown[] => layouts.map(() => [SIDE, SIDE])
+  const problem = (layout: number[]): string | undefined =>
+    glbProblem(bytes(buildGlb({ images: [{ bufferView: 0 }], bufferViews: [{ buffer: 0, byteLength: layout.length }] }, Buffer.from(layout))))
+
+  it('reads the frame size after fill bytes', () => {
+    expect(sizes(FILL)).toEqual(big(FILL))
+  })
+
+  it('reads the frame size after bytes between segments', () => {
+    expect(sizes(BETWEEN)).toEqual(big(BETWEEN))
+  })
+
+  it('reads the frame size after markers that carry no length', () => {
+    expect(sizes(NO_LENGTH)).toEqual(big(NO_LENGTH))
+  })
+
+  it('reads the frame size after a segment shorter than its length field', () => {
+    expect(sizes(SHORT)).toEqual(big(SHORT))
+  })
+
+  it('does not take a frame header from inside a segment', () => {
+    expect(sizes(INSIDE)).toEqual(big(INSIDE))
+  })
+
+  it('reads the frame size after the reserved markers 02 to BF', () => {
+    expect(sizes(LOW)).toEqual(big(LOW))
+  })
+
+  it('reads the frame size after the reserved markers DE and DF', () => {
+    expect(sizes(MIDDLE)).toEqual(big(MIDDLE))
+  })
+
+  it('reads the frame size after the reserved markers F0 to FD', () => {
+    expect(sizes(HIGH)).toEqual(big(HIGH))
+  })
+
+  it('applies the pixel cap to every JPEG marker layout', () => {
+    for (const layout of [...FILL, ...BETWEEN, ...NO_LENGTH, ...SHORT, ...INSIDE, ...RESERVED.flat()]) expect(problem(layout), String(layout)).toBe('image too large')
+  })
+
+  it('leaves a JPEG without a frame header to the byte cap', () => {
+    const layouts = [
+      [...SOI, ...APP0],
+      // After EOI and after SOS nothing is a frame header: without the stop at either, the one behind it would be found.
+      [...SOI, 0xFF, 0xD9, 0, 2, 0, ...BIG],
+      [...SOI, 0xFF, 0xDA, 0, 2, 0, ...BIG],
+      [...SOI, 0xFF, 0xE0, 0xFF, 0xFF, ...BIG],
+      [...SOI, 0xFF, 0xFF, 0xFF],
+      // Cut off at every byte up to the last one of the width.
+      ...Array.from({ length: SOI.length + APP0.length + 9 }, (_, end) => [...SOI, ...APP0, ...BIG].slice(0, end)),
+    ]
+    for (const layout of layouts) {
+      expect(imageSize(Uint8Array.from(layout)), String(layout)).toBeUndefined()
+      expect(problem(layout), String(layout)).toBeUndefined()
+    }
+  })
+})
