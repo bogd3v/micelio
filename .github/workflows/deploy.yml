@@ -63,7 +63,7 @@ jobs:
   # Formatting is the stylistic rules inside lint, so there is no format:check; there is no build job either, since every browser job
   # below builds (with the default theme, which themes.lock.json pins and `theme:pull` installs). Its status for the ruleset is `check / Check`.
   check:
-    uses: bogd3v/micelio-engineering/.github/workflows/check.yml@9cc06cdcd1985a370d46f085a55d59b2bbab6988 # main
+    uses: bogd3v/micelio-engineering/.github/workflows/check.yml@786fb5022eabf1a5b137b9c7aac101915b2bd108 # main
     with:
       test-script: test:coverage
       format: false
