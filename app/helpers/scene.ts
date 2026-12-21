@@ -39,7 +39,7 @@ const TYPE_ITEMS: Readonly<Record<string, number>> = { SCALAR: 1, VEC2: 2, VEC3:
 interface GltfJson {
   accessors?: { count?: unknown, type?: unknown, componentType?: unknown, sparse?: { count?: unknown, indices?: { componentType?: unknown } } }[]
   buffers?: { uri?: unknown }[]
-  bufferViews?: { byteOffset?: number, byteLength?: number }[]
+  bufferViews?: { buffer?: number, byteOffset?: number, byteLength?: number }[]
   images?: { uri?: unknown, bufferView?: number }[]
 }
 
@@ -95,9 +95,47 @@ export function imageSize(image: Uint8Array): [number, number] | undefined {
   return undefined
 }
 
+// The bytes of a `data:` URL, as fetch() and <img> read them: `URL` drops what the browser drops (tabs, newlines, trailing
+// spaces), then the fragment goes, the body is percent-decoded and, for `;base64`, read by atob() (forgiving base64).
+// Undefined when the browser cannot read it either
+function dataUrlBytes(url: string): Uint8Array | undefined {
+  let binary: string
+  try {
+    const [href = ''] = new URL(url).href.split('#', 1)
+    const comma = href.indexOf(',')
+    if (comma < 0) return undefined
+    const body = href.slice(comma + 1).replace(/%([\da-f]{2})/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
+    binary = /; *base64 *$/i.test(href.slice(0, comma)) ? atob(body) : body
+  } catch {
+    return undefined
+  }
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
+// The bytes of a bufferView, from the buffer GLTFLoader.loadBuffer reads: `json.buffers[index]`, its `data:` URL or, for buffer 0
+// without one, the BIN chunk. GLTFLoader caches a buffer under the text of its index, so `"0"` gets the BIN chunk once 0 has
+// loaded it. Each buffer is decoded once. Undefined when there are no bytes to read
+function viewReader(json: GltfJson, bin: Uint8Array): (view: NonNullable<GltfJson['bufferViews']>[number]) => Uint8Array | undefined {
+  const decoded = new Map<object, Uint8Array | undefined>()
+  function bufferBytes(index: number | undefined): Uint8Array | undefined {
+    const buffer = index === undefined ? undefined : json.buffers?.[index]
+    if (typeof buffer?.uri !== 'string') return String(index) === '0' ? bin : undefined
+    if (!decoded.has(buffer)) decoded.set(buffer, dataUrlBytes(buffer.uri))
+    return decoded.get(buffer)
+  }
+  return (view) => {
+    // `||`, as GLTFLoader.loadBufferView writes it
+    const start = view.byteOffset || 0
+    return bufferBytes(view.buffer)?.subarray(start, start + (view.byteLength || 0))
+  }
+}
+
 /**
  * Why a model must not be parsed, or undefined when it may be. Three.js allocates what the accessors say, even with no data behind
- * them, so a few hundred bytes of JSON can ask for gigabytes; embedded images can decode to far more than their size; and anything
+ * them, so a few hundred bytes of JSON can ask for gigabytes; embedded images can decode to far more than their size, so their caps
+ * apply to the bytes that are decoded (a `bufferView` of any buffer, or else a `data:` URL); and anything
  * the file points to outside itself is refused. A file with more than one JSON chunk is refused, and the chunks checked are the ones
  * GLTFLoader parses. Runs on the raw bytes, before GLTFLoader.
  */
@@ -121,16 +159,20 @@ export function glbProblem(bytes: ArrayBuffer): string | undefined {
   for (const buffer of json.buffers ?? []) {
     if (buffer.uri !== undefined && !(typeof buffer.uri === 'string' && buffer.uri.startsWith('data:'))) return 'a buffer outside the file'
   }
+  const viewBytes = viewReader(json, bin)
   for (const image of json.images ?? []) {
-    if (image.uri !== undefined) {
-      if (!(typeof image.uri === 'string' && image.uri.startsWith('data:'))) return 'an image outside the file'
-      if (image.uri.length > IMAGE_MAX_BYTES * 2) return 'image too large'
-      continue
+    const { uri, bufferView } = image
+    if (uri !== undefined) {
+      if (!(typeof uri === 'string' && uri.startsWith('data:'))) return 'an image outside the file'
+      if (uri.length > IMAGE_MAX_BYTES * 2) return 'image too large'
     }
-    const view = image.bufferView === undefined ? undefined : json.bufferViews?.[image.bufferView]
-    if (!view || typeof view.byteLength !== 'number' || view.byteLength > IMAGE_MAX_BYTES) return 'image too large'
-    const size = imageSize(bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength))
-    if (size && size[0] * size[1] > IMAGE_MAX_PIXELS) return 'image too large'
+    const view = bufferView === undefined ? undefined : json.bufferViews?.[bufferView]
+    if (uri === undefined && (!view || typeof view.byteLength !== 'number' || view.byteLength > IMAGE_MAX_BYTES)) return 'image too large'
+    // A `bufferView` wins over a `uri`: `sceneEngine.ts` replaces the one with the bytes of the other
+    const data = bufferView === undefined ? (typeof uri === 'string' ? dataUrlBytes(uri) : undefined) : view && viewBytes(view)
+    if (!data) continue
+    const size = imageSize(data)
+    if (data.length > IMAGE_MAX_BYTES || (size && size[0] * size[1] > IMAGE_MAX_PIXELS)) return 'image too large'
   }
   return undefined
 }

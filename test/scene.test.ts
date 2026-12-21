@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { bombGlb, buildGlb, noisePng, texturedGlb, triangleGlb } from '../e2e/fixtures/glb.mjs'
 import { glbProblem, imageSize, isGlb, isGlbUrl, modelSource } from '../app/helpers/scene'
 import { MODEL_MAX_BYTES } from '../app/islands/constants'
@@ -190,6 +190,96 @@ describe('glbProblem', () => {
     expect(glbProblem(glbOf(json, chunk(BIN_TYPE, large)))).toBe('image too large')
     expect(glbProblem(glbOf(json, chunk(BIN_TYPE, small), chunk(BIN_TYPE, large)))).toBe('image too large')
     expect(glbProblem(glbOf(json, chunk(BIN_TYPE, large), chunk(BIN_TYPE, small)))).toBeUndefined()
+  })
+})
+
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024
+
+/** A small PNG whose header declares this size: harmless, and over the pixel cap from 4097 × 4096. */
+function png(width = 8, height = 8) {
+  const image = noisePng(8, 8)
+  image.writeUInt32BE(width, 16)
+  image.writeUInt32BE(height, 20)
+  return image
+}
+
+const small = png()
+const large = png(4100, 4100)
+const dataUrl = (data: Buffer, header = 'data:image/png;base64'): string => `${header},${data.toString('base64')}`
+const percent = (data: Buffer): string => [...data].map(byte => `%${byte.toString(16).padStart(2, '0')}`).join('')
+
+/** `glbProblem()` of a file with these glTF fields and this BIN chunk. */
+const problem = (gltf: object, bin?: Parameters<typeof buildGlb>[1]): string | undefined => glbProblem(bytes(buildGlb(gltf, bin)))
+
+describe('glbProblem: the bytes of an image that are decoded', () => {
+  it('applies the pixel cap to a data: image', () => {
+    expect(problem({ images: [{ uri: dataUrl(large) }] })).toBe('image too large')
+  })
+
+  it('reads a data: URL as the browser does', () => {
+    // One byte more than a multiple of 3, so that the base64 ends in `==`
+    const padded = Buffer.concat([large, Buffer.alloc((4 - large.length % 3) % 3)])
+    const base64 = padded.toString('base64')
+    expect(base64.endsWith('==')).toBe(true)
+    const spaced = `${base64.slice(0, 4)} ${base64.slice(4, 8)}\n${base64.slice(8, 12)}%0A%20\t${base64.slice(12).replaceAll('=', '%3D')}`
+    const urls = {
+      'percent-encoded': `data:image/png,${percent(large)}`,
+      'newlines and tabs in a percent-encoded body': `data:image/png,\n%8\t9${percent(large).slice(3)}`,
+      '%3D padding and whitespace': `data:image/png;base64,${spaced}`,
+      ';BASE64': dataUrl(large, 'data:image/png; BASE64 '),
+      'a fragment': `${dataUrl(large)}#t=1,2`,
+    }
+    for (const [name, uri] of Object.entries(urls)) expect(problem({ images: [{ uri }] }), name).toBe('image too large')
+  })
+
+  it('applies the byte cap to a data: image', () => {
+    expect(problem({ images: [{ uri: dataUrl(Buffer.alloc(MAX_IMAGE_BYTES + 1)) }] })).toBe('image too large')
+  })
+
+  it('measures the bufferView of an image that also has a uri', () => {
+    const images = [{ uri: dataUrl(small), bufferView: 0 }]
+    expect(problem({ images, bufferViews: [{ buffer: 0, byteLength: large.length }] }, large)).toBe('image too large')
+    // Three.js reads a length written as a string too
+    expect(problem({ images, bufferViews: [{ buffer: 0, byteLength: String(large.length) }] }, large)).toBe('image too large')
+    expect(problem({ images, bufferViews: [{ buffer: 0, byteLength: MAX_IMAGE_BYTES + 1 }] }, Buffer.alloc(MAX_IMAGE_BYTES + 4))).toBe('image too large')
+  })
+
+  it('measures an image in the buffer its bufferView names', () => {
+    const images = [{ bufferView: 0 }]
+    for (const buffer of [1, '1']) {
+      const gltf = { images, buffers: [{ byteLength: small.length }, { uri: dataUrl(large) }], bufferViews: [{ buffer, byteLength: large.length }] }
+      expect(problem(gltf, small), JSON.stringify(buffer)).toBe('image too large')
+    }
+    expect(problem({ images, buffers: [{ uri: dataUrl(large) }], bufferViews: [{ buffer: 0, byteLength: large.length }] }, small)).toBe('image too large')
+    // Only buffer 0 is the BIN chunk
+    expect(problem({ images, bufferViews: [{ buffer: 1, byteLength: large.length }] }, large)).toBeUndefined()
+    // GLTFLoader caches a buffer as `buffer:0`: after the number 0 has loaded the BIN chunk, "0" reads it too
+    const aliased = { images: [{ bufferView: 0 }, { bufferView: 1 }], bufferViews: [{ buffer: 0, byteLength: small.length }, { buffer: '0', byteOffset: small.length, byteLength: large.length }] }
+    expect(problem(aliased, Buffer.concat([small, large]))).toBe('image too large')
+    // What the BIN chunk holds is not the image's, and a buffer two images point into is decoded once
+    const atobSpy = vi.spyOn(globalThis, 'atob')
+    const shared = { images: [{ bufferView: 0 }, { bufferView: 0 }], buffers: [{ byteLength: large.length }, { uri: dataUrl(small) }], bufferViews: [{ buffer: 1, byteLength: small.length }] }
+    expect(problem(shared, large)).toBeUndefined()
+    expect(atobSpy).toHaveBeenCalledTimes(1)
+    atobSpy.mockRestore()
+  })
+
+  it('accepts images within the caps from any source', () => {
+    const view = { buffer: 1, byteLength: small.length }
+    const accepted = {
+      'base64 data: image': { images: [{ uri: dataUrl(small) }] },
+      'percent-encoded data: image': { images: [{ uri: `data:image/png,${percent(small)}` }] },
+      'data: image of exactly the byte cap': { images: [{ uri: dataUrl(Buffer.alloc(MAX_IMAGE_BYTES)) }] },
+      'data: buffer': { images: [{ bufferView: 0 }], buffers: [{}, { uri: dataUrl(small) }], bufferViews: [view] },
+      // Bytes that cannot be obtained are not a refusal: Three.js cannot read them either
+      'data: URL with no comma': { images: [{ uri: 'data:image/png;base64' }] },
+      'long data: URL with no comma': { images: [{ uri: `data:${'A'.repeat(MAX_IMAGE_BYTES + 1)}` }] },
+      'data: URL with broken base64': { images: [{ uri: 'data:image/png;base64,@@@@' }] },
+      'data: buffer with broken base64': { images: [{ bufferView: 0 }], buffers: [{}, { uri: 'data:;base64,@@@@' }], bufferViews: [view] },
+      'a buffer that is not there': { images: [{ bufferView: 0 }], bufferViews: [view] },
+      'a uri and a bufferView that is not there': { images: [{ uri: dataUrl(small), bufferView: 3 }] },
+    }
+    for (const [name, gltf] of Object.entries(accepted)) expect(problem(gltf, small), name).toBeUndefined()
   })
 })
 
