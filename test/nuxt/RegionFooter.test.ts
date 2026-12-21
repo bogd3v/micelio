@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import type { Component } from 'vue'
-import type { Site, SocialLink, AppSiteConfig } from '~/interfaces'
+import type { Site, SocialLink } from '~/interfaces'
 import { siteFromAppConfig } from '~/helpers/site'
 import RegionFooter from '~/theme/layout/footer/Columns.vue'
 import RegionFooterMinimal from '~/theme/layout/footer/Minimal.vue'
@@ -28,7 +28,7 @@ describe('RegionFooter', () => {
 
   it('takes the name, author, social links and support handle from the site', async () => {
     const site: Site = {
-      ...siteFromAppConfig(useAppConfig().site as AppSiteConfig),
+      ...siteFromAppConfig(useAppConfig().site),
       name: 'Micelio',
       author: { name: 'Grace', url: 'https://micelio.test/about' },
       socialLinks: [
@@ -46,7 +46,7 @@ describe('RegionFooter', () => {
   })
 
   it('renders the brand, social links and desktop groups', async () => {
-    unregister = registerEndpoint('/api/site', () => ({ ...siteFromAppConfig(useAppConfig().site as AppSiteConfig), socialLinks, supportHandle: 'ada' }))
+    unregister = registerEndpoint('/api/site', () => ({ ...siteFromAppConfig(useAppConfig().site), socialLinks, supportHandle: 'ada' }))
     const wrapper = await mountSuspended(RegionFooter)
     await vi.waitFor(() => expect(wrapper.findAll('a.myc-foot-soc')).toHaveLength(4))
     expect(wrapper.get('a.myc-foot-brand').attributes('aria-label')).toBe('Micelio, home')
@@ -88,7 +88,7 @@ describe('RegionFooter', () => {
 
   it('lists only RSS under Subscribe when the fediverse, newsletter and support modules are off', async () => {
     const site: Site = {
-      ...siteFromAppConfig(useAppConfig().site as AppSiteConfig),
+      ...siteFromAppConfig(useAppConfig().site),
       modules: { newsletter: false, comments: false, accounts: false, drafts: false, fediverse: false, search: false, support: false },
     }
     unregister = registerEndpoint('/api/site', () => site)
@@ -100,7 +100,7 @@ describe('RegionFooter', () => {
   })
 
   it('folds the mobile groups with native details, topics open first', async () => {
-    unregister = registerEndpoint('/api/site', () => ({ ...siteFromAppConfig(useAppConfig().site as AppSiteConfig), supportHandle: 'ada' }))
+    unregister = registerEndpoint('/api/site', () => ({ ...siteFromAppConfig(useAppConfig().site), supportHandle: 'ada' }))
     const wrapper = await mountSuspended(RegionFooter)
     await vi.waitFor(() => expect(wrapper.findAll('details.myc-acc')[2]!.findAll('a.myc-foot-row').at(-1)!.attributes('href')).toBe('https://www.buymeacoffee.com/ada'))
     const groups = wrapper.findAll('details.myc-acc')

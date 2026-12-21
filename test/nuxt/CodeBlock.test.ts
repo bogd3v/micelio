@@ -10,7 +10,7 @@ const code = 'const a = 1\nconst b = 2\nconst c = 3'
 const lines = highlightCodeLines(code, 'javascript')
 
 describe('the code block in an article', () => {
-  const block = (extra: Record<string, unknown> = {}): StrapiBlock => ({ id: 1, __component: 'shared.code', blockId: 'b-1', code, language: 'javascript', filename: 'a.js', highlight: [2], caption: 'Three constants.', lines, ...extra }) as StrapiBlock
+  const block = (extra: Record<string, unknown> = {}): StrapiBlock => ({ id: 1, __component: 'shared.code', blockId: 'b-1', code, language: 'javascript', filename: 'a.js', highlight: [2], caption: 'Three constants.', lines, ...extra })
 
   it('draws the figure with its file name, caption, marked line and width', async () => {
     const wrapper = await mountSuspended(BlocksRenderer, { props: { blocks: [block({ width: 'wide' })] } })

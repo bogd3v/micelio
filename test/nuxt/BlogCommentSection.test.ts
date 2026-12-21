@@ -19,7 +19,7 @@ const threads: Record<string, unknown[]> = {
 const threadRequests: Array<Record<string, unknown>> = []
 
 registerEndpoint('/api/comments/flat', (event) => {
-  const query = getQuery(event)
+  const query = getQuery<{ relation?: string }>(event)
   threadRequests.push(query)
   return { data: threads[String(query.relation)] ?? [] }
 })

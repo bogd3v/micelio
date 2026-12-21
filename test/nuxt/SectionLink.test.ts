@@ -7,13 +7,13 @@ const link = (extra: Partial<PageLink> = {}): PageLink => ({ label: 'Read the no
 
 async function render(value: PageLink, props: { variant?: ButtonVariant, arrow?: boolean } = { variant: 'primary' }, route = '/'): Promise<HTMLAnchorElement> {
   const wrapper = await mountSuspended(SectionLink, { props: { link: value, ...props }, route })
-  return wrapper.get('a').element as HTMLAnchorElement
+  return wrapper.get('a').element
 }
 
 const attributes = (element: Element): Record<string, string> => Object.fromEntries([...element.attributes].map(({ name, value }) => [name, value]))
 /** What the link draws, in order: an icon by its symbol, the arrow and the text. */
 const parts = (element: Element): string[] => [...element.childNodes].flatMap((node) => {
-  if (node instanceof Element) return [node.querySelector('use')?.getAttribute('href') ?? node.textContent!.trim()]
+  if (node instanceof Element) return [node.querySelector('use')?.getAttribute('href') ?? node.textContent.trim()]
   return node.nodeType === Node.TEXT_NODE && node.textContent!.trim() ? [node.textContent!.trim()] : []
 })
 
@@ -62,7 +62,7 @@ describe('SectionLink', () => {
   it('with iconPosition only the label is the accessible name', async () => {
     const element = await render(link({ icon: 'leaf', iconPosition: 'only' }), { variant: 'primary', arrow: true })
     expect(parts(element)).toEqual(['#myc-i-leaf'])
-    expect(element.textContent!.trim()).toBe('')
+    expect(element.textContent.trim()).toBe('')
     const icon = element.querySelector('svg')!
     expect(icon.getAttribute('role')).toBe('img')
     expect(icon.getAttribute('aria-label')).toBe('Read the notes')

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { VueWrapper } from '@vue/test-utils'
 import type { PageSection, PreviewFrame } from '~/interfaces'
 
 /** Mounts the component and waits for the bridge `usePreviewFrame` loads with `import()` once mounted. */
-async function mountLoaded(...args: Parameters<typeof mountSuspended>): Promise<Awaited<ReturnType<typeof mountSuspended>>> {
+async function mountLoaded(...args: Parameters<typeof mountSuspended>): Promise<VueWrapper> {
   const wrapper = await mountSuspended(...args)
   await vi.dynamicImportSettled()
   return wrapper

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import SectionRenderer from '~/components/section/SectionRenderer.vue'
 import type { FaqItem, PageSection } from '~/interfaces'
+import { parseJson } from '../../e2e/fixtures/json'
 
 function faq(...items: FaqItem[]): PageSection {
   return { __component: 'section.faq', variant: 'list', title: 'Questions', items }
@@ -9,7 +10,7 @@ function faq(...items: FaqItem[]): PageSection {
 
 function faqScripts(): Array<{ mainEntity: Array<{ name: string }> }> {
   return [...document.head.querySelectorAll('script[type="application/ld+json"]')]
-    .map(script => JSON.parse(script.textContent ?? '{}'))
+    .map(script => parseJson<{ '@type'?: string, 'mainEntity': Array<{ name: string }> }>(script.textContent ?? '{}'))
     .filter(data => data['@type'] === 'FAQPage')
 }
 

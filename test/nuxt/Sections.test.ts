@@ -13,7 +13,7 @@ import { parseSection } from '../../server/schemas/page'
 import { blockMarkers } from '~/helpers/previewBlocks'
 import { withoutUndefined } from '~/helpers/site'
 import { PAGE_SECTION_COMPONENTS } from '~/interfaces'
-import type { PageLink, PageMedia, PageSection, PostListItem } from '~/interfaces'
+import type { HeroSection, PageLink, PageMedia, PageSection, PostListItem } from '~/interfaces'
 
 function image(name: string, extra: Partial<PageMedia> = {}): PageMedia {
   return { url: `/uploads/${name}`, alternativeText: name, width: 1200, height: 630, mime: 'image/png', ...extra }
@@ -36,7 +36,7 @@ const post: PostListItem = {
 }
 
 const sections = {
-  hero: (variant: 'centered' | 'split' | 'full-bleed'): PageSection => ({
+  hero: (variant: 'centered' | 'split' | 'full-bleed'): HeroSection => ({
     __component: 'section.hero',
     variant,
     title: 'Grow food where you live',
@@ -285,7 +285,7 @@ describe('SectionHead', () => {
   })
 
   it('anchors a hero heading', async () => {
-    const wrapper = await render({ ...sections.hero('centered'), anchor: 'top' } as PageSection)
+    const wrapper = await render({ ...sections.hero('centered'), anchor: 'top' })
     expect(wrapper.get('h2#top.myc-section-title > a[href="#top"]').text()).toBe('Grow food where you live')
   })
 })
@@ -317,7 +317,7 @@ describe('hero', () => {
   })
 
   it('keeps a video playable except as a full-bleed background, where it is left out', async () => {
-    const video = (variant: 'centered' | 'full-bleed'): PageSection => ({ ...sections.hero(variant), media: image('clip.mp4', { mime: 'video/mp4' }) } as PageSection)
+    const video = (variant: 'centered' | 'full-bleed'): PageSection => ({ ...sections.hero(variant), media: image('clip.mp4', { mime: 'video/mp4' }) })
     expect((await render(video('centered'))).find('video[controls]').exists()).toBe(true)
     const background = await render(video('full-bleed'))
     expect(background.find('video').exists()).toBe(false)
@@ -341,7 +341,7 @@ describe('hero', () => {
   })
 
   it('prefixes site paths with the locale, once', async () => {
-    const section = sections.hero('centered') as Extract<PageSection, { __component: 'section.hero' }>
+    const section = sections.hero('centered')
     section.primaryLink = link('Leer', '/blog')
     section.secondaryLink = link('Ya con prefijo', '/es/blog')
     const wrapper = await render(section, '/es')
@@ -351,7 +351,7 @@ describe('hero', () => {
   })
 
   it('keeps mailto links as they are and drops unsafe ones', async () => {
-    const section = sections.hero('centered') as Extract<PageSection, { __component: 'section.hero' }>
+    const section = sections.hero('centered')
     section.primaryLink = link('Write', 'mailto:hola@example.com')
     section.secondaryLink = link('Evil', '//evil.example.com')
     const wrapper = await render(section)
@@ -369,7 +369,10 @@ describe('hero', () => {
 
   // bogd3v/micelio-cms#460: a full-bleed hero reads `background`, and `media` in the shape stored before the field; the other variants read `media` only
   it('a full-bleed hero paints background, and media when it has no background', async () => {
-    const hero = (variant: 'centered' | 'split' | 'full-bleed', fields: Record<string, unknown>): PageSection => ({ ...sections.hero(variant), media: undefined, ...fields } as PageSection)
+    const hero = (variant: 'centered' | 'split' | 'full-bleed', fields: Record<string, unknown>): PageSection => {
+      const { media: _media, ...bare } = sections.hero(variant)
+      return { ...bare, ...fields }
+    }
     const painted = (wrapper: Awaited<ReturnType<typeof render>>): Array<string | undefined> => wrapper.findAll('.myc-section-media img').map(img => img.attributes('alt'))
     const both = { media: image('beside.png'), background: image('behind.png') }
 
@@ -441,7 +444,7 @@ describe('hero', () => {
 
 describe('media paths', () => {
   it('renders media from Strapi uploads and absolute URLs only', async () => {
-    const hero = (url: string): PageSection => ({ ...sections.hero('split'), media: image('x.png', { url }) } as PageSection)
+    const hero = (url: string): PageSection => ({ ...sections.hero('split'), media: image('x.png', { url }) })
     for (const url of ['/uploads/x.png', 'https://api.bogdev.com.co/uploads/x.png']) {
       expect((await render(hero(url))).find('.myc-section-media img').exists(), url).toBe(true)
     }
@@ -723,7 +726,7 @@ describe('post list', () => {
 
 describe('post list, #444', () => {
   const second: PostListItem = { ...post, id: 2, documentId: 'post-2', title: 'Water the pots', slug: 'water-the-pots', description: 'Twice a week.' }
-  const list = (fields: Record<string, unknown>): PageSection => ({ ...sections.postList('cards', [post, second]), ...fields }) as PageSection
+  const list = (fields: Record<string, unknown>): PageSection => ({ ...sections.postList('cards', [post, second]), ...fields })
 
   afterEach(async () => {
     await useNuxtApp().$i18n.setLocale('en')
@@ -1069,7 +1072,7 @@ describe('trusted media prefix', () => {
 })
 
 describe('presentation options', () => {
-  const optioned = (section: PageSection, options: Record<string, string>): PageSection => ({ ...section, ...options }) as PageSection
+  const optioned = (section: PageSection, options: Record<string, string>): PageSection => ({ ...section, ...options })
 
   it('writes the options a section exposes as data attributes on its root', async () => {
     const wrapper = await render(optioned(sections.featureGrid('grid'), { columns: '2', density: 'compact' }))

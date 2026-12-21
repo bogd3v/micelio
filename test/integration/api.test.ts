@@ -16,7 +16,7 @@ import { HASHED_TOKENS, startMockStrapi, WEBFINGER_JRD } from './mock-strapi'
 import { MOCK_REDIRECT_TARGET, MOCK_TRACKER_SCRIPT, startMockUmami } from './mock-umami'
 import { confirmationToken, resetCode, testUsers } from '../../e2e/fixtures/auth.mjs'
 import { pageFixtures } from '../../e2e/fixtures/pages.mjs'
-import { draftArticles, draftPage } from '../../e2e/fixtures/drafts.mjs'
+import { draftArticles as draftArticleFixtures, draftPage as draftPageFixture } from '../../e2e/fixtures/drafts.mjs'
 import { aboutSchema } from '~/schemas/blocks'
 import { commentSchema, commentsResponseSchema, commentTreeSchema } from '~/schemas/comments'
 import { draftListResponseSchema, draftPageResponseSchema } from '~/schemas/drafts'
@@ -33,6 +33,10 @@ import { renderSocialCard } from '../../server/lib/socialCard'
 import { DEFAULT_LAYOUT } from '../../modules/theme/constants'
 
 const SITE_URL = 'https://bogdev.test'
+
+// The drafts fixtures are plain JavaScript, and the tests read and write these fields of them: typed once, the same objects
+const draftPage = draftPageFixture as { slug: string, title: string, updatedAt: string }
+const draftArticles = draftArticleFixtures as Array<{ documentId: string, locale: string, updatedAt: string }>
 
 /** `$fetch` without the typed Nitro routes, whose type instantiation passes the compiler's depth limit in a file this long. */
 const $fetch = typedFetch as <T = unknown>(request: string, options?: FetchOptions) => Promise<T>
@@ -269,7 +273,7 @@ describe('content search', () => {
       documentId: 'doc-linux',
       slug: 'linux-server-hardening-guide',
       title: 'Linux Server Hardening Guide',
-      description: expect.any(String),
+      description: expect.any(String) as string,
       publishedAt: '2026-01-15T10:00:00.000Z',
       category: { slug: 'linux', name: 'Linux y código abierto' },
       matchedIn: 'content',
@@ -697,7 +701,7 @@ describe('HTTP methods', () => {
         res.on('data', (chunk: Buffer) => {
           body += chunk.toString()
         })
-        res.on('end', () => resolve({ status: res.statusCode ?? 0, allow: res.headers.allow as string | undefined, body }))
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, allow: res.headers.allow, body }))
       })
       req.on('error', reject)
       req.end()
@@ -1065,9 +1069,9 @@ describe('fields of an article that leave the server', () => {
     const article = mock.articles[0]!
     const original = { cover: article.cover, author: article.author, seo: article.seo, blocks: article.blocks, content: article.content }
     Object.assign(article, { internalNote: extras.internalNote, content: 'legacy body' })
-    article.cover = { ...article.cover!, ...extras } as NonNullable<typeof article.cover>
-    article.author = { ...article.author!, ...extras } as NonNullable<typeof article.author>
-    article.seo = { ...(article.seo ?? { id: 1, metaTitle: 't', metaDescription: 'd' }), metaSocial: [{ id: 1, socialNetwork: 'Twitter', title: 'x', description: 'y' }], ...extras } as NonNullable<typeof article.seo>
+    article.cover = { ...article.cover!, ...extras }
+    article.author = { ...article.author!, ...extras }
+    article.seo = { ...(article.seo ?? { id: 1, metaTitle: 't', metaDescription: 'd' }), metaSocial: [{ id: 1, socialNetwork: 'Twitter', title: 'x', description: 'y' }], ...extras }
     article.blocks = [...(article.blocks ?? []), { id: 99, __component: 'shared.unknown', secret: 'x' } as never]
     try {
       const post = await $fetch<Record<string, unknown>>(`/api/posts/${article.slug}`, { query: { locale: 'en' } })
@@ -1081,8 +1085,8 @@ describe('fields of an article that leave the server', () => {
         expect(text).not.toContain('legacy body')
       }
       expect(post).not.toHaveProperty('content')
-      expect(post).toMatchObject({ slug: article.slug, title: article.title, cover: { url: article.cover!.url }, author: { name: article.author!.name } })
-      expect(card).toMatchObject({ slug: article.slug, title: article.title, cover: { url: article.cover!.url } })
+      expect(post).toMatchObject({ slug: article.slug, title: article.title, cover: { url: article.cover.url }, author: { name: article.author.name } })
+      expect(card).toMatchObject({ slug: article.slug, title: article.title, cover: { url: article.cover.url } })
     } finally {
       Object.assign(article, original)
       delete (article as unknown as Record<string, unknown>).internalNote
@@ -1094,8 +1098,8 @@ describe('fields of an article that leave the server', () => {
     const originals = mock.articles.map(article => ({ article, cover: article.cover, author: article.author, content: article.content }))
     for (const { article } of originals) {
       Object.assign(article, { internalNote: extras.internalNote, content: 'legacy body' })
-      article.cover = { ...article.cover!, ...extras } as NonNullable<typeof article.cover>
-      article.author = { ...article.author!, ...extras } as NonNullable<typeof article.author>
+      article.cover = { ...article.cover!, ...extras }
+      article.author = { ...article.author!, ...extras }
     }
     // No locale: its own cache key, so the answer of the page tests below is not served from memory
     try {
@@ -1104,7 +1108,7 @@ describe('fields of an article that leave the server', () => {
       expect(posts.length).toBeGreaterThan(0)
       const text = JSON.stringify(posts)
       for (const value of [...Object.values(extras), 'legacy body']) expect(text).not.toContain(value)
-      expect(posts[0]).toMatchObject({ slug: expect.any(String), title: expect.any(String) })
+      expect(posts[0]).toMatchObject({ slug: expect.any(String) as string, title: expect.any(String) as string })
       expect(posts[0]).not.toHaveProperty('content')
     } finally {
       for (const { article, cover, author, content } of originals) {
@@ -1374,7 +1378,7 @@ describe('/api/theme/catalogue', () => {
 describe('/api/site', () => {
   it('merges Strapi\'s site-setting over app.config, reading it with the API token', async () => {
     const response = await fetch('/api/site?locale=es')
-    const site = await response.json()
+    const site: unknown = await response.json()
     expect(response.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600')
     expect(site).toMatchObject({
       name: 'Micelio',
@@ -2898,7 +2902,7 @@ describe('the weight of a draft (bogd3v/micelio#730)', () => {
   async function weigh(path: string, cookie: string, query = ''): Promise<{ response: Response, report?: WeightReport }> {
     const response = await fetch(`/api/preview/${path}/weight${query}`, { headers: { cookie, ...visitor() } })
     if (response.status !== 200) return { response }
-    const body = await response.json()
+    const body: unknown = await response.json()
     expect(weightReportResponseSchema.safeParse(body).error?.issues ?? []).toEqual([])
     return { response, report: (body as { data: WeightReport }).data }
   }
@@ -2982,7 +2986,7 @@ describe('the weight of a draft (bogd3v/micelio#730)', () => {
       draftPage.updatedAt = `2026-10-25T12:0${path === '/' ? 1 : 0}:00.000Z`
       mock.homePage.value = home
       const { report } = await weigh(PAGE, cookie, '?locale=en')
-      const expected = await measuredAsCi(new URL(path, useTestContext().url!).href)
+      const expected = await measuredAsCi(new URL(path, useTestContext().url).href)
       for (const name of ['htmlKb', 'cssKb', 'jsKb', 'fontKb'] as const) {
         expect(Math.abs(report![name] - expected[name]) / expected[name], `${name}: ${report![name]} against ${expected[name]}`).toBeLessThan(0.02)
       }
@@ -2996,7 +3000,7 @@ describe('the weight of a draft (bogd3v/micelio#730)', () => {
     const cookie = await pageGrant()
     expect((await fetch('/field-notes-draft')).status).toBe(404)
     const { report } = await weigh(PAGE, cookie, '?locale=en')
-    const url = new URL('/drafts/pages/doc-page-draft?locale=en', useTestContext().url!).href
+    const url = new URL('/drafts/pages/doc-page-draft?locale=en', useTestContext().url).href
     const page = await sentOverHttp(url, cookie)
     // The page the admin's frame receives carries the origin that may frame it in its payload; the render of the report is made in process from the draft the
     // route kept and carries none, as a published page has none (ADR 0019, amendment of 2026-10-25), so it is that much lighter and never heavier
@@ -3108,7 +3112,7 @@ describe('the weight of a draft (bogd3v/micelio#730)', () => {
       expect(response.headers.get('set-cookie')).toBeNull()
       expect(response.headers.get('content-security-policy') ?? '').toContain(FRAME_ANCESTORS_NONE)
       expect(response.headers.get('x-frame-options')).toBe('DENY')
-      const body = await response.json()
+      const body: unknown = await response.json()
       expect(weightReportResponseSchema.safeParse(body).error?.issues ?? []).toEqual([])
       const report = (body as { data: WeightReport }).data
       expect(report.blocks.length).toBeGreaterThanOrEqual(10)
@@ -3318,7 +3322,7 @@ describe('the weight of a draft (bogd3v/micelio#730)', () => {
       expect(asAdmin.headers.get('access-control-allow-origin')).toBe(ADMIN_ORIGIN)
       expect(asAdmin.headers.get('access-control-allow-credentials')).toBe('true')
       expect(asAdmin.headers.get('vary')).toContain('Origin')
-      const body = await asAdmin.json()
+      const body: unknown = await asAdmin.json()
       expect(weightReportResponseSchema.safeParse(body).error?.issues ?? []).toEqual([])
       // Same report as a request with no Origin: only who may read it changes
       const plain = await fetch(`/api/preview/${PAGE}/weight?locale=en&mode=static`, { headers: { cookie, ...visitor() } })

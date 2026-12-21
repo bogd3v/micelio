@@ -9,7 +9,7 @@ import { serveCategories } from './categoriesFixture'
 const requested: string[] = []
 
 registerEndpoint('/api/fediverse/stats', (event) => {
-  requested.push(String(getQuery(event).documentIds))
+  requested.push(String(getQuery<{ documentIds?: string }>(event).documentIds))
   return { 'doc-rag': { likes: 4, boosts: 1 } }
 })
 
