@@ -89,8 +89,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
-    "@micelio/eslint-config": "^0.2.11",
-    "@micelio/tsconfig": "^0.1.0",
+    "@micelio/eslint-config": "^0.3.0",
+    "@micelio/tsconfig": "^0.2.0",
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/test-utils": "^4.5.0",
     "@playwright/test": "1.63.0",
