@@ -45,7 +45,12 @@ export function locateBuiltInStore(starts: string[], fallback: string): string {
   throw new Error('The image has no built-in theme store: it was built without the theme module, or the store was removed')
 }
 
-function readIndex(storeDir: string): BuiltInIndex {
+/**
+ * Reads the store's `index.json` and checks it against its schema.
+ *
+ * @throws `Error` when the file is missing, is not JSON or does not match the schema (the message names the field).
+ */
+export function readBuiltInIndex(storeDir: string): BuiltInIndex {
   return Index.parse(JSON.parse(readFileSync(join(storeDir, BUILT_IN_INDEX), 'utf8')))
 }
 
@@ -60,7 +65,7 @@ function readIndex(storeDir: string): BuiltInIndex {
  * @throws `Error` naming `NUXT_PUBLIC_THEME` when the theme is not in the store or its entry fails verification.
  */
 export function loadDefaultTheme(storeDir: string, configured: unknown): BuiltInTheme {
-  const { buildTheme } = readIndex(storeDir)
+  const { buildTheme } = readBuiltInIndex(storeDir)
   const id = typeof configured === 'string' ? configured.trim() : ''
   if (id === '' || id === buildTheme) return loadBuiltInTheme(storeDir, buildTheme)
   try {
@@ -79,7 +84,7 @@ export function loadDefaultTheme(storeDir: string, configured: unknown): BuiltIn
  * @throws `Error` when the theme is not in the store or its entry fails verification.
  */
 export function loadBuiltInTheme(storeDir: string, id?: string): BuiltInTheme {
-  const index = readIndex(storeDir)
+  const index = readBuiltInIndex(storeDir)
   const wanted = id ?? index.buildTheme
   const listed = Object.hasOwn(index.themes, wanted) ? index.themes[wanted] : undefined
   if (listed === undefined) throw new Error(`Theme "${wanted}" is not in the built-in store; it holds: ${Object.keys(index.themes).join(', ')}`)
@@ -138,10 +143,10 @@ const Css = z.strictObject(Object.fromEntries(LAYOUT_REGIONS.map(region => [regi
 export function readInstallInputs(storeDir: string): InstallInputs {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the two members are read as `unknown` and parsed by their schemas on the next line
   const raw = JSON.parse(readFileSync(join(storeDir, INSTALL_INPUTS), 'utf8')) as { hooks?: unknown, layoutCss?: unknown }
-  return { coreBuild: readIndex(storeDir).coreBuild, hooks: parseHooks(raw.hooks), layoutCss: Css.parse(raw.layoutCss) }
+  return { coreBuild: readBuiltInIndex(storeDir).coreBuild, hooks: parseHooks(raw.hooks), layoutCss: Css.parse(raw.layoutCss) }
 }
 
 /** The themes of the built-in store with their versions and whether they ship code, for the status of the active theme. */
 export function listBuiltInThemes(storeDir: string): Array<{ id: string, version: string, code: boolean }> {
-  return Object.entries(readIndex(storeDir).themes).map(([id, listed]) => ({ id, version: listed.version, code: listed.code }))
+  return Object.entries(readBuiltInIndex(storeDir).themes).map(([id, listed]) => ({ id, version: listed.version, code: listed.code }))
 }
