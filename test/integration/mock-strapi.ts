@@ -54,6 +54,15 @@ interface MockFailures {
 
 type MockModules = Record<'newsletter' | 'comments' | 'accounts' | 'drafts' | 'fediverse' | 'search' | 'support', boolean>
 
+/** What the preview mock records of a call it answers (the mock is plain JavaScript, which types `calls` as `any[]`) */
+interface PreviewCall {
+  kind: string
+  authorization?: string
+  token?: string
+  grant?: string
+  query?: Record<string, unknown>
+}
+
 interface MockStrapiResult {
   server: Server
   url: string
@@ -74,7 +83,7 @@ interface MockStrapiResult {
   /** The `username` of the `fediverse` component site-setting answers with (the component is null when this is) */
   fediverseUsername: { value: string | null }
   /** The preview routes of the plugin: `issue` makes a one-use token, `calls` records what the frontend sent, `issueSystem` makes the system grant the plugin mints for itself, `state.permission` false makes both routes answer 403, `state.omitActor` makes the draft answer without `meta.actor` */
-  preview: ReturnType<typeof createPreviewMock>
+  preview: Omit<ReturnType<typeof createPreviewMock>, 'calls'> & { calls: PreviewCall[] }
   /** The redirects route of the plugin: `state.rows` is the list it serves, `state.failing` a status it answers instead (0: none), `calls` what the frontend asked with. Its requests are not in `requests` */
   redirects: ReturnType<typeof createRedirectsMock>
   users: Array<{ id: number, username: string, email: string, password: string, confirmed: boolean, role: string }>
@@ -505,6 +514,13 @@ function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   })
 }
 
+/** A query value or a body field as the text `String()` made of it, with an object (which has none) as the empty string */
+function textOf(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.join(',')
+  return typeof value === 'number' || typeof value === 'boolean' ? String(value) : ''
+}
+
 function sendJson(res: ServerResponse, statusCode: number, payload: unknown): void {
   res.writeHead(statusCode, { 'Content-Type': 'application/json' })
   res.end(JSON.stringify(payload))
@@ -560,7 +576,7 @@ export async function startMockStrapi(): Promise<MockStrapiResult> {
   const preview = createPreviewMock({ apiToken: 'test-api-token' })
   const redirects = createRedirectsMock({ apiToken: 'test-api-token' })
 
-  const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+  const handleRequest = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const method = req.method || 'GET'
     const url = new URL(req.url || '/', 'http://127.0.0.1')
     const query = qs.parse(url.searchParams.toString(), { depth: 20 })
@@ -607,13 +623,13 @@ export async function startMockStrapi(): Promise<MockStrapiResult> {
       return
     }
 
-    const previewed = preview.handle(method, url.pathname, query, req.headers, body)
+    const previewed = preview.handle(method, url.pathname, query, req.headers, body) as { status: number, body: unknown } | null | undefined
     if (previewed) {
       sendJson(res, previewed.status, previewed.body)
       return
     }
 
-    const drafts = draftsMock.handle(method, url.pathname, query, req.headers)
+    const drafts = draftsMock.handle(method, url.pathname, query, req.headers) as { status: number, body: Record<string, unknown> } | null | undefined
     if (drafts) {
       const rows = url.pathname === '/api/articles/drafts' && Array.isArray((drafts.body as { data?: unknown }).data)
       sendJson(res, drafts.status, rows ? { ...drafts.body, data: (drafts.body as { data: object[] }).data.map(row => ({ ...row, ...leaks.draftRow })) } : drafts.body)
@@ -621,7 +637,7 @@ export async function startMockStrapi(): Promise<MockStrapiResult> {
     }
 
     if (method === 'GET' && url.pathname === '/api/articles/search') {
-      const term = String(query.q ?? '').toLowerCase()
+      const term = textOf(query.q).toLowerCase()
       if (term === 'fail-search') {
         sendJson(res, 500, { data: null, error: { status: 500, name: 'InternalServerError', message: 'Internal Server Error' } })
         return
@@ -875,7 +891,7 @@ export async function startMockStrapi(): Promise<MockStrapiResult> {
     }
 
     if (method === 'GET' && url.pathname === '/api/fediverse/articles/stats') {
-      const ids = String(query.documentIds ?? '').split(',')
+      const ids = textOf(query.documentIds).split(',')
       if (ids.includes('doc-broken')) {
         sendJson(res, 500, { data: null, error: { status: 500, name: 'InternalServerError', message: 'Internal Server Error' } })
         return
@@ -925,7 +941,7 @@ export async function startMockStrapi(): Promise<MockStrapiResult> {
         ...blogComment,
         id: 207,
         documentId: 'comment-new',
-        content: String(body?.content ?? ''),
+        content: textOf(body?.content),
         author: { id: author.id, name: author.name, email: author.email },
         // A reply answers with its whole parent, author email included, as the comments plugin does
         ...(body?.threadOf ? { threadOf: flatComments.find(comment => comment.id === Number(body.threadOf)) ?? null } : {}),
@@ -1041,6 +1057,9 @@ export async function startMockStrapi(): Promise<MockStrapiResult> {
     }
 
     sendJson(res, 404, { error: { status: 404, message: 'Not found' } })
+  }
+  const server = createServer((req, res) => {
+    void handleRequest(req, res)
   })
 
   return new Promise((resolve) => {

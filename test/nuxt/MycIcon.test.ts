@@ -5,13 +5,13 @@ import { iconSprite, iconSymbol } from '~/helpers/icons'
 import type { IconRequest } from '~/interfaces/icons'
 
 // What a server render has: the request's context, which the composable writes the used names into
-const { context } = vi.hoisted(() => ({ context: { value: {} as Record<string, unknown> } }))
+const { context } = vi.hoisted((): { context: { value: Record<string, unknown> } } => ({ context: { value: {} } }))
 mockNuxtImport('useRequestEvent', () => () => ({ context: context.value }))
 
 describe('MycIcon', () => {
   it('renders a use of the sprite, aria-hidden without a label and named with one', async () => {
     const decorative = await mountSuspended(MycIcon, { props: { name: 'map-pin' } })
-    expect(decorative.element.tagName.toLowerCase()).toBe('svg')
+    expect((decorative.element as Element).tagName.toLowerCase()).toBe('svg')
     expect(decorative.get('use').attributes('href')).toBe('#myc-i-map-pin')
     expect(decorative.attributes('aria-hidden')).toBe('true')
     expect(decorative.attributes('role')).toBeUndefined()

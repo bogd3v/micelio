@@ -18,7 +18,7 @@ registerEndpoint('/api/categories', (event) => {
 registerEndpoint('/api/tags', () => [])
 
 afterEach(() => {
-  clearError()
+  void clearError()
   postQueries.length = 0
   categoryQueries.length = 0
 })

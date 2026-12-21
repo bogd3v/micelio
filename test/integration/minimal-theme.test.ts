@@ -6,6 +6,7 @@ import { createServer } from 'node:net'
 import type { AddressInfo } from 'node:net'
 import { delimiter, join } from 'node:path'
 import { fetch, setup, useTestContext } from '@nuxt/test-utils/e2e'
+import { parseJson } from '../../e2e/fixtures/json'
 import { parseHooks } from '../../modules/theme/hooks'
 import { installIsolated } from '../../modules/theme/install/isolated'
 import { readInstallInputs } from '../../server/lib/builtInStore'
@@ -244,7 +245,7 @@ describe('the theme store variables, on the one build', () => {
       const inputs = readInstallInputs(join(built, 'store'))
       const expected = (JSON.parse(readFileSync(join(built, 'store/index.json'), 'utf8')) as { themes: Record<string, { digest: string }> }).themes['data-only']!.digest
       // The inputs the build wrote are what a server install compiles with, so the same theme gives the same bytes
-      expect(parseHooks(JSON.parse(readFileSync(join(built, 'store/install-inputs.json'), 'utf8')).hooks)).toEqual(inputs.hooks)
+      expect(parseHooks(parseJson<{ hooks: unknown }>(readFileSync(join(built, 'store/install-inputs.json'), 'utf8')).hooks)).toEqual(inputs.hooks)
       const result = await installIsolated({ kind: 'folder', dir: join(process.cwd(), 'test/fixtures/themes/data-only') }, { storeDir, hooks: inputs.hooks, coreBuild: inputs.coreBuild, layoutCss: inputs.layoutCss, allowCode: true, buildChecksOnly: true }, { worker: join(built, 'worker.mjs') })
       expect(result.digest).toBe(expected)
     } finally {

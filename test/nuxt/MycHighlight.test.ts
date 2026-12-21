@@ -1,15 +1,16 @@
 import { describe, it, expect } from 'vitest'
+import type { Component } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import MycHighlight from '~/components/myc/MycHighlight.vue'
 import { withoutUndefined } from '~/helpers/site'
 
 async function render(text: string, query?: string): Promise<HTMLElement> {
   const wrapper = await mountSuspended({
-    components: { MycHighlight },
+    components: { MycHighlight: MycHighlight as Component },
     props: { text: String, query: String },
     template: '<p><MycHighlight :text="text" :query="query" /></p>',
-  }, { props: withoutUndefined({ text, query }) })
-  return wrapper.element as HTMLElement
+  }, { props: withoutUndefined({ text, query }) }) as { element: HTMLElement }
+  return wrapper.element
 }
 
 describe('MycHighlight', () => {

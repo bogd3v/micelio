@@ -8,7 +8,7 @@ describe('MycCategoryTag', () => {
 
   it('shows the CMS name with the color of its position', async () => {
     const wrapper = await mountSuspended(MycCategoryTag, { props: { category: 'kitchen' } })
-    expect(wrapper.element.tagName).toBe('SPAN')
+    expect((wrapper.element as Element).tagName).toBe('SPAN')
     await vi.waitFor(() => expect(wrapper.text()).toBe('Kitchen'))
     expect(wrapper.attributes('style')).toContain('--tag-color: var(--category-2)')
     expect(wrapper.get('.myc-tag-dot').attributes('aria-hidden')).toBe('true')
@@ -37,7 +37,7 @@ describe('MycCategoryTag', () => {
       props: { category: 'garden', href: '/blog/category/garden' },
       slots: { default: () => 'Plants' },
     })
-    expect(wrapper.element.tagName).toBe('A')
+    expect((wrapper.element as Element).tagName).toBe('A')
     expect(wrapper.attributes('href')).toBe('/blog/category/garden')
     expect(wrapper.text()).toBe('Plants')
   })

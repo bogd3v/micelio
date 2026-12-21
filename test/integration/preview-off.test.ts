@@ -3,6 +3,8 @@ import { fetch, setup } from '@nuxt/test-utils/e2e'
 import { draftPage } from '../../e2e/fixtures/drafts.mjs'
 import { startMockStrapi } from './mock-strapi'
 
+const draftVersion = (draftPage as { updatedAt: string }).updatedAt
+
 // A server with no NUXT_PREVIEW_ADMIN_ORIGIN has no preview (ADR 0019, section 5): the default, and what an operator who never asked for it gets
 const mock = await startMockStrapi()
 process.env.NUXT_PUBLIC_STRAPI_URL = mock.url
@@ -65,7 +67,7 @@ describe('a server with the preview off', () => {
 
   it('sends no Access-Control header on the weight route, whatever the Origin, for a cookie or a system grant', async () => {
     const cookie = '__Host-micelio_preview=preview-grant-1-yyyyyyyyyyyyyyyyyyyyyyyy'
-    const grant = mock.preview.issueSystem({ kind: 'page', documentId: 'doc-page-draft', locale: 'en', version: draftPage.updatedAt })
+    const grant = mock.preview.issueSystem({ kind: 'page', documentId: 'doc-page-draft', locale: 'en', version: draftVersion })
     for (const origin of ['https://cms.off.test', 'https://evil.test']) {
       for (const headers of [{ cookie }, { 'x-micelio-preview-grant': grant }] as Record<string, string>[]) {
         const response = await fetch('/api/preview/api%3A%3Apage.page/doc-page-draft/weight?locale=en&mode=static', { headers: { ...headers, origin } })
@@ -77,7 +79,7 @@ describe('a server with the preview off', () => {
 
   // A system grant frames nothing, so the budget is measured at publish whatever the operator chose for the admin (ADR 0019, amendment of 2026-10-25)
   it('still measures a draft for a system grant, frames nothing, and keeps the draft routes closed to it', async () => {
-    const grant = mock.preview.issueSystem({ kind: 'page', documentId: 'doc-page-draft', locale: 'en', version: draftPage.updatedAt })
+    const grant = mock.preview.issueSystem({ kind: 'page', documentId: 'doc-page-draft', locale: 'en', version: draftVersion })
     mock.preview.calls.length = 0
     const weight = await fetch('/api/preview/api%3A%3Apage.page/doc-page-draft/weight?locale=en&mode=static', { headers: { 'x-micelio-preview-grant': grant } })
     expect(weight.status).toBe(200)
@@ -86,7 +88,7 @@ describe('a server with the preview off', () => {
     expect(((await weight.json()) as { data: { blocks: unknown[] } }).data.blocks.length).toBeGreaterThan(5)
     // The CMS was asked once: the renders read the copy the route kept
     expect(mock.preview.calls).toHaveLength(1)
-    const again = mock.preview.issueSystem({ kind: 'page', documentId: 'doc-page-draft', locale: 'en', version: draftPage.updatedAt })
+    const again = mock.preview.issueSystem({ kind: 'page', documentId: 'doc-page-draft', locale: 'en', version: draftVersion })
     for (const path of ['/api/drafts/pages/doc-page-draft?locale=en', '/drafts/pages/doc-page-draft?locale=en']) {
       const response = await fetch(path, { headers: { 'x-micelio-preview-grant': again, 'cookie': `__Host-micelio_preview=${again}` } })
       expect(response.status, path).toBe(404)

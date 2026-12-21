@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 import type { PropType } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { VueWrapper } from '@vue/test-utils'
 import { PREVIEW_REPORT_INTERVAL_MS } from '~/constants/preview'
 import type { PageSection, PreviewFrame } from '~/interfaces'
 
 /** Mounts the component and waits for the bridge `usePreviewFrame` loads with `import()` once mounted. */
-async function mountLoaded(...args: Parameters<typeof mountSuspended>): Promise<Awaited<ReturnType<typeof mountSuspended>>> {
+async function mountLoaded(...args: Parameters<typeof mountSuspended>): Promise<VueWrapper> {
   const wrapper = await mountSuspended(...args)
   await vi.dynamicImportSettled()
   return wrapper
@@ -194,7 +196,7 @@ describe('usePreviewFrame with blocks', () => {
   })
   let original: PropertyDescriptor | undefined
   let observers: Array<{ callback: () => void, targets: Element[] }>
-  let warn: ReturnType<typeof vi.spyOn>
+  let warn: MockInstance<typeof console.warn>
   const disconnect = vi.fn()
 
   const Blocks = defineComponent({

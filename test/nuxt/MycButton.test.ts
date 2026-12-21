@@ -5,7 +5,7 @@ import MycButton from '~/components/myc/MycButton.vue'
 describe('MycButton', () => {
   it('renders a primary button by default', async () => {
     const wrapper = await mountSuspended(MycButton, { slots: { default: () => 'Leer' } })
-    expect(wrapper.element.tagName).toBe('BUTTON')
+    expect((wrapper.element as Element).tagName).toBe('BUTTON')
     expect(wrapper.attributes('type')).toBe('button')
     expect(wrapper.classes()).toEqual(['myc-btn', 'myc-btn-primary'])
     expect(wrapper.find('.myc-btn-arrow').exists()).toBe(false)
@@ -27,7 +27,7 @@ describe('MycButton', () => {
       props: { href: '/blog', variant: 'secondary' },
       slots: { default: () => 'Blog' },
     })
-    expect(wrapper.element.tagName).toBe('A')
+    expect((wrapper.element as Element).tagName).toBe('A')
     expect(wrapper.attributes('href')).toBe('/blog')
     expect(wrapper.classes()).toContain('myc-btn-secondary')
   })
