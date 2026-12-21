@@ -80,16 +80,32 @@ function chunksOf(bytes: ArrayBuffer): Chunks | string {
   return json && typeof json === 'object' ? { json, bin } : UNREADABLE
 }
 
-/** Width and height of a PNG or JPEG, from its header; undefined for any other format. */
+/**
+ * Width and height of a PNG or JPEG, from its header; undefined for any other format. A JPEG's frame header is searched for as
+ * libjpeg searches for it (ITU-T T.81 B.1.1.2 and `next_marker`), never more strictly than a browser: Firefox also reads the
+ * reserved markers (02 to BF, DE, DF, F0 to FD) as having no length and decodes the image, while Chromium and WebKit decode no
+ * JPEG with one, so they are read as Firefox reads them. A JPEG with no frame header before EOI, SOS or its end gives no size and
+ * `glbProblem()` leaves it to the byte cap: it declares no dimensions to decode, and refusing it would give the poster for a model
+ * that renders without one broken texture.
+ */
 export function imageSize(image: Uint8Array): [number, number] | undefined {
   const view = new DataView(image.buffer, image.byteOffset, image.byteLength)
   if (image.length >= 24 && view.getUint32(0) === 0x89504E47 && view.getUint32(12) === 0x49484452) return [view.getUint32(16), view.getUint32(20)]
   if (image.length > 4 && view.getUint16(0) === 0xFFD8) {
-    for (let offset = 2; offset + 9 < image.length;) {
-      if (image[offset] !== 0xFF) return undefined
-      const marker = image[offset + 1]!
-      if (marker >= 0xC0 && marker <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(marker)) return [view.getUint16(offset + 7), view.getUint16(offset + 5)]
-      offset += 2 + view.getUint16(offset + 2)
+    for (let offset = 2; offset < image.length;) {
+      // Any byte before the next 0xFF is skipped, then the whole run of 0xFF (fill bytes).
+      if (image[offset++] !== 0xFF) continue
+      while (image[offset] === 0xFF) offset++
+      const marker = image[offset++] ?? 0xD9
+      if (marker === 0xD9 || marker === 0xDA) return undefined
+      // No length follows: FF 00 (not a marker), TEM, the reserved markers, RST0 to RST7 and SOI.
+      if (marker < 0xC0 || (marker >= 0xD0 && marker <= 0xD8) || marker === 0xDE || marker === 0xDF || (marker >= 0xF0 && marker <= 0xFD)) continue
+      if (marker >= 0xC0 && marker <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(marker)) {
+        return offset + 7 <= image.length ? [view.getUint16(offset + 5), view.getUint16(offset + 3)] : undefined
+      }
+      if (offset + 2 > image.length) return undefined
+      // A length of 0 or 1 counts as 2: the bytes of such a length are not 0xFF, so the search passes over them.
+      offset += view.getUint16(offset)
     }
   }
   return undefined
