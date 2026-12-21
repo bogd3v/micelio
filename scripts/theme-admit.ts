@@ -5,6 +5,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
 import { assembleReport, reportSummary } from '../modules/theme/admission/collect'
 import type { PerformanceInput } from '../modules/theme/admission/collect'
 import { hasCode, ownBuildReason } from '../modules/theme/admission/plan'
@@ -23,7 +24,7 @@ import { formatContractVersion } from '../modules/theme/version'
 import { errorMessage, fieldOf } from '../modules/theme/fields'
 import pkg from '../package.json'
 import budgets from './perf/budgets.json'
-import { loadDefaultTheme } from '../server/lib/builtInStore'
+import { loadDefaultTheme, readBuiltInIndex } from '../server/lib/builtInStore'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 // The neutral data-only theme (one mode, no slots, default layout) the shared core build is made with: a theme with the same id replaces it
@@ -167,8 +168,12 @@ function storeOf(output: string): string {
 function readIndex(store: string): BuiltInIndex {
   const file = join(store, BUILT_IN_INDEX)
   if (!existsSync(file)) throw new Error(`${file} is missing: the output folder is not a core build`)
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- read unchecked, as before: `install` calls `loadDefaultTheme`, which applies the schema, only after it has written its entry, and `buildInfo` copies `coreBuild` unchecked
-  return JSON.parse(readFileSync(file, 'utf8')) as BuiltInIndex
+  try {
+    return readBuiltInIndex(store)
+  } catch (error) {
+    const reason = error instanceof z.ZodError ? z.prettifyError(error) : errorMessage(error)
+    throw new Error(`${file} is not a valid built-in theme index: ${reason}`, { cause: error })
+  }
 }
 
 /**
