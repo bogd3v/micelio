@@ -82,6 +82,28 @@ describe('modelSource', () => {
 const bytes = (buffer: Buffer): ArrayBuffer => buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer
 const POSITIONS = { componentType: 5126, type: 'VEC3' }
 
+const JSON_TYPE = 0x4E4F534A
+const BIN_TYPE = 0x004E4942
+
+/** A chunk as it is written: the declared length is the length of `data`, and nothing is padded. */
+function chunk(type: number, data: Uint8Array): Buffer {
+  const head = Buffer.alloc(8)
+  head.writeUInt32LE(data.length, 0)
+  head.writeUInt32LE(type, 4)
+  return Buffer.concat([head, data])
+}
+
+function jsonChunk(gltf: object): Buffer {
+  const text = JSON.stringify(gltf)
+  return chunk(JSON_TYPE, Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4)))
+}
+
+/** A .glb made of these chunks, in this order. */
+function glbOf(...chunks: Buffer[]): ArrayBuffer {
+  const body = Buffer.concat(chunks)
+  return bytes(Buffer.concat([glb({ length: 12 + body.length }), body]))
+}
+
 describe('glbProblem', () => {
   it('lets the fixtures through: a plain triangle and one with an embedded PNG', () => {
     expect(glbProblem(bytes(triangleGlb()))).toBeUndefined()
@@ -131,6 +153,43 @@ describe('glbProblem', () => {
     const text = Buffer.from(triangleGlb())
     text.fill(0x7B, 20, 24)
     expect(glbProblem(bytes(text))).toBe('unreadable glTF JSON')
+  })
+
+  it('refuses a file with more than one JSON chunk', () => {
+    const fine = jsonChunk({ asset: { version: '2.0' } })
+    const refused = jsonChunk({ asset: { version: '2.0' }, buffers: [{ uri: 'model.bin', byteLength: 3 }] })
+    expect(glbProblem(glbOf(fine))).toBeUndefined()
+    expect(glbProblem(glbOf(refused))).toBe('a buffer outside the file')
+    for (const [first, second] of [[fine, refused], [refused, fine], [fine, fine]] as const) {
+      expect(glbProblem(glbOf(first, second))).toBe('more than one JSON chunk')
+    }
+  })
+
+  it('finds the chunks as three.js does, without padding between them', () => {
+    const second = jsonChunk({ asset: { version: '1.0' } })
+    // Three.js reads: one byte, 11 bytes, then `second`. Rounding lengths up to 4 reads instead: the one byte and its
+    // padding, an empty chunk, then one chunk of an unknown type that covers `second`.
+    const hiding = Buffer.alloc(8)
+    hiding.writeUInt32LE(second.length, 0)
+    hiding.writeUInt32LE(0x32535458, 4)
+    const file = glbOf(
+      jsonChunk({ asset: { version: '2.0' } }),
+      chunk(0x31535458, Buffer.alloc(1)),
+      chunk(0x01000000, Buffer.concat([Buffer.alloc(3), hiding])),
+      second,
+    )
+    expect(glbProblem(file)).toBe('more than one JSON chunk')
+  })
+
+  it('reads embedded images from the last BIN chunk', () => {
+    const small = noisePng(8, 8)
+    const large = Buffer.from(small)
+    large.writeUInt32BE(40_000, 16)
+    large.writeUInt32BE(40_000, 20)
+    const json = jsonChunk({ images: [{ bufferView: 0 }], bufferViews: [{ buffer: 0, byteLength: small.length }] })
+    expect(glbProblem(glbOf(json, chunk(BIN_TYPE, large)))).toBe('image too large')
+    expect(glbProblem(glbOf(json, chunk(BIN_TYPE, small), chunk(BIN_TYPE, large)))).toBe('image too large')
+    expect(glbProblem(glbOf(json, chunk(BIN_TYPE, large), chunk(BIN_TYPE, small)))).toBeUndefined()
   })
 })
 
