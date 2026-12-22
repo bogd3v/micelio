@@ -17,7 +17,7 @@ const image = { url: '/uploads/a.png', width: 800, height: 600, mime: 'image/png
 
 describe('the vocabulary', () => {
   // The copy of contract/options.ts of micelio-plugin-core (docs/blocks.md there): names, values, order and defaults
-  it('is the plugin\'s: ten names, their values in order and their defaults', () => {
+  it('is the plugin\'s: eleven names, their values in order and their defaults', () => {
     expect(Object.fromEntries(BLOCK_OPTION_NAMES.map(name => [name, [BLOCK_OPTIONS[name].values, BLOCK_OPTIONS[name].default]]))).toEqual({
       layout: [['centered', 'split', 'stacked'], 'centered'],
       width: [['prose', 'wide', 'full'], 'prose'],
@@ -29,6 +29,7 @@ describe('the vocabulary', () => {
       height: [['s', 'm', 'l', 'full'], 'm'],
       iconStyle: [['outline', 'filled'], 'outline'],
       iconPosition: [['start', 'end', 'only'], 'start'],
+      treatment: [['original', 'monochrome'], 'original'],
     })
   })
 
@@ -225,7 +226,12 @@ describe('the theme contract', () => {
   it('implements 2.2 and names the seven new hooks as the additions of 2.1', () => {
     expect(CONTRACT_VERSION).toEqual({ major: 2, minor: 6 })
     expect(CONTRACT_ADDITIONS.filter(addition => addition.minor === 1 && addition.kind === 'hook').map(addition => addition.name).sort())
-      .toEqual(rendered.filter(name => name !== 'layout').map(name => `data-${name}`).sort())
+      .toEqual(rendered.filter(name => name !== 'layout' && name !== 'treatment').map(name => `data-${name}`).sort())
+  })
+
+  // The maintainer's decision of 2026-12-21: the hook belongs to 2.6, the minor of the declarative slots
+  it('names data-treatment as an addition of 2.6', () => {
+    expect(CONTRACT_ADDITIONS.filter(addition => addition.name === 'data-treatment')).toEqual([{ minor: 6, kind: 'hook', name: 'data-treatment' }])
   })
 
   it('lists every value of every option under its data attribute', () => {
@@ -298,6 +304,21 @@ describe('the testimonials block', () => {
     expect(optionAttributes(parsed as { __component: string })).toEqual({ 'data-columns': '2' })
     const css = read('app/assets/css/components/section-options.css').replace(/\/\*[\s\S]*?\*\//g, '')
     expect(css).toContain('[data-section="testimonials"][data-variant="grid"]):not([data-columns="3"])[data-columns] .myc-section-items')
+  })
+})
+
+describe('the logo-cloud block', () => {
+  // micelio-cms#455: `treatment` joins the options of `logo-cloud`, the only block that offers it
+  it('keeps a stored treatment, drops an unknown one and treats null as absent', () => {
+    const stored = { __component: 'section.logo-cloud', variant: 'row', logos: [{ image, name: 'Seeds' }] }
+    for (const treatment of ['original', 'monochrome']) {
+      const parsed = parseSection({ ...stored, treatment }, context)
+      expect(parsed).toMatchObject({ treatment })
+      expect(pageSectionSchema.safeParse(parsed).data).toMatchObject({ treatment })
+    }
+    for (const treatment of [null, 'sepia']) expect((parseSection({ ...stored, treatment }, context) as { treatment?: string }).treatment).toBeUndefined()
+    expect(pageSectionSchema.safeParse({ ...parseSection(stored, context), treatment: 'sepia' }).success).toBe(false)
+    expect(Object.keys(BLOCK_EXPOSES).filter(uid => exposedOptions(uid).includes('treatment'))).toEqual(['section.logo-cloud'])
   })
 })
 

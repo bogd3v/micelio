@@ -49,6 +49,17 @@ test('the specimen hero shows its badge with a decorative icon, and the full-ble
   await expect(heroes.and(page.locator('[data-variant="full-bleed"]')).locator(':scope > .myc-section-media img')).toBeVisible()
 })
 
+test('the specimen logo clouds show both treatments: no filter on the row, gray on the marquee', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const clouds = page.locator('.myc-specimen-group[data-section="page-logo-cloud"] section.myc-section[data-section="logo-cloud"]')
+  for (const [variant, treatment, filter] of [['row', 'original', 'none'], ['marquee', 'monochrome', 'grayscale(1)']] as const) {
+    const cloud = clouds.and(page.locator(`[data-variant="${variant}"]`))
+    await expect(cloud).toHaveAttribute('data-treatment', treatment)
+    const filters = await cloud.locator('img').evaluateAll(images => images.map(image => getComputedStyle(image).filter))
+    expect(new Set(filters)).toEqual(new Set([filter]))
+  }
+})
+
 test('shows the code block with its file name, a marked line, a caption and the colors of the code roles', async ({ page }) => {
   await page.goto('/_theme', { waitUntil: 'networkidle' })
   const figure = page.locator('[data-section="prose"] figure.myc-code', { has: page.locator('.myc-code-filename', { hasText: 'slugify.ts' }) }).filter({ has: page.locator('figcaption') })

@@ -68,6 +68,7 @@ function showcaseSections(es, landing) {
       id: 5,
       __component: 'section.logo-cloud',
       variant: 'row',
+      treatment: 'monochrome',
       title: t('Friends of the garden', 'Amigos de la huerta'),
       logos: [
         { id: 1, image: media(105, 'logo-circle.svg', { mime: 'image/svg+xml', width: 120, height: 40 }), name: 'Circle Seeds', url: 'https://circle.example.com' },
@@ -349,7 +350,7 @@ export const blockValueCases = [
   ['feature-grid', {}], ['feature-grid', { columns: '2' }], ['feature-grid', { columns: '4' }], ['feature-grid', { density: 'compact' }], ['feature-grid', { align: 'center' }], ['feature-grid', { tone: 'raised' }], ['feature-grid', { tone: 'accent' }],
   ['showcase', {}], ['showcase', { ratio: '4:3' }], ['showcase', { ratio: '1:1' }], ['showcase', { ratio: 'auto' }], ['showcase', { align: 'center' }], ['showcase', { tone: 'raised' }], ['showcase', { tone: 'accent' }],
   ['stats', {}], ['stats', { columns: '2' }], ['stats', { columns: '4' }], ['stats', { align: 'center' }], ['stats', { tone: 'raised' }], ['stats', { tone: 'accent' }],
-  ['logo-cloud', {}], ['logo-cloud', { columns: '2' }], ['logo-cloud', { columns: '4' }], ['logo-cloud', { columns: '6' }], ['logo-cloud', { density: 'compact' }], ['logo-cloud', { align: 'center' }], ['logo-cloud', { tone: 'raised' }], ['logo-cloud', { tone: 'accent' }],
+  ['logo-cloud', {}], ['logo-cloud', { columns: '2' }], ['logo-cloud', { columns: '4' }], ['logo-cloud', { columns: '6' }], ['logo-cloud', { density: 'compact' }], ['logo-cloud', { align: 'center' }], ['logo-cloud', { tone: 'raised' }], ['logo-cloud', { tone: 'accent' }], ['logo-cloud', { treatment: 'monochrome' }],
   ['testimonials', {}], ['testimonials', { layout: 'stacked' }], ['testimonials', { layout: 'split' }], ['testimonials', { density: 'compact' }], ['testimonials', { align: 'center' }], ['testimonials', { tone: 'raised' }], ['testimonials', { tone: 'accent' }],
   ['testimonials-wall', {}], ['testimonials-wall', { columns: '2' }], ['testimonials-wall', { columns: '4' }],
   ['pricing', {}], ['pricing', { columns: '2' }], ['pricing', { columns: '4' }], ['pricing', { align: 'center' }], ['pricing', { tone: 'raised' }], ['pricing', { tone: 'accent' }],
@@ -367,7 +368,7 @@ export const blockValueCases = [
   ['post-list', {}, false, LISTS_PAGE], ['post-list', { align: 'center' }, false, LISTS_PAGE], ['post-list', { tone: 'raised' }, false, LISTS_PAGE], ['post-list', { tone: 'accent' }, false, LISTS_PAGE],
   // The default value of each option, stored as Strapi stores it: it must look like the plain twin
   ['hero-split', { layout: 'centered', tone: 'default', height: 'm' }, true], ['feature-grid', { columns: '3', density: 'comfortable' }, true], ['showcase', { ratio: '16:9' }, true],
-  ['stats', { columns: '3', align: 'start', tone: 'default' }, true], ['logo-cloud', { columns: '3', density: 'comfortable' }, true], ['testimonials', { layout: 'centered', density: 'comfortable' }, true],
+  ['stats', { columns: '3', align: 'start', tone: 'default' }, true], ['logo-cloud', { columns: '3', density: 'comfortable', treatment: 'original' }, true], ['testimonials', { layout: 'centered', density: 'comfortable' }, true],
   ['testimonials-wall', { columns: '3' }, true],
   ['pricing', { columns: '3' }, true], ['faq', { density: 'comfortable' }, true], ['cta-card', { layout: 'centered', align: 'start', tone: 'default' }, true],
   ['post-list', { density: 'comfortable' }, true], ['newsletter', { align: 'start', tone: 'default' }, true], ['rich-text', { width: 'prose' }, true], ['gallery', { width: 'prose', density: 'comfortable' }, true],

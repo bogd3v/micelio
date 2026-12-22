@@ -1,6 +1,6 @@
-/* Presentation options of the sections (#731): data-layout, data-width, data-columns, data-density, data-align, data-tone, data-ratio and
-   data-height on the root of a section (stacked and height have no rule yet). An absent attribute is the section's own look, and so is the default value of each option
-   (centered, prose, 3, comfortable, start, default, 16:9, m): Strapi stores the default on a new entry, and that block must look as it
+/* Presentation options of the sections (#731): data-layout, data-width, data-columns, data-density, data-align, data-tone, data-ratio,
+   data-height and data-treatment on the root of a section (stacked and height have no rule yet). An absent attribute is the section's own look, and so is the default value of each option
+   (centered, prose, 3, comfortable, start, default, 16:9, m, original): Strapi stores the default on a new entry, and that block must look as it
    does today, so a default value has no rule here. The rules below come last in the layer, so an option wins over the variant.
    A theme restyles any value in its own layer (docs/themes/reference/hooks.md). */
 
@@ -129,4 +129,10 @@
 
 [data-section][data-ratio]:not([data-ratio="16:9"]) .myc-section-media :is(picture, img, video) {
     height: 100%;
+}
+
+/* Treatment: original is the default and has no rule (a theme's own rule still applies). The logo stays an image, so a filter takes its colors out: grays keep any file readable,
+   where a flat silhouette would turn a logo with an opaque background into a solid box */
+[data-section="logo-cloud"][data-treatment="monochrome"] .myc-section-media img {
+    filter: grayscale(1);
 }

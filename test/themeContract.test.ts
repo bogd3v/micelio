@@ -209,7 +209,7 @@ describe('contract minor versions (ADR 0008, decision 2)', () => {
     expect(contractUsageProblems(installed(m => (m.contract = '2.4')), hooks)).toEqual([])
   })
 
-  // Contract 2.6 (#1030; ADR 0005, section 4, amendment of 2026-12-01, point 10): a slot filled with files, `mark` or one of the seven hooks
+  // Contract 2.6 (#1030; ADR 0005, section 4, amendment of 2026-12-01, point 10): a slot filled with files, `mark` or one of its hooks
   const DRAWING = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><path d="M0 0H9"/></svg>'
   const MARK_SVG = 'slots/ThemeMark.svg'
   const MARKER_CSS = { 'slots/ThemeProgressMarker.css': '.minor-marker { color: red }' }
@@ -237,7 +237,7 @@ describe('contract minor versions (ADR 0008, decision 2)', () => {
     expect(declaring('2.6')).toEqual([])
   })
 
-  it.each(['[data-slot="ThemeHero"]', '[data-compact]', '[data-placement="footer"]', '[data-context="header"]', '[data-category="software"]', '[data-index="1"]', '.myc-progress-marker'])('asks for 2.6 from a theme whose CSS selects %s', (selector) => {
+  it.each(['[data-slot="ThemeHero"]', '[data-compact]', '[data-placement="footer"]', '[data-context="header"]', '[data-category="software"]', '[data-index="1"]', '.myc-progress-marker', '[data-treatment="monochrome"]'])('asks for 2.6 from a theme whose CSS selects %s', (selector) => {
     const files = { 'theme.css': `${selector} { color: red }` }
     const [hook] = /data-[a-z]+|myc-[a-z-]+/.exec(selector)!
     expect(problemsOf(install('minor', m => (m.contract = '2.5'), files))).toEqual([`declares contract 2.5 but uses 2.6 (added after 2.5: hook ${hook} in 2.6)`])

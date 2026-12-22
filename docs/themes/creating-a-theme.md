@@ -326,6 +326,7 @@ in the layer `myc.theme`:
   Selecting `data-layout` on a section does not raise the version, because the name is older,
   so declare `2.1` yourself, and always together with `data-section`:
   `[data-layout="centered"]` alone also matches the header.
+- `data-treatment`, on the logo cloud, is from contract 2.6: a theme that selects it declares `"contract": "2.6"`, which `0.11.0` and earlier do not implement.
 - An attribute is written only when the content sets a value the block offers.
   The default value of an option (the bold one in the reference) and the absence of the attribute look the same,
   because the core has no rule for the default: style the default on the block, not on the attribute.

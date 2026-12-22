@@ -562,6 +562,18 @@ describe('logo cloud', () => {
     expect(wrapper.findAll('.myc-section-item')[1]!.get('img').attributes('alt')).toBe('Square Soil')
   })
 
+  it('a logo renders its image as an img and monochrome sets data-treatment', async () => {
+    const section = (treatment?: 'original' | 'monochrome'): PageSection => ({ ...sections.logoCloud('row'), ...(treatment && { treatment }) })
+    const monochrome = await render(section('monochrome'))
+    expect(root(monochrome).attributes('data-treatment')).toBe('monochrome')
+    // The mark stays an image: nothing of the SVG is inlined
+    const items = monochrome.findAll('.myc-section-item')
+    expect(items.map(item => item.get('img').attributes('src')?.split('/').at(-1))).toEqual(['logo-circle.svg', 'logo-square.svg'])
+    expect(items.some(item => item.find('svg').exists())).toBe(false)
+    expect(root(await render(section('original'))).attributes('data-treatment')).toBe('original')
+    expect(root(await render(section())).attributes()).not.toHaveProperty('data-treatment')
+  })
+
   it('duplicates the marquee track out of the accessibility tree and the focus order', async () => {
     const wrapper = await render(sections.logoCloud('marquee'))
     expect(wrapper.get('.myc-section-logo-track').attributes('data-variant')).toBe('marquee')

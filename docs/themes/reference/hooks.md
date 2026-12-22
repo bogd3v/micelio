@@ -22,6 +22,7 @@ Public styling hooks of contract v2.6, from `app/theme/hooks.json`. A theme's `t
 | `data-tone` | Contract 2.1. The root of a block that exposes the tone option (hero, feature-grid, media-showcase, stats, logo-cloud, testimonials, pricing, faq, cta, post-list, newsletter, rich-text, gallery, scene; a scene only in its `inline` variant): the surface it sits on, `surface`, `surface-raised` or `accent-soft`. From contract 2.5 also the .myc-group of a band of page sections: the group's surface, which wins over a member's own (a member writes none). | `default`, `raised`, `accent` |
 | `data-ratio` | Contract 2.1. The root of a block that exposes the ratio option (media-showcase, media, slider): the aspect ratio of its media, as `width:height`; `auto` reserves no space and leaves the shape to the file. A slider keeps its own 16:10 for `16:9` and `auto`, because its slides are stacked. | `16:9`, `4:3`, `1:1`, `auto` |
 | `data-height` | Contract 2.1. The root of a block that exposes the height option (hero, scene, playground): how tall it is. Only a playground has a core look for it: `l` is 40rem at least and `full` one viewport, and `s` is as tall as its code, like `m`. On a hero and a scene the attribute is written and the core renders the block's own look, whatever the value. | `s`, `m`, `l`, `full` |
+| `data-treatment` | Contract 2.6. The root of a block that exposes the treatment option (logo-cloud): how its logos are drawn. `original`, the default, adds no rule, so the theme's own styles decide (a theme may already draw them gray); `monochrome` draws them in shades of gray whatever the theme does, with a CSS filter on the images. | `original`, `monochrome` |
 | `data-slot` | Contract 2.6. The wrapper the core puts around a declarative slot (a slot the theme fills with SVG files): the slot it holds. A `span` with `display: contents` unless the caller's class or the theme's CSS says otherwise, and in ThemeSupportArt an `svg` nested in the cup's. | `ThemeMark`, `ThemeHero`, `ThemeDivider`, `ThemeEmptyState`, `ThemeIllustration`, `ThemeProgressMarker`, `ThemeSupportArt` |
 | `data-compact` | Contract 2.6. The wrapper of a declarative ThemeHero, where the page asks for the compact form. | present, with no value |
 | `data-placement` | Contract 2.6. The wrapper of a declarative ThemeDivider: where it renders. | `footer` |
@@ -31,7 +32,7 @@ Public styling hooks of contract v2.6, from `app/theme/hooks.json`. A theme's `t
 
 ## Block options
 
-The presentation options of the blocks (contract 2.1; ADR-0018, section 1).
+The presentation options of the blocks (contract 2.1, `data-treatment` 2.6; ADR-0018, section 1).
 A block writes an option as the attribute on its root, next to `data-section` or its own class
 (`myc-quote`, `myc-fig`, `myc-slider`, `myc-playground`),
 only when its content sets a value the block offers.
@@ -49,6 +50,7 @@ A block lists the values it offers when they are fewer than the option's.
 | `data-tone` | **`default`**, `raised`, `accent` | `section.hero`, `section.feature-grid`, `section.media-showcase`, `section.stats`, `section.logo-cloud`, `section.testimonials`, `section.pricing`, `section.faq`, `section.cta`, `section.post-list`, `section.newsletter`, `section.rich-text`, `section.gallery`, `section.scene` |
 | `data-ratio` | **`16:9`**, `4:3`, `1:1`, `auto` | `section.media-showcase`, `shared.media`, `shared.slider` |
 | `data-height` | `s`, **`m`**, `l`, `full` | `section.hero`, `section.scene`, `shared.playground` |
+| `data-treatment` | **`original`**, `monochrome` | `section.logo-cloud` |
 
 ## Classes of `header`
 

@@ -46,7 +46,7 @@ These did not move the version, because they add no role, slot, variant or hook 
 
 ## 2.6
 
-Adds the declarative slots: a theme fills a slot with SVG files that the core draws, with no component ([ADR 0005](../adr/0005-theme-contract.md), section 4, amendment of 2026-12-01; #1024). How to make one is in the guide, [Slots](creating-a-theme.md#slots).
+Adds the declarative slots: a theme fills a slot with SVG files that the core draws, with no component ([ADR 0005](../adr/0005-theme-contract.md), section 4, amendment of 2026-12-01; #1024). How to make one is in the guide, [Slots](creating-a-theme.md#slots). It also adds one hook of a page section, `data-treatment` (bogd3v/micelio-cms#455).
 
 - Added files under `slots/`, each held to an allowlist of SVG elements and attributes (8 KiB per file, 32 KiB per theme):
 
@@ -62,7 +62,9 @@ Adds the declarative slots: a theme fills a slot with SVG files that the core dr
 
 - Added to `theme.json`: `mark` (`symbol`, `name` or `both`), what a declarative `ThemeMark` shows.
 - Added hooks: `data-slot`, `data-compact`, `data-placement`, `data-context`, `data-category` and `data-index`, attributes of the wrapper the core puts around a declarative slot, and `myc-progress-marker`, the empty element that `slots/ThemeProgressMarker.css` draws when it is alone ([reference/hooks.md](reference/hooks.md)).
-- A theme declares `2.6` when it has one of these files, sets `mark` or selects one of the seven hooks. A theme that uses none of them, also one with a component for every slot, keeps validating and rendering on the minor it declares.
+- Added hook: `data-treatment` (`original`, `monochrome`), on the root of a logo cloud: how its logos are drawn (ADR-0018, section 1, amendment of 2026-12-21).
+  `monochrome` draws them in shades of gray, with `filter: grayscale(1)` on the images; `original`, the default, has no rule of the core, so a theme's own styles of the logos still apply. The logos stay `<img>` either way, and a theme that does not select the hook keeps the core's look.
+- A theme declares `2.6` when it has one of these files, sets `mark` or selects one of these eight hooks. A theme that uses none of them, also one with a component for every slot, keeps validating and rendering on the minor it declares.
 - **What to change.** `0.11.0` drew these files and read `mark` before the contract had a version for them, so it accepted a theme that declared less. That theme now fails `theme:check`, `theme:pack`, the build and the install on a server: set `"contract": "2.6"` and publish a new version ([upgrade note](creating-a-theme.md#a-theme-with-drawings-declares-contract-26)).
 
 ## 2.5
