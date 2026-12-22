@@ -154,7 +154,7 @@ function blockOptions(): string {
     return [`\`data-${name}\``, BLOCK_OPTIONS[name].values.map(value => value === BLOCK_OPTIONS[name].default ? `**\`${value}\`**` : `\`${value}\``).join(', '), offered.join(', ')]
   })
   const intro = [
-    'The presentation options of the blocks (contract 2.1; ADR-0018, section 1).',
+    'The presentation options of the blocks (contract 2.1, `data-treatment` 2.6; ADR-0018, section 1).',
     'A block writes an option as the attribute on its root, next to `data-section` or its own class',
     '(`myc-quote`, `myc-fig`, `myc-slider`, `myc-playground`),',
     'only when its content sets a value the block offers.',

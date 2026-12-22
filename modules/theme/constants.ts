@@ -19,7 +19,7 @@ export const CONTRACT_VERSION: ContractVersion = { major: 2, minor: 6 }
  * What each minor above `.0` of the current major added, so the validator can compute the minimum minor a theme uses.
  *
  * @remarks
- * 2.1 added the presentation options of the blocks as hooks, 2.2 the carbon budget, 2.4 the `myc-news-consent` hook, 2.5 the `myc-group` hook of a band of page sections, 2.6 the declarative slots: the files that fill each slot, `mark` and seven hooks (2.3 is reserved for the region options, ADR 0005; `docs/themes/contract-changelog.md`). Adding to the contract appends a row here with the new minor, raises `CONTRACT_VERSION.minor`
+ * 2.1 added the presentation options of the blocks as hooks, 2.2 the carbon budget, 2.4 the `myc-news-consent` hook, 2.5 the `myc-group` hook of a band of page sections, 2.6 the declarative slots: the files that fill each slot, `mark` and seven hooks, and the `data-treatment` hook of the logo cloud (2.3 is reserved for the region options, ADR 0005; `docs/themes/contract-changelog.md`). Adding to the contract appends a row here with the new minor, raises `CONTRACT_VERSION.minor`
  * and adds the section to `docs/themes/contract-changelog.md`. Names: a slot as in `SLOT_NAMES` (`slot` is one with a component, `declarative slot` one filled with files), a layout variant as `region:variant`,
  * a role as in the contract, a field as its key in `theme.json`, a hook as its class (`myc-…`) or attribute (`data-…`), a budget as its metric in `scripts/perf/budgets.json`.
  * Limits: a hook counts only when a selector of the theme's CSS uses it (not slot-template markup), and a type-scale role cannot be an
@@ -51,6 +51,7 @@ export const CONTRACT_ADDITIONS: readonly ContractAddition[] = [
   { minor: 6, kind: 'hook', name: 'data-category' },
   { minor: 6, kind: 'hook', name: 'data-index' },
   { minor: 6, kind: 'hook', name: 'myc-progress-marker' },
+  { minor: 6, kind: 'hook', name: 'data-treatment' },
 ]
 
 /** The regions of the page whose layout variant a theme can choose (ADR 0005). */

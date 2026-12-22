@@ -270,7 +270,14 @@ const mediaShowcase = (variant: MediaShowcaseSection['variant']): MediaShowcaseS
   link: link('How to start', '/blog'),
 })
 const stats = (variant: StatsSection['variant']): StatsSection => ({ __component: 'section.stats', variant, title: 'One small garden', items: STATS })
-const logoCloud = (variant: LogoCloudSection['variant']): LogoCloudSection => ({ __component: 'section.logo-cloud', variant, title: 'Friends of the garden', logos: LOGOS })
+const logoCloud = (variant: LogoCloudSection['variant']): LogoCloudSection => ({
+  __component: 'section.logo-cloud',
+  variant,
+  title: 'Friends of the garden',
+  // The row adds no filter to the logos and the marquee draws them in gray: both values of the treatment option
+  treatment: variant === 'marquee' ? 'monochrome' : 'original',
+  logos: LOGOS,
+})
 const testimonials = (variant: TestimonialsSection['variant']): TestimonialsSection => ({
   __component: 'section.testimonials',
   variant,

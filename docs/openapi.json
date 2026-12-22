@@ -9117,6 +9117,13 @@
               "accent"
             ]
           },
+          "treatment": {
+            "type": "string",
+            "enum": [
+              "original",
+              "monochrome"
+            ]
+          },
           "group": {
             "$ref": "#/components/schemas/SectionGroup"
           },
@@ -9192,6 +9199,13 @@
               "default",
               "raised",
               "accent"
+            ]
+          },
+          "treatment": {
+            "type": "string",
+            "enum": [
+              "original",
+              "monochrome"
             ]
           },
           "eyebrow": {

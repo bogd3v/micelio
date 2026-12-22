@@ -44,7 +44,7 @@ Conventions:
 
 
 **Block options.** A block may carry the presentation options of the block contract
-(`layout`, `width`, `columns`, `density`, `align`, `tone`, `ratio`, `height` and `iconStyle`;
+(`layout`, `width`, `columns`, `density`, `align`, `tone`, `ratio`, `height`, `iconStyle` and `treatment`;
 `BLOCK_OPTIONS` and `BLOCK_EXPOSES` in `app/interfaces/block-options.ts`, the copy of
 `contract/options.ts` of micelio-plugin-core).
 They are fields of the block's component, as `variant` is.
@@ -54,7 +54,7 @@ and leaves out an absent, `null` or unknown one, so a section never fails becaus
 The article and About routes keep the same on `shared.quote`, `shared.media`, `shared.slider`, `section.gallery` and
 `shared.playground` (and the article route on `shared.code` and `shared.table`), through the allow-list and `keepValidOptions` (`server/lib/publicShapes.ts`).
 The `columns` of a `shared.table` block is content, not the option of that name (`CONTENT_OPTION_NAMES`, `app/constants/block-options.ts`), and passes as it is.
-`width: full` is not offered to the article blocks (`quote`, `media`, `slider`, `playground`; the `code` and `table` blocks, which a page allows too, are offered it), and `columns: 6` only to `logo-cloud`.
+`width: full` is not offered to the article blocks (`quote`, `media`, `slider`, `playground`; the `code` and `table` blocks, which a page allows too, are offered it), and `columns: 6` and `treatment` only to `logo-cloud`.
 The frontend writes each option but `iconStyle`, which chooses the drawing of the icons and has no hook, as a `data-*` attribute on the block's root
 (`docs/themes/reference/hooks.md`, "Block options").
 

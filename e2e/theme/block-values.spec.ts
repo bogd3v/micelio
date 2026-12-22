@@ -155,6 +155,10 @@ const CHECKS: Record<string, Check> = {
   'logo-cloud columns=4': columns(4),
   'logo-cloud columns=6': columns(6),
   'logo-cloud density=compact': compact,
+  'logo-cloud treatment=monochrome': async (_ctx, root, plain) => {
+    expect(await css(root.locator('.myc-section-media img'), 'filter')).toBe('grayscale(1)')
+    expect(await css(plain.locator('.myc-section-media img'), 'filter')).toBe('none')
+  },
   'testimonials layout=split': async ({ mobile }, root) => {
     const [h, list] = [await rect(head(root)), await rect(root.locator('.myc-section-items'))]
     if (mobile) expect(list.y).toBeGreaterThanOrEqual(h.bottom - 1)

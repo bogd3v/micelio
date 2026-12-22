@@ -1,4 +1,4 @@
-// The presentation options of the block contract: the ten names a block or a part may expose and the closed set of values of each.
+// The presentation options of the block contract: the eleven names a block or a part may expose and the closed set of values of each.
 // The vocabulary is `contract/options.ts` of micelio-plugin-core (ADR-0018, section 1) and `docs/blocks.md` there; this is its
 // copy for the theme contract (ADR-0005, section 11), compared in `test/blockOptions.test.ts` with a literal of the plugin's reference, which is not the plugin's file: a new value there needs this copy changed by hand.
 
@@ -7,7 +7,7 @@
  *
  * @remarks
  * Values are strings (`columns: 3` and `"3"` are the same value). Each name but `iconStyle` and `iconPosition` is also the public hook
- * `data-<name>` of the theme contract, from 2.1, and `docs/themes/reference/hooks.md` says what each value does. The default is what a block renders when
+ * `data-<name>` of the theme contract, from 2.1 (`treatment` from 2.6), and `docs/themes/reference/hooks.md` says what each value does. The default is what a block renders when
  * its content sets no value, and the core has no rule for it, so a stored default looks like an absent attribute. A theme that does not
  * style a value renders the core's look, not the first value of the list (`columns` lists `2` first and defaults to `3`).
  *
@@ -24,6 +24,7 @@ export const BLOCK_OPTIONS = {
   height: { values: ['s', 'm', 'l', 'full'], default: 'm' },
   iconStyle: { values: ['outline', 'filled'], default: 'outline' },
   iconPosition: { values: ['start', 'end', 'only'], default: 'start' },
+  treatment: { values: ['original', 'monochrome'], default: 'original' },
 } as const
 
 /**
@@ -41,7 +42,7 @@ export type BlockOptionName = keyof typeof BLOCK_OPTIONS
  *
  * @public
  */
-export const BLOCK_OPTION_NAMES = ['layout', 'width', 'columns', 'density', 'align', 'tone', 'ratio', 'height', 'iconStyle', 'iconPosition'] as const satisfies readonly BlockOptionName[]
+export const BLOCK_OPTION_NAMES = ['layout', 'width', 'columns', 'density', 'align', 'tone', 'ratio', 'height', 'iconStyle', 'iconPosition', 'treatment'] as const satisfies readonly BlockOptionName[]
 
 /**
  * The options each block exposes, by component UID (the `docs/blocks.md` reference of micelio-plugin-core).
@@ -58,7 +59,7 @@ export const BLOCK_EXPOSES = {
   'section.feature-grid': ['columns', 'density', 'align', 'tone'],
   'section.media-showcase': ['align', 'tone', 'ratio', 'iconStyle'],
   'section.stats': ['columns', 'align', 'tone'],
-  'section.logo-cloud': ['columns', 'density', 'align', 'tone'],
+  'section.logo-cloud': ['columns', 'density', 'align', 'tone', 'treatment'],
   'section.testimonials': ['layout', 'columns', 'density', 'align', 'tone'],
   'section.pricing': ['columns', 'align', 'tone', 'iconStyle'],
   'section.faq': ['density', 'align', 'tone'],
