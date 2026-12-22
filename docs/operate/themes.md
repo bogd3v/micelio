@@ -2,7 +2,7 @@
 
 **Kind:** how-to. Goal: pin a theme from the registry, or from a file, install it with `npm run theme:pull` and build with it.
 
-Micelio is pre-1.0 and not stable. The registry (`ghcr.io/bogd3v/micelio-themes`) lists `bogota`, the default theme, published from [micelio-themes](https://github.com/bogd3v/micelio-themes) with the workflows of this repository (`docs/themes/publishing-a-theme.md`). The client below refuses a registry whose index, packages and attestations it cannot verify.
+Micelio is pre-1.0 and not stable. The registry (`ghcr.io/bogd3v/micelio-themes`) holds the official themes, `bogota` (the default) among them, published from [micelio-themes](https://github.com/bogd3v/micelio-themes) with the workflows of this repository (`docs/themes/publishing-a-theme.md`). The client below refuses a registry whose index, packages and attestations it cannot verify.
 
 ## The lock
 
@@ -22,7 +22,7 @@ Micelio is pre-1.0 and not stable. The registry (`ghcr.io/bogd3v/micelio-themes`
 }
 ```
 
-`registry` is where the entry was resolved, so the lock keeps its meaning when `MICELIO_THEME_REGISTRY` changes. `code` says whether the package has a slot component or `templates/` (SVG and CSS files in `slots/` are not code): only an image built with the theme can run those. `distribution` is `public` (the registry) or `file` (a local package). Never edit the file by hand: use the commands.
+`registry` is where the entry was resolved, so the lock keeps its meaning when `MICELIO_THEME_REGISTRY` changes. `code` says whether the package has a slot component or `templates/` (SVG and CSS files in `slots/` are not code): only an image built with the theme can run those. `distribution` is `public` (the registry) or `file` (a local package). Never edit the file by hand: use the commands. The one exception is deleting an entry, which no command does ([When a theme you pin stops having code](#when-a-theme-you-pin-stops-having-code)).
 
 ## Commands
 
@@ -66,6 +66,22 @@ NUXT_PUBLIC_THEME is "bogota" but that theme is not installed (installed: starte
 ```
 
 `themes/starter/` is the theme in the repository, for work with no network and for the unit and component tests. `npm ci` (which runs `nuxt prepare`), `npm run typecheck`, `npm run lint` and `npm test` take it when no theme is named and the default is not pulled, so they need neither the lock nor the network. A site that wants another default runs `npm run theme:add -- <id>` and sets `NUXT_PUBLIC_THEME=<id>`; it may also remove `bogota` from its lock.
+
+## The themes of the official image
+
+The images bogd3v publishes (the site and the builder) carry the themes that [`themes.lock.json`](../../themes.lock.json) of this repository pins, and `starter`. The lock pins the default theme, and another official theme only when it has code ([ADR-0009](../adr/0009-theme-delivery-at-runtime.md#amendments), amendment of bogd3v/micelio#1080).
+
+- **A theme without code needs no image.** A server installs it from the registry when the site settings name its exact version and digest, and needs `MICELIO_THEME_STORE` for it ([The deployment store](#the-deployment-store)). A static build installs it without a store ([The theme of the site](static-site.md#the-theme-of-the-site)). Without a store, a server activates only the themes of its image.
+- **A theme with code that the image lacks needs an image of your own:** run `npm run theme:add -- <id>`, commit the lock and build. A new version of a theme with code arrives the same way, with a new image.
+- **Which one a theme is:** `code` of each version in `registry` of `GET /api/theme/catalogue`, or the line that `theme:add` prints for a theme with code ("has code: only an image built with it can run its slots").
+
+### When a theme you pin stops having code
+
+This is for an image of your own that pins a theme with code, when a later version of that theme has none.
+
+- An image built with the version that has code refuses the version without code from the registry, because the slots are chosen by id. The current theme stays.
+- **To keep the theme in the image,** run `npm run theme:add -- <id>`, commit the lock and build. Site settings that name only the id go on working. Settings that name the exact version and digest of the old package must name the new ones.
+- **To take it out of the image,** delete its entry from `themes.lock.json`, run `npm run theme:pull`, which removes its folder, commit the lock and build. Leave the file laid out as `theme:add` writes it, with no blank line and no trailing comma: the image build checks that (`theme:pull -- --frozen`), and `theme:pull` alone does not fix the layout. The site settings must then name the exact version and digest of the version without code, because an id alone names only a theme of the image. The site shows its default theme until the server has installed the other one.
 
 ## In the Docker image
 
