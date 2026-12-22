@@ -9,7 +9,8 @@ Only the maintainer releases. Run the **Release** workflow from the Actions tab 
 1. It defaults to a **dry run**: it computes the next version from the titles of the PRs merged since the last `vX.Y.Z` tag (the highest wins: `!` is breaking, `feat` adds, the rest fixes) and prints the notes, without tagging. Tick *release_candidate* for `vX.Y.Z-rc.N`, which moves neither `X.Y` nor `latest`.
 2. `package.json` must already hold that version, because the tag and `version` match: merge a `chore(release): X.Y.Z` PR first, which also runs `npm run openapi` so that `docs/openapi.json` (`info.version`) matches; `lint:openapi` and this workflow fail otherwise. The first release is the version `package.json` declares.
    Before that PR, `npm run theme:outdated` says whether a theme of `themes.lock.json` has a newer version.
-   If one has, its raise with `npm run theme:add` is a PR of its own, merged first, as the raise of #1035 was.
+   If one has, its raise is a PR of its own, merged first: the `chore(themes): raise the lock` that
+   [`theme-lock.yml`](ci-pipeline.md#raising-the-theme-lock) opens (start it by hand not to wait for its weekly run).
 3. Untick *dry_run* and give *cms_line* (the `micelio-cms` line it was tested with, e.g. `0.1`) and,
    if a PR is breaking, *upgrade_notes*.
    The workflow checks that the pipeline passed on the commit,

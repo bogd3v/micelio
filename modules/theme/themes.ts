@@ -5,8 +5,7 @@ import { PULLED_THEMES_DIR } from './registry/constants'
 import type { InstalledTheme, ThemeManifest } from './types'
 import { errorMessage } from './fields'
 
-/** The theme used when neither `NUXT_PUBLIC_THEME` nor the runtime config names one; when it is the one selected and is not installed, the build fails. */
-export const DEFAULT_THEME = 'bogota'
+export { DEFAULT_THEME } from './constants'
 
 function isThemeDir(dir: string): boolean {
   return existsSync(join(dir, 'theme.json'))

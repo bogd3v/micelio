@@ -1,0 +1,56 @@
+name: Theme Lock
+
+# Raises themes.lock.json to the newest versions of the themes it already pins and opens (or updates) the pull request
+# `chore(themes): raise the lock` as the Micelio bot (#1022). It never merges and never pushes to main. No pull request
+# event starts it, so no fork reaches the bot's key. How it behaves: docs/architecture/ci-pipeline.md.
+on:
+  schedule:
+    - cron: '43 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: theme-lock
+  cancel-in-progress: false
+
+jobs:
+  raise:
+    name: Raise the lock
+    if: github.repository_owner == 'bogd3v'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # No install script of any dependency runs in the job that later holds the bot's token
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Raise the lock
+        run: |
+          npx jiti scripts/ci/raise-theme-lock.ts > "${RUNNER_TEMP}/theme-lock.md"
+          cat "${RUNNER_TEMP}/theme-lock.md"
+      # Minted after the install and the raise; only the next step reads it
+      - name: Token of the Micelio bot
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.MICELIO_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.MICELIO_BOT_PRIVATE_KEY }}
+          owner: bogd3v
+          repositories: micelio
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          APP_SLUG: ${{ steps.token.outputs.app-slug }}
+        run: bash scripts/ci/theme-lock-pr.sh "${RUNNER_TEMP}/theme-lock.md"

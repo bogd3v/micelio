@@ -24,7 +24,7 @@ const ROOT = new URL('../../', import.meta.url).pathname
 const MOCK_PORT = Number(process.env.PERF_MOCK_PORT ?? 4310)
 const SERVER_PORT = Number(process.env.PERF_SERVER_PORT ?? 3211)
 const DEBUG_PORT = Number(process.env.PERF_DEBUG_PORT ?? 9223)
-// Mirrors DEFAULT_THEME in modules/theme/themes.ts (a .ts file this script cannot import)
+// Mirrors DEFAULT_THEME in modules/theme/constants.ts (a .ts file this script cannot import)
 const DEFAULT_THEME = 'bogota'
 // Written after a static generate: which theme and mode the output belongs to
 const BUILD_MARKER = join(ROOT, '.output', 'perf-build.json')
