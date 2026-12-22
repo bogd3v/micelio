@@ -1,0 +1,15 @@
+/* ThemeEmptyState: an open book above the text of an empty list. The core renders ThemeEmptyState.svg and hides it from assistive tech */
+.starter-empty {
+    flex: none;
+    color: var(--ink-muted);
+}
+
+.starter-empty-page {
+    fill: var(--surface-raised);
+}
+
+/* The accent of the empty state when the page gives one, else the theme's */
+.starter-empty-ribbon {
+    fill: var(--empty-accent, var(--accent));
+    stroke: none;
+}

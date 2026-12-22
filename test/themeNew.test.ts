@@ -41,6 +41,20 @@ describe('scaffoldTheme', () => {
     expect(report.errors).toEqual([])
   })
 
+  it('renames the starter\'s classes in its drawing and in the CSS that colors it', () => {
+    const target = join(tmp, 'drawn')
+    scaffoldTheme(STARTER, target, 'drawn', ['starter'])
+    const read = (dir: string, file: string): string => readFileSync(join(dir, 'slots', file), 'utf8')
+    const classes = [...new Set(read(STARTER, 'ThemeEmptyState.svg').match(/starter-[\w-]+/g))]
+    expect(classes).not.toEqual([])
+    for (const file of ['ThemeEmptyState.svg', 'empty-state.css']) {
+      expect(read(target, file), file).not.toContain('starter-')
+      for (const name of classes) expect(read(target, file), file).toContain(name.replace('starter-', 'drawn-'))
+    }
+    const [theme] = discoverThemes([target])
+    expect(checkTheme(theme!, loadHooks(join(__dirname, '..', 'app')))).toMatchObject({ errors: [], contract: { declared: '2.6', used: '2.6' } })
+  })
+
   it('renames only what carries the starter prefix and leaves the license text alone', () => {
     scaffoldTheme(STARTER, join(tmp, 'plain2'), 'plain2', [])
     expect(readFileSync(join(tmp, 'plain2', 'fonts', 'OFL-Fraunces.txt'), 'utf8')).toBe(readFileSync(join(STARTER, 'fonts', 'OFL-Fraunces.txt'), 'utf8'))

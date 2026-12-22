@@ -1,6 +1,6 @@
 {
   "$schema": "../../../../themes/theme.schema.json",
-  "contract": 2,
+  "contract": "2.6",
   "id": "mark-both",
   "name": "Mark: both",
   "version": "1.0.0",

@@ -111,9 +111,9 @@ describe('the theme catalogue', () => {
     expect(started.catalogue.current().installed).toEqual([
       { id: 'minimal', version: '', packageDigest: minimal.entry.manifest.packageDigest, contract: minimal.runtime.contract, code: false, store: 'built-in', ...describedIn(MINIMAL) },
       // The digest the image's lock pins, not the digest of the file tree it was built from
-      { id: 'starter', version: '0.1.0', packageDigest: STARTER_PINNED, contract: '2.1', code: true, store: 'built-in', ...describedIn(STARTER) },
+      { id: 'starter', version: '0.1.0', packageDigest: STARTER_PINNED, contract: '2.6', code: true, store: 'built-in', ...describedIn(STARTER) },
       // A copy of the starter
-      { id: 'calm', version: '1.0.0', packageDigest: calm.digest, contract: '2.1', code: false, store: 'deployment', ...describedIn(STARTER), tier: 'verified', license: 'MIT', report: d('calm report') },
+      { id: 'calm', version: '1.0.0', packageDigest: calm.digest, contract: '2.6', code: false, store: 'deployment', ...describedIn(STARTER), tier: 'verified', license: 'MIT', report: d('calm report') },
     ])
   })
 

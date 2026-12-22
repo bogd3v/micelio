@@ -7,7 +7,7 @@ What a theme can change, in order of preference (ADR 0005, section 5):
 1. **Roles** in `theme.json`: colors per mode, shadows, space, radius, sizes, motion and the type scale.
 2. **Layout variants**: structure chosen per region from a closed list. The core implements two for every region (see "Layout").
 3. **Public hooks**: `myc-*` classes and `data-*` attributes listed in `app/theme/hooks.json`, styled from `theme.css`.
-4. **Slots**: Vue components for what CSS cannot express (logo, hero, divider and so on). They are optional; the core has defaults.
+4. **Slots**: what CSS cannot express (logo, hero, divider and so on), as SVG files the core draws, or as a Vue component for what files cannot do. They are optional; the core has defaults.
 
 The reference of roles, layout variants, hooks, slots and slot APIs is generated from the contract and the TSDoc of the core: [reference/](reference/README.md). What each contract version added or broke: [contract-changelog.md](contract-changelog.md).
 
@@ -15,11 +15,11 @@ Components read roles only. Primitive colors (`--mirla`, `--chillon`) belong to 
 
 ## 1. Start a theme
 
-The quickest start is `npm run theme:new -- my-theme [--name "My theme"]`: it copies the starter theme (below) to `themes/my-theme/` and renames its id, name and `starter-*` classes. The `create-theme` skill (`.claude/skills/create-theme/`) is the short version of this guide for agents.
+The quickest start is `npm run theme:new -- my-theme [--name "My theme"]`: it copies the starter theme (below) to `themes/my-theme/` and renames its id, name and `starter-*` classes, in its drawing too. It declares contract 2.6, which the drawing needs. To support an older core, delete `slots/ThemeEmptyState.svg` and `slots/empty-state.css`, run `npm run theme:check -- my-theme --json` and declare the version `contract.used` reports. The `create-theme` skill (`.claude/skills/create-theme/`) is the short version of this guide for agents.
 
-The starter theme, `themes/starter/`, is a complete, commented example (two modes, the five second layout variants, one serif web font with its fallback, a neutral `ThemeMark`, messages, and a `theme.css` that styles a few hooks). The `usage` of each token and the `note` of each group explain the choices.
+The starter theme, `themes/starter/`, is a complete, commented example (two modes, the five second layout variants, one serif web font with its fallback, a neutral `ThemeMark` component, a `ThemeEmptyState` drawn with an SVG file, messages, and a `theme.css` that styles a few hooks). The `usage` of each token and the `note` of each group explain the choices.
 
-By hand, `cp -r themes/starter themes/my-theme`, then set `id` to the folder name and rename the `starter-*` classes of `slots/` to your id (own attributes are `data-<id>-*`; the starter has none). If you change the font, regenerate or hand-tune `font-fallbacks.css`. The smallest valid theme is the minimal fixture (one mode, system fonts, no files to serve), if you would rather build up than trim down:
+By hand, `cp -r themes/starter themes/my-theme`, then set `id` to the folder name and rename the `starter-*` classes of `slots/` (the component, the drawing and the CSS) to your id (own attributes are `data-<id>-*`; the starter has none). If you change the font, regenerate or hand-tune `font-fallbacks.css`. The smallest valid theme is the minimal fixture (one mode, system fonts, no files to serve), if you would rather build up than trim down:
 
 ```bash
 cp -r test/fixtures/themes/minimal themes/my-theme
@@ -191,7 +191,95 @@ The other `--myc-*` properties are internal and can change in any release.
 "slots": { "ThemeDivider": { "island": true } }
 ```
 
-The slots are a closed list; each one's purpose, props and core default are in [reference/slots.md](reference/slots.md). Ship one as `slots/<Name>.vue`; without the file the core default in `app/theme/defaults/` renders. A `.vue` file in `slots/` with another name fails validation.
+The slots are a closed list; each one's purpose, props and core default are in [reference/slots.md](reference/slots.md). Fill one with files, a **declarative slot**, or with a component, `slots/<Name>.vue`, never both; with neither, the core default in `app/theme/defaults/` renders. A `.vue` or `.svg` file in `slots/` with another name fails validation.
+
+Start with files. A theme whose slots are all declarative and that has no `templates/` is data-only: a creator of any tier may publish it ([ADR 0008](../adr/0008-theme-registry.md)), and it activates without a rebuild on any image whose core implements 2.6 ([ADR 0009](../adr/0009-theme-delivery-at-runtime.md), section 4). One component makes the package a code theme.
+
+#### Declarative slots
+
+A theme that uses one declares `"contract": "2.6"`.
+
+| Slot | Files | What the core does |
+| --- | --- | --- |
+| `ThemeMark` | `slots/ThemeMark.svg`, and `mark` in `theme.json` | Draws the symbol, writes the site name, or both |
+| `ThemeHero` | `slots/ThemeHero.svg`, and `slots/ThemeHero.compact.svg` | Draws the compact file where the page asks for the compact form, or the first one when there is none |
+| `ThemeDivider` | `slots/ThemeDivider.svg` | Draws it |
+| `ThemeEmptyState` | `slots/ThemeEmptyState.svg` | Draws it before the text of the empty state |
+| `ThemeIllustration` | `slots/ThemeIllustration/<n>.svg` | Picks one for each category |
+| `ThemeProgressMarker` | `slots/ThemeProgressMarker.svg`, or `slots/ThemeProgressMarker.css` alone | Draws the file, or an empty `myc-progress-marker` that the CSS draws, in a lane that follows the reading progress |
+| `ThemeSupportArt` | `slots/ThemeSupportArt.svg`, with `viewBox="0 0 120 100"` | Draws it on the grid of the cup |
+
+A slot still needs a component when it has text of its own to translate, interaction or JavaScript, a `picture` with several sources, or markup that must wrap the content of `ThemeEmptyState`.
+
+**What a drawing may hold** is an allowlist (`SLOT_SVG_ELEMENTS` and `SLOT_SVG_ATTRIBUTES` in `modules/theme/slot-svg.ts`), and anything else fails the check:
+
+- Elements: one root `svg`, `g`, `defs`, `symbol`, `use`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `linearGradient`, `radialGradient`, `stop`, `clipPath`, `mask`, `pattern`, `title` and `desc`.
+- Attributes: geometry (`viewBox`, `d`, `x`, `width`, `transform`…), presentation (`fill`, `stroke`, `opacity`, `stroke-width`…), `id`, `class`, `role` and `aria-*`. `href` goes on `use` only, and it and `url()` point at an `#id` of the same file.
+- Not accepted, among the rest: `text`, `style` (the element and the attribute), `script`, `image`, `a`, `foreignObject`, `filter`, animation elements, `on*` attributes, entities and a doctype.
+- At most 8 KiB per file and 32 KiB per theme.
+
+This `slots/ThemeEmptyState.svg` passes:
+
+<!-- test/themeGuide.test.ts reads the two drawings below and the message -->
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64" width="96" height="64" fill="none" stroke="currentColor" stroke-width="2">
+  <rect class="my-theme-empty-tray" x="8" y="28" width="80" height="28" rx="4"/>
+  <path d="M8 40H34L40 48H56L62 40H88"/>
+  <circle class="my-theme-empty-dot" cx="48" cy="14" r="5"/>
+</svg>
+```
+
+This one fails, because of its `style` attribute:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64">
+  <rect x="8" y="28" width="80" height="28" style="fill: var(--accent)"/>
+</svg>
+```
+
+```
+slots/ThemeEmptyState.svg:2: the attribute style is not on the list of a declarative slot
+```
+
+**Color it with roles.** An attribute cannot hold `var()`. Write `currentColor` for the main color and put a class on each part that takes another one; a file in `slots/` gives both their roles:
+
+```css
+/* slots/empty-state.css */
+.my-theme-empty-tray {
+    fill: var(--surface-raised);
+}
+
+.my-theme-empty-dot {
+    fill: var(--accent);
+    stroke: none;
+}
+
+[data-slot="ThemeEmptyState"] > svg {
+    color: var(--ink-muted);
+}
+```
+
+The wrapper the core puts around a drawing carries `data-slot` and the parameters of the slot: `data-context` and `--myc-slot-size` on `ThemeMark`, `data-compact` on `ThemeHero`, `data-placement` on `ThemeDivider`, and `data-category`, `data-index`, `--myc-slot-size` and `--myc-slot-color` (the category's color) on `ThemeIllustration`. `ThemeEmptyState` gets `--empty-accent` where the page has one. The drawing is `aria-hidden`.
+
+**Animate it with CSS**, never in the file, and only for people who have not asked for less motion:
+
+```css
+@media (prefers-reduced-motion: no-preference) {
+    .my-theme-empty-dot {
+        animation: my-theme-float var(--duration-slow) var(--ease-standard) infinite alternate;
+    }
+}
+
+@keyframes my-theme-float {
+    to { transform: translateY(-4px); }
+}
+```
+
+**`mark`** says what a declarative `ThemeMark` shows: `"symbol"`, `"name"` or `"both"`. With a drawing and no `mark` it is `both`. `symbol` and `both` need `slots/ThemeMark.svg`, `name` needs no file, and no `mark` may sit beside `slots/ThemeMark.vue`. The core writes the site name, so the drawing holds no letters, and it draws the symbol as tall as the place asks, so the file needs a `viewBox`.
+
+**The illustrations** are numbered from 1 without gaps. The core picks one by the category's slug and the number of files, so a category keeps its drawing until you add or remove a file, which changes the drawing of most categories.
+
+#### Slot components
 
 Rules (`modules/theme/island.ts`, `slots.ts`):
 
@@ -319,9 +407,9 @@ $ npm run theme:check -- starter --json
       "errors": [],
       "warnings": [],
       "contract": {
-        "declared": "2.0",
-        "used": "2.0",
-        "core": "2.0"
+        "declared": "2.6",
+        "used": "2.6",
+        "core": "2.6"
       }
     }
   ]
@@ -380,7 +468,7 @@ The 25 KB gzip CSS limit and the two font families are `theme:check` static budg
 
 ## 10. Checklist
 
-- [ ] `id` equals the folder name, `"contract": "2.0"` (the lowest minor that covers what the theme uses), `$schema` is `../theme.schema.json`
+- [ ] `id` equals the folder name, `contract` is the lowest minor that covers what the theme uses (`contract.used` of `theme:check -- <id> --json`; `"2.6"` with a declarative slot), `$schema` is `../theme.schema.json`
 - [ ] Classes and attributes of the theme carry its id; nothing left from `bogota-*` if you copied Bogotá
 - [ ] `NUXT_PUBLIC_THEME=<id> npm run dev` starts, and `/_theme` looks right in every mode
 - [ ] `npm run theme:check -- <id>` shows `ok` (a font warning is acceptable when the PR explains it)
@@ -392,6 +480,12 @@ The 25 KB gzip CSS limit and the two font families are `theme:check` static budg
 - [ ] Baselines come from the CI artifact (`docs/theme-testing.md`)
 
 ## Upgrade notes
+
+### A theme with drawings declares contract 2.6
+
+`0.11.0` accepted a declarative slot or `mark` from a theme that declared less than 2.6. From the release that implements contract 2.6, `theme:check`, `theme:pack`, the build and the install on a server refuse it with `declares contract 2.5 but uses 2.6 (added after 2.5: …)`, which names each slot, `mark` and hook that needs it.
+
+What to do: set `"contract": "2.6"` in `theme.json`, raise the theme's `version` and publish it. Nothing else changes, and a theme whose slots are all components has nothing to do.
 
 ### Contract 1 to 2: the core knows no category (ADR 0016)
 
