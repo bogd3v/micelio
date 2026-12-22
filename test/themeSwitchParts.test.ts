@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mkdirSync, truncateSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, statSync, truncateSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { STATE_FILE, STORE_MAX_BYTES } from '../server/lib/themeSwitch/constants'
 import { createGuardedFetch, isPrivateAddress } from '../server/lib/themeSwitch/guardedFetch'
@@ -165,6 +165,26 @@ describe('the remembered pins', () => {
     expect(await readPins(store)).toStrictEqual({ active: null, lastGood: null, installed: [] })
     writeFileSync(join(store, 'v1', STATE_FILE), JSON.stringify({ active: pin(1), lastGood: null, installed: [pin(3), { ...pin(4), version: '1.x' }] }))
     expect(await readPins(store)).toStrictEqual({ active: pin(1), lastGood: null })
+  })
+
+  it('two writers with the same pid save the pins at once and neither fails', async () => {
+    const store = scratch()
+    const first = { active: pin(1), lastGood: pin(2) }
+    const second = { active: pin(3), lastGood: null, installed: [pin(4)] }
+    for (let round = 0; round < 200; round++) {
+      await Promise.all([writePins(store, first), writePins(store, second)])
+      expect([first, second]).toContainEqual(await readPins(store))
+    }
+    expect(readdirSync(join(store, 'v1'))).toEqual([STATE_FILE])
+    expect(statSync(join(store, 'v1', STATE_FILE)).mode & 0o777).toBe(0o600)
+  })
+
+  it('a failed save leaves no staging file in the store', async () => {
+    const store = scratch()
+    // A file cannot be renamed over a folder
+    mkdirSync(join(store, 'v1', STATE_FILE), { recursive: true })
+    await expect(writePins(store, { active: pin(1), lastGood: null })).rejects.toThrow('EISDIR')
+    expect(readdirSync(join(store, 'v1'))).toEqual([STATE_FILE])
   })
 })
 
