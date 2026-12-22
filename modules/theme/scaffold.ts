@@ -25,13 +25,13 @@ export function parseThemeNewArgs(argv: string[]): ThemeNewArgs {
   return withoutUndefined({ id: parsed.positionals[0]!, name: parsed.values.name })
 }
 
-/** Files whose `starter-` prefix is the theme's own: theme.css and slots/ (symlinks are skipped). */
+/** Files whose `starter-` prefix is the theme's own: theme.css and slots/, its drawings included (symlinks are skipped). */
 function prefixedFiles(root: string): string[] {
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = join(dir, entry.name)
     if (entry.isSymbolicLink()) return []
     if (entry.isDirectory()) return walk(file)
-    return /\.(css|vue)$/.test(entry.name) ? [file] : []
+    return /\.(css|vue|svg)$/.test(entry.name) ? [file] : []
   })
   return walk(root).filter((file) => {
     const path = relative(root, file)

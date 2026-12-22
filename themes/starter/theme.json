@@ -1,6 +1,6 @@
 {
   "$schema": "../theme.schema.json",
-  "contract": "2.1",
+  "contract": "2.6",
   "id": "starter",
   "name": "Starter",
   "version": "0.1.0",

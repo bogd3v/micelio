@@ -1,7 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { CONTRACT_ADDITIONS, CONTRACT_VERSION, LAYOUT_REGIONS } from './constants'
 import { checkThemeCss } from './css-rules'
+import { declarativeSlotOf } from './slot-svg'
 import type { ContractAddition, ContractUsage, ContractVersion, Hooks, InstalledTheme } from './types'
 
 // ADR 0008, decision 2: a theme declares the contract minor it needs, and the validator computes the lowest minor its content allows
@@ -21,6 +22,20 @@ export function formatContractVersion(version: ContractVersion): string {
   return `${version.major}.${version.minor}`
 }
 
+/** The slots a theme fills with files under `slots/`: drawings, and the marker that CSS alone draws. */
+function declarativeSlotNames(slotsDir: string): Set<string> {
+  const names = new Set<string>()
+  if (!existsSync(slotsDir)) return names
+  const paths = new Set(readdirSync(slotsDir, { recursive: true, encoding: 'utf8' }).map(path => `slots/${path.split(sep).join('/')}`))
+  for (const path of paths) {
+    const slot = declarativeSlotOf(path)
+    if (slot !== undefined) names.add(slot)
+  }
+  // Beside a component the same file is the component's stylesheet, as `declarativeSlots` of `install/compile.ts` reads it
+  if (paths.has('slots/ThemeProgressMarker.css') && !paths.has('slots/ThemeProgressMarker.vue')) names.add('ThemeProgressMarker')
+  return names
+}
+
 /** The names a theme uses of everything a contract minor can add, by kind. */
 function usedNames(theme: InstalledTheme, hooks: ReadonlySet<string>): Record<ContractAddition['kind'], Set<string>> {
   const { manifest, dir } = theme
@@ -37,7 +52,7 @@ function usedNames(theme: InstalledTheme, hooks: ReadonlySet<string>): Record<Co
   const roles = new Set<string>()
   for (const group of ROLE_GROUPS) for (const token of manifest[group]?.tokens ?? []) roles.add(token.name)
   // A budget binds every theme and none uses it, so it never raises the minor a theme must declare
-  return { 'slot': slots, 'layout variant': variants, 'role': roles, 'hook': new Set(hooks), 'budget': new Set() }
+  return { 'slot': slots, 'declarative slot': declarativeSlotNames(slotsDir), 'theme.json field': new Set(Object.keys(manifest)), 'layout variant': variants, 'role': roles, 'hook': new Set(hooks), 'budget': new Set() }
 }
 
 /** The public hooks a theme's stylesheets select; parsed only when some minor added a hook. */

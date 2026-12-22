@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="starter-empty" viewBox="0 0 120 80" width="120" height="80" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- An open book with blank pages. A color comes from empty-state.css: currentColor for the lines, a class for the rest -->
+  <path class="starter-empty-page" d="M60 22C50 14 32 12 14 16V64C32 60 50 62 60 70C70 62 88 60 106 64V16C88 12 70 14 60 22Z"/>
+  <path d="M60 22V70"/>
+  <path class="starter-empty-ribbon" d="M80 14V40L85 35L90 40V14"/>
+</svg>

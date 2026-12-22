@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CONTRACT_ADDITIONS, CONTRACT_VERSION, CONTRAST_RULES } from '../modules/theme/constants'
+import { CONTRACT_ADDITIONS, CONTRACT_VERSION, CONTRAST_RULES, SLOT_NAMES } from '../modules/theme/constants'
 import { MAX_MODES, contractProblems, themeIdProblem, themeJsonSchema, validateContract } from '../modules/theme/contract'
 import { loadHooks } from '../modules/theme/hooks'
 import { discoverThemes, themeRoots } from '../modules/theme/themes'
@@ -110,13 +110,13 @@ describe('contract minor versions (ADR 0008, decision 2)', () => {
     expect(parseContractVersion(declared)).toEqual({ major: 2, minor: 0 })
   })
 
-  it.each(['2.6', '2.7'])('rejects a theme that needs contract %s, which this core does not implement', (declared) => {
+  it.each(['2.7', '2.9'])('rejects a theme that needs contract %s, which this core does not implement', (declared) => {
     const problems = problemsOf(install('newer', m => (m.contract = declared)))
     expect(problems).toEqual([`contract: needs contract ${declared}; this core implements ${formatContractVersion(CONTRACT_VERSION)} (what each minor added: docs/themes/contract-changelog.md)`])
   })
 
   it('names the theme in the error that fails the build', () => {
-    expect(() => validateThemes(discoverThemes([install('newer', m => (m.contract = '2.6'))]), hooks)).toThrow(/Theme "newer": contract: needs contract 2\.6; this core implements 2\.5/)
+    expect(() => validateThemes(discoverThemes([install('newer', m => (m.contract = '2.9'))]), hooks)).toThrow(/Theme "newer": contract: needs contract 2\.9; this core implements 2\.6/)
   })
 
   it.each([1, '1.0', '1.4', 3, '3.0'])('rejects the other major %j with the migration note', (declared) => {
@@ -138,7 +138,7 @@ describe('contract minor versions (ADR 0008, decision 2)', () => {
   it('computes the highest minor over slots, layout variants, roles and hooks', () => {
     const theme = installed(m => (m.contract = '2.0'))
     theme.manifest.layout = { header: 'centered' }
-    expect(contractUsage(theme, hooks, ADDITIONS)).toEqual({ declared: '2.0', used: '2.2', core: '2.5' })
+    expect(contractUsage(theme, hooks, ADDITIONS)).toEqual({ declared: '2.0', used: '2.2', core: '2.6' })
     expect(contractUsageProblems({ ...theme, manifest: { ...theme.manifest, contract: '2.1' } }, hooks, ADDITIONS)[0]).toContain('layout variant header:centered in 2.2')
     expect(contractUsageProblems({ ...theme, manifest: { ...theme.manifest, contract: '2.2' } }, hooks, ADDITIONS)).toEqual([])
   })
@@ -178,13 +178,13 @@ describe('contract minor versions (ADR 0008, decision 2)', () => {
   })
 
   it('reports a newer minor in the same pass as other schema errors', () => {
-    const problems = contractProblems({ ...minimal(), contract: '2.6', name: 7 })
+    const problems = contractProblems({ ...minimal(), contract: '2.9', name: 7 })
     expect(problems).toHaveLength(2)
-    expect(problems.join('\n')).toMatch(/needs contract 2\.6; this core implements 2\.5 \(.*contract-changelog\.md\)/)
+    expect(problems.join('\n')).toMatch(/needs contract 2\.9; this core implements 2\.6 \(.*contract-changelog\.md\)/)
   })
 
   it('uses 2.0 for a theme that uses nothing a minor added', () => {
-    expect(contractUsage(installed(() => {}), hooks)).toEqual({ declared: '2.0', used: '2.0', core: '2.5' })
+    expect(contractUsage(installed(() => {}), hooks)).toEqual({ declared: '2.0', used: '2.0', core: '2.6' })
   })
 
   // Contract 2.4 (micelio-cms#443): the consent line of the newsletter form is a public hook; 2.3 stays reserved for the region options
@@ -199,7 +199,7 @@ describe('contract minor versions (ADR 0008, decision 2)', () => {
   // Contract 2.5 (ADR 0022, section 2): the band of a group of page sections is a public hook
   it('CONTRACT_ADDITIONS lists myc-group with the new minor', () => {
     expect(CONTRACT_ADDITIONS).toContainEqual({ minor: 5, kind: 'hook', name: 'myc-group' })
-    expect(CONTRACT_VERSION.minor).toBe(5)
+    expect(CONTRACT_VERSION.minor).toBe(6)
     expect(hooks.classes.has('myc-group')).toBe(true)
     const theme = installed(m => (m.contract = '2.4'), { 'theme.css': '.myc-group[data-tone="accent"] { background: none }' })
     expect(contractUsage(theme, hooks).used).toBe('2.5')
@@ -209,11 +209,58 @@ describe('contract minor versions (ADR 0008, decision 2)', () => {
     expect(contractUsageProblems(installed(m => (m.contract = '2.4')), hooks)).toEqual([])
   })
 
-  // Contract 2.6 (ADR 0005, section 4, amendment of 2026-12-01): the hooks of the declarative slots are listed before the core implements it (#1030)
-  it.each(['[data-slot="ThemeHero"]', '[data-compact]', '[data-placement="footer"]', '[data-context="header"]', '[data-category="software"]', '[data-index="1"]', '.myc-progress-marker'])('lets no theme select %s before 2.6 exists', (selector) => {
-    const theme = installed(m => (m.contract = '2.5'), { 'theme.css': `${selector} { color: red }` })
-    expect(problemsOf(theme.dir).join()).toContain('declares contract 2.5 but uses 2.6')
-    expect(problemsOf(install('newer', m => (m.contract = '2.6'))).join()).toContain('needs contract 2.6; this core implements 2.5')
+  // Contract 2.6 (#1030; ADR 0005, section 4, amendment of 2026-12-01, point 10): a slot filled with files, `mark` or one of the seven hooks
+  const DRAWING = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><path d="M0 0H9"/></svg>'
+  const MARK_SVG = 'slots/ThemeMark.svg'
+  const MARKER_CSS = { 'slots/ThemeProgressMarker.css': '.minor-marker { color: red }' }
+
+  const FORMS: Array<[string, Record<string, string>, string | undefined, string[]]> = [
+    ...([
+      [MARK_SVG, 'ThemeMark'],
+      ['slots/ThemeHero.svg', 'ThemeHero'],
+      ['slots/ThemeHero.compact.svg', 'ThemeHero'],
+      ['slots/ThemeDivider.svg', 'ThemeDivider'],
+      ['slots/ThemeEmptyState.svg', 'ThemeEmptyState'],
+      ['slots/ThemeIllustration/1.svg', 'ThemeIllustration'],
+      ['slots/ThemeProgressMarker.svg', 'ThemeProgressMarker'],
+      ['slots/ThemeSupportArt.svg', 'ThemeSupportArt'],
+    ] as const).map(([path, slot]): [string, Record<string, string>, undefined, string[]] => [path, { [path]: DRAWING }, undefined, [`declarative slot ${slot}`]]),
+    ['slots/ThemeProgressMarker.css alone', MARKER_CSS, undefined, ['declarative slot ThemeProgressMarker']],
+    ['mark "symbol"', { [MARK_SVG]: DRAWING }, 'symbol', ['declarative slot ThemeMark', 'theme.json field mark']],
+    ['mark "name"', {}, 'name', ['theme.json field mark']],
+    ['mark "both"', { [MARK_SVG]: DRAWING }, 'both', ['declarative slot ThemeMark', 'theme.json field mark']],
+  ]
+
+  it.each(FORMS)('asks for 2.6 from a theme with %s', (_form, files, mark, needed) => {
+    const declaring = (contract: string): string[] => problemsOf(install('minor', m => Object.assign(m, { contract }, mark && { mark }), files))
+    expect(declaring('2.5')).toEqual([`declares contract 2.5 but uses 2.6 (added after 2.5: ${needed.map(name => `${name} in 2.6`).join(', ')})`])
+    expect(declaring('2.6')).toEqual([])
+  })
+
+  it.each(['[data-slot="ThemeHero"]', '[data-compact]', '[data-placement="footer"]', '[data-context="header"]', '[data-category="software"]', '[data-index="1"]', '.myc-progress-marker'])('asks for 2.6 from a theme whose CSS selects %s', (selector) => {
+    const files = { 'theme.css': `${selector} { color: red }` }
+    const [hook] = /data-[a-z]+|myc-[a-z-]+/.exec(selector)!
+    expect(problemsOf(install('minor', m => (m.contract = '2.5'), files))).toEqual([`declares contract 2.5 but uses 2.6 (added after 2.5: hook ${hook} in 2.6)`])
+    expect(problemsOf(install('minor', m => (m.contract = '2.6'), files))).toEqual([])
+  })
+
+  it('keeps a theme that uses nothing of 2.6 on the minor it declares', () => {
+    const components = Object.fromEntries(SLOT_NAMES.map(name => [`slots/${name}.vue`, '<template><i /></template>']))
+    for (const files of [{}, { ...components, ...MARKER_CSS, 'slots/ThemeHero.css': '.minor-hero { color: red }' }]) {
+      for (const contract of ['2.0', '2.1', '2.2', '2.3', '2.4', '2.5']) {
+        const theme = installed(m => (m.contract = contract), files)
+        expect(themeProblems(theme, hooks), contract).toEqual([])
+        expect(contractUsage(theme, hooks)).toEqual({ declared: contract, used: '2.0', core: '2.6' })
+      }
+    }
+  })
+
+  it('the starter draws ThemeEmptyState with a file and keeps ThemeMark as a component', () => {
+    const [starter] = discoverThemes([join(process.cwd(), 'themes/starter')])
+    const slots = readdirSync(join(starter!.dir, 'slots')).filter(file => !file.endsWith('.css')).sort()
+    expect(slots).toEqual(['ThemeEmptyState.svg', 'ThemeMark.vue'])
+    expect(themeProblems(starter!, hooks)).toEqual([])
+    expect(contractUsageProblems({ ...starter!, manifest: { ...starter!.manifest, contract: '2.5' } }, hooks)).toEqual(['declares contract 2.5 but uses 2.6 (added after 2.5: declarative slot ThemeEmptyState in 2.6)'])
   })
 
   // Contract 2.2 (#847): the carbon budget binds every theme, so a theme that declares 2.0 or 2.1 keeps validating
@@ -239,7 +286,7 @@ describe('contract validation', () => {
   it('rejects a theme that still declares contract 1 and points to the upgrade notes', () => {
     const problems = problemsOf(install('old', m => (m.contract = 1)))
     expect(problems.join('\n')).toMatch(/contract: declares contract 1, this build implements contract 2 \(see "Upgrade notes" in docs\/themes\/creating-a-theme\.md\)/)
-    expect(CONTRACT_VERSION).toEqual({ major: 2, minor: 5 })
+    expect(CONTRACT_VERSION).toEqual({ major: 2, minor: 6 })
   })
 
   it('names the theme and the problem in the error that fails the build', () => {

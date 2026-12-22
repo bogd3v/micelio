@@ -44,6 +44,27 @@ These did not move the version, because they add no role, slot, variant or hook 
 - Added: the optional `version` (semver without build metadata) and `license` (an SPDX id or `LicenseRef-<name>`) of `theme.json`; both are required to pack a theme.
 - Tightened: `id` is 1 to 64 characters of lowercase letters and digits in groups separated by single hyphens (ADR 0009, section 2). `--x`, `x-`, `-x` and ids over 64 characters no longer validate; `bogota`, `starter` and every id with single hyphens do.
 
+## 2.6
+
+Adds the declarative slots: a theme fills a slot with SVG files that the core draws, with no component ([ADR 0005](../adr/0005-theme-contract.md), section 4, amendment of 2026-12-01; #1024). How to make one is in the guide, [Slots](creating-a-theme.md#slots).
+
+- Added files under `slots/`, each held to an allowlist of SVG elements and attributes (8 KiB per file, 32 KiB per theme):
+
+  | Slot | Files |
+  | --- | --- |
+  | `ThemeMark` | `slots/ThemeMark.svg` |
+  | `ThemeHero` | `slots/ThemeHero.svg`, and `slots/ThemeHero.compact.svg` for the compact form |
+  | `ThemeDivider` | `slots/ThemeDivider.svg` |
+  | `ThemeEmptyState` | `slots/ThemeEmptyState.svg` |
+  | `ThemeIllustration` | `slots/ThemeIllustration/<n>.svg`, `n` from 1 without gaps |
+  | `ThemeProgressMarker` | `slots/ThemeProgressMarker.svg`, or `slots/ThemeProgressMarker.css` alone |
+  | `ThemeSupportArt` | `slots/ThemeSupportArt.svg`, with the `viewBox` `0 0 120 100` |
+
+- Added to `theme.json`: `mark` (`symbol`, `name` or `both`), what a declarative `ThemeMark` shows.
+- Added hooks: `data-slot`, `data-compact`, `data-placement`, `data-context`, `data-category` and `data-index`, attributes of the wrapper the core puts around a declarative slot, and `myc-progress-marker`, the empty element that `slots/ThemeProgressMarker.css` draws when it is alone ([reference/hooks.md](reference/hooks.md)).
+- A theme declares `2.6` when it has one of these files, sets `mark` or selects one of the seven hooks. A theme that uses none of them, also one with a component for every slot, keeps validating and rendering on the minor it declares.
+- **What to change.** `0.11.0` drew these files and read `mark` before the contract had a version for them, so it accepted a theme that declared less. That theme now fails `theme:check`, `theme:pack`, the build and the install on a server: set `"contract": "2.6"` and publish a new version ([upgrade note](creating-a-theme.md#a-theme-with-drawings-declares-contract-26)).
+
 ## 2.5
 
 Adds one hook: `myc-group`, the band of a group of page sections (ADR 0022, section 2; the amendment of 2026-11-11 of ADR 0005, section 11; #896).
@@ -138,4 +159,4 @@ The first public contract, backfilled from the amendments of [ADR 0005](../adr/0
 
 ## Limits of the check
 
-The validator finds what a theme uses from `theme.json` (slots, `layout`, role names) and from the `slots/` folder. Two limits: a hook is detected from the selectors of the theme's CSS only, not from the markup of its slot templates, and a role of the type scale cannot be a minor addition yet (only the color, shadow, spacing, radius, size and motion groups are read).
+The validator finds what a theme uses from `theme.json` (slots, `layout`, `mark`, role names) and from the `slots/` folder, where a component (`slots/<Name>.vue`) and the files of a declarative slot count apart: only the files ask for 2.6, and `slots/ThemeProgressMarker.css` counts as one when the slot has no component. Two limits: a hook is detected from the selectors of the theme's CSS only, not from the markup of its slot templates, and a role of the type scale cannot be a minor addition yet (only the color, shadow, spacing, radius, size and motion groups are read).

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { CONTRACT_VERSION } from '../modules/theme/constants'
 import { loadHooks } from '../modules/theme/hooks'
@@ -19,6 +19,7 @@ import { MAX_SLOT_SVG_DEPTH, declarativeSlotOf, parseSlotSvg } from '../modules/
 import { discoverThemes } from '../modules/theme/themes'
 import type { SlotSvgElement } from '../modules/theme/types'
 import { themeDataOf } from '../server/lib/themeData'
+import { packageOf as rawPackage } from './fixtures/tar'
 
 // The install of a theme that fills its slots with files (bogd3v/micelio#1027; ADR 0005, section 4, amendment of 2026-12-01, point 4):
 // it is data, and its entry holds the tree of each drawing, never the file
@@ -105,6 +106,19 @@ describe('installing a theme with declarative slots', () => {
     expect(parseRuntime(bytes, result.digest).declarativeSlots).toEqual(runtime.declarativeSlots)
     expect(entry.files.get('theme.css')!.toString()).toMatch(/@layer myc\.theme\{[^@]*\.drawn-hero\{color:red\}/)
   }, 60_000)
+
+  it('refuses a package with a drawing that declares contract 2.5, and names 2.6', async () => {
+    const store = scratch()
+    const manifest = JSON.parse(readFileSync(join(FIXTURE, 'theme.json'), 'utf8')) as Record<string, unknown>
+    const under = themeWith({ 'theme.json': JSON.stringify({ ...manifest, contract: '2.5' }) })
+    expect(() => packageOf(under)).toThrow(/declares contract 2\.5 but uses 2\.6/)
+    // The package of a creator whose tools do not ask: the server checks it on its own
+    const files = readdirSync(under, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name))
+    const data = rawPackage(Object.fromEntries(files.map(file => [relative(under, file).split(sep).join('/'), readFileSync(file)])))
+    const source: InstallSource = { kind: 'package', data, pin: { id: 'declarative-slots', version: String(manifest.version), digest: `sha256:${createHash('sha256').update(data).digest('hex')}` } }
+    await expect(installTheme(source, options(store))).rejects.toMatchObject({ rule: 'validation', detail: expect.stringMatching(/declares contract 2\.5 but uses 2\.6 .*declarative slot ThemeHero in 2\.6/) as unknown })
+    expect(existsSync(join(store, 'v1/entries'))).toBe(false)
+  })
 
   it('stores the tree and never the bytes of the file', async () => {
     const store = scratch()
