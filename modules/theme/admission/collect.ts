@@ -1,6 +1,6 @@
 import { ACCESSIBILITY_LINES, ADMISSION_REPORT_VERSION, AccessibilityRecordSchema, AdmissionReportSchema, coreFailures } from './report'
 import type { AdmissionAccessibility, AdmissionIssue, AdmissionPerformanceRun, AdmissionQuality } from './report'
-import type { AdmissionReport } from './types'
+import type { AdmissionDeclarativeSlot, AdmissionReport } from './types'
 
 // Turns what each admission job wrote (`theme:admit static`, `perf --out`, Playwright's JSON report, the build records) into one report.
 // Every input is `unknown`: a job that crashed leaves a file missing or cut, and the report says so instead of throwing.
@@ -11,6 +11,7 @@ const MESSAGE_MAX = 4000
 const VERSION_MAX = 128
 const PAGES_MAX = 50
 const ISSUES_MAX = 1000
+const DECLARATIVE_SLOTS_MAX = 200
 // eslint-disable-next-line no-control-regex -- Playwright colours its messages; the report keeps plain text
 const ANSI = /\u001B\[[0-9;]*m/g
 
@@ -181,6 +182,12 @@ function accessibilityResult(input: ReportInput, version: string | null, errors:
   return { status, current, record }
 }
 
+/** The declarative slot files `theme:admit static` listed, up to the cap of the schema; no field for a theme with none. */
+function declarativeSlotsOf(list: unknown): { declarativeSlots?: AdmissionDeclarativeSlot[] } {
+  const files = Array.isArray(list) ? list.filter(isRecord).slice(0, DECLARATIVE_SLOTS_MAX) : []
+  return files.length ? { declarativeSlots: files.map(({ slot, file, bytes }) => ({ slot: textOf(slot), file: textOf(file), bytes: Number(bytes) })) } : {}
+}
+
 /** The theme part and the package, from `theme:admit static`. */
 function staticResult(input: ReportInput, errors: AdmissionIssue[], warnings: AdmissionIssue[]): Pick<AdmissionReport, 'theme' | 'package'> & { status: AdmissionReport['checks']['static']['status'] } {
   const result = input.staticResult
@@ -194,7 +201,7 @@ function staticResult(input: ReportInput, errors: AdmissionIssue[], warnings: Ad
   warnings.push(...issuesOf(result.warnings, 'static'))
   const pack = isRecord(result.package) && typeof result.package.digest === 'string' ? { file: String(result.package.file), digest: result.package.digest, bytes: Number(result.package.bytes) } : null
   if (!pack && typeof result.packError === 'string') errors.push({ check: 'static', kind: 'package', message: clip(result.packError) })
-  const theme = isRecord(result.theme) ? { id: input.themeId, version: typeof result.theme.version === 'string' ? result.theme.version : null, contract: typeof result.theme.contract === 'string' ? result.theme.contract : null, code: result.theme.code === true } : unknownTheme
+  const theme = isRecord(result.theme) ? { id: input.themeId, version: typeof result.theme.version === 'string' ? result.theme.version : null, contract: typeof result.theme.contract === 'string' ? result.theme.contract : null, code: result.theme.code === true, ...declarativeSlotsOf(result.theme.declarativeSlots) } : unknownTheme
   return { theme, package: pack, status: errors.length > before ? 'failed' : 'passed' }
 }
 

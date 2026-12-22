@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { assembleReport, reportSummary } from '../modules/theme/admission/collect'
 import type { PerformanceInput } from '../modules/theme/admission/collect'
-import { hasCode, ownBuildReason } from '../modules/theme/admission/plan'
+import { declarativeSlotFiles, hasCode, ownBuildReason } from '../modules/theme/admission/plan'
 import { readAccessibilityRecord } from '../modules/theme/admission/record'
 import { checkTheme, formatIssue } from '../modules/theme/check'
 import { CONTRACT_VERSION, THEME_ID } from '../modules/theme/constants'
@@ -148,7 +148,7 @@ function staticStep(): void {
   const { pack, packError } = report.errors.length ? {} : packTheme(theme, hooks)
   const contract = typeof theme.manifest.contract === 'number' ? `${theme.manifest.contract}.0` : typeof theme.manifest.contract === 'string' ? theme.manifest.contract : null
   const result = {
-    theme: { id, version: typeof theme.manifest.version === 'string' ? theme.manifest.version : null, contract, code: hasCode(theme) },
+    theme: { id, version: typeof theme.manifest.version === 'string' ? theme.manifest.version : null, contract, code: hasCode(theme), declarativeSlots: declarativeSlotFiles(theme) },
     errors: report.errors.map(issue),
     warnings: report.warnings.map(issue),
     ...(pack && { package: pack }),

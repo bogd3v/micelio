@@ -98,6 +98,12 @@ const Quality = z.strictObject({
   specs: z.array(QualitySpec).max(100),
 })
 
+const DeclarativeSlot = z.strictObject({
+  slot: z.string().min(1).max(64).describe('The slot the file fills, such as `ThemeHero`.'),
+  file: z.string().min(1).max(200).describe('The path in the package, such as `slots/ThemeHero.compact.svg`.'),
+  bytes: z.int().min(0),
+})
+
 /** The admission report: `admission-report.json`, one per theme and run. */
 export const AdmissionReportSchema = z.strictObject({
   schemaVersion: z.literal(ADMISSION_REPORT_VERSION),
@@ -107,7 +113,8 @@ export const AdmissionReportSchema = z.strictObject({
     id: z.string().min(1).max(64),
     version: z.string().max(128).nullable(),
     contract: z.string().max(16).nullable().describe('The contract `theme.json` declares, as `major.minor`.'),
-    code: z.boolean().describe('Whether the theme ships `slots/` or `templates/`.'),
+    code: z.boolean().describe('Whether the theme ships a slot component, `templates/` or another code file; declarative slot files and `slots/*.css` are not code.'),
+    declarativeSlots: z.array(DeclarativeSlot).min(1).max(200).optional().describe('The files that fill a slot without a component (ADR 0005, section 4), one entry per file, sorted by path; absent when the theme has none.'),
   }),
   core: z.strictObject({
     repository: z.string().min(1).max(200),

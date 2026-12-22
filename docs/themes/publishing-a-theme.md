@@ -61,7 +61,7 @@ Your report is for iterating: publishing runs admission again on bogd3v's side, 
 1. **Plan, `theme:check` and `theme:pack`** (`npm run theme:admit -- plan` and `static`): the contract validator, the public hooks, the contrast matrix, the static budgets and the package with its digest. The same step reads the manual accessibility record, `<accessibility-root>/<id>.json`.
 2. **Performance budgets per site mode** (`npm run perf -- --check --theme <id> --mode <mode>`), the same run and limits as the core's own themes (`docs/performance.md`).
    - **Dynamic mode, data-only theme:** no `nuxt build` of its own. The core is built once per call, with a neutral data-only theme (`test/fixtures/themes/minimal`), and each theme is installed into that build's theme store (`npm run theme:admit -- install`), at the build's compile key, as a server serves it (ADR 0009). The report names that build (`builds[].coreBuild`). `install`, and `build-info` (which records a build made with the theme), stop when the store's `index.json` does not match its schema.
-   - **Dynamic mode, theme with code** (`slots/` or `templates/`): a build made with the theme, so its slots are compiled in. Layout variants load at runtime (#402), so a data-only theme uses the shared build whatever variants it picks. The report says why (`builds[].kind: "own"`, `reason`).
+   - **Dynamic mode, theme with code** (a slot component, `templates/` or another code file, `isCodePath` in `modules/theme/registry/paths.ts`): a build made with the theme, so its slots are compiled in. Layout variants load at runtime (#402) and declarative slots (`creating-a-theme.md`) are drawn from the installed theme, so a data-only theme uses the shared build whatever variants and drawings it has. The report says why (`builds[].kind: "own"`, `reason`).
    - **Static and landing:** the site is generated per theme and mode, against the mock CMS, inside the perf run.
 3. **Visual regression and axe** (`npm run test:theme`) in every mode and viewport, in the Playwright image of the core, against the same kind of build with the specimen page. Baselines are read from `<snapshot-root>/<id>/`.
 4. **The report** (`npm run theme:admit -- report`): one `admission-report.json` per theme, in the `admission-reports` artifact (`<artifact-prefix>-reports`) and in the run summary.
@@ -86,7 +86,7 @@ Every message is the one the check prints today, unchanged, so the report reads 
 | Field | Holds |
 | --- | --- |
 | `schemaVersion`, `ok`, `generatedAt` | `1`; `true` when `errors` is empty |
-| `theme` | `id`, `version`, the `contract` it declares, `code` |
+| `theme` | `id`, `version`, the `contract` it declares, `code` (a slot component, `templates/` or another code file; declarative slot files and `slots/*.css` are not code) and, only for a theme with declarative slots, `declarativeSlots`: the `slot`, `file` and `bytes` of each of their files |
 | `core` | `repository`, `ref`, `sha`, `version`, the `contract` it implements |
 | `run` | The workflow run URL |
 | `builds` | Per performance and quality build: `kind` (`shared` or `own`), `coreBuild` (the id of the core build: a hash of the compiler's sources and the variant CSS), `baseTheme` or `reason` |
