@@ -15,7 +15,7 @@ function sources(dir: string): string[] {
 }
 
 describe('who can change the theme', () => {
-  // Only the CMS admin role changes `site-setting.theme` (ADR 0009, section 3); the token of the frontend is `find` only (docs/security.md)
+  // The Super Admin, and any role to which a Super Admin gave `plugin::micelio.themes.manage`, change `site-setting.theme` (ADR 0009, section 3 and its amendment of 2026-12-02); the token of the frontend is `find` only (docs/security.md)
   it('never lets the frontend write to the CMS\'s site settings', () => {
     let calls = 0
     for (const file of sources('server')) {
