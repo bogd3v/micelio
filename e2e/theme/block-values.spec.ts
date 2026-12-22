@@ -207,14 +207,15 @@ const CHECKS: Record<string, Check> = {
 /** Every box and the style that places it, the text left out: two sections with the same look give the same list. */
 function snapshot(root: Locator): Promise<unknown[]> {
   return root.evaluate((element) => {
+    // The title is the one thing a twin does not share (it is the key of the case), and a wider one wraps and moves every box below it:
+    // both sections get the same one before they are measured
+    for (const title of element.querySelectorAll('.myc-section-title')) title.textContent = 'Title'
     const top = element.getBoundingClientRect().top
     return [element, ...element.querySelectorAll('*')].map((node) => {
       const box = node.getBoundingClientRect()
       const style = getComputedStyle(node)
       const name = node.tagName + (typeof node.className === 'string' ? `.${node.className}` : '')
-      // The width of the head follows the length of its title, which is the one thing a twin does not share
-      const text = node.closest('.myc-section-head') ? 0 : 1
-      return [name, Math.round(box.x), Math.round(box.y - top), Math.round(box.width) * text, Math.round(box.height), style.textAlign, style.display, text ? style.gridTemplateColumns : '',
+      return [name, Math.round(box.x), Math.round(box.y - top), Math.round(box.width), Math.round(box.height), style.textAlign, style.display, style.gridTemplateColumns,
         style.minHeight, style.paddingTop, style.paddingLeft, style.backgroundColor, style.backgroundImage, style.justifyContent]
     })
   })
