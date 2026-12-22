@@ -48,7 +48,41 @@
         },
         "code": {
           "type": "boolean",
-          "description": "Whether the theme ships `slots/` or `templates/`."
+          "description": "Whether the theme ships a slot component, `templates/` or another code file; declarative slot files and `slots/*.css` are not code."
+        },
+        "declarativeSlots": {
+          "description": "The files that fill a slot without a component (ADR 0005, section 4), one entry per file, sorted by path; absent when the theme has none.",
+          "minItems": 1,
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "slot": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "description": "The slot the file fills, such as `ThemeHero`."
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "The path in the package, such as `slots/ThemeHero.compact.svg`."
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "slot",
+              "file",
+              "bytes"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

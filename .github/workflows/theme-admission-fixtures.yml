@@ -3,6 +3,7 @@ name: Theme Admission Fixtures
 # Proves the reusable admission (theme-admission.yml, #311) end to end: a data-only theme passes and a broken one fails with the messages
 # of theme:check, npm run perf and axe, both on one shared core build, with the per-check outputs a caller gates on; and theme-snapshots.yml,
 # called as a theme repository calls it, renders the baselines of the data-only theme. Runs when the admission or what it calls changes.
+# declarative-slots, whose slots are all drawings (#1031), is data too: it passes on the same build, and its report lists its files.
 on:
   pull_request:
     branches: [main]
@@ -19,6 +20,7 @@ on:
       - package.json
       - package-lock.json
       - test/fixtures/admission/**
+      - test/fixtures/declarative-slots/**
       - test/fixtures/themes/data-only/**
       - test/fixtures/themes/minimal/**
       - test/fixtures/themes/alternates/**
@@ -39,6 +41,7 @@ jobs:
       theme-dirs: |
         test/fixtures/themes/data-only
         test/fixtures/themes/alternates
+        test/fixtures/declarative-slots
         test/fixtures/admission/admission-broken
       core-repository: ${{ github.repository }}
       core-ref: ${{ github.sha }}
@@ -104,6 +107,13 @@ jobs:
           jq -e '.ok == true and (.errors | length) == 0' "${alternates}"
           jq -e '[.builds[] | select(.kind == "shared" and .baseTheme == "minimal")] | length == 2' "${alternates}"
           jq -e '[.checks.performance[].status] | length == 2 and all(. == "passed")' "${alternates}"
+          # declarative-slots fills every slot with files: data, so it takes the shared build, and the report lists the nine files
+          declarative=reports/declarative-slots/admission-report.json
+          jq -e '.ok == true and (.errors | length) == 0 and .theme.code == false' "${declarative}"
+          jq -e '[.builds[] | select(.kind == "shared" and .baseTheme == "minimal")] | length == 2' "${declarative}"
+          jq -e '[.checks.performance[].status] | length == 2 and all(. == "passed")' "${declarative}"
+          files='["ThemeDivider.svg","ThemeEmptyState.svg","ThemeHero.compact.svg","ThemeHero.svg","ThemeIllustration/1.svg","ThemeIllustration/2.svg","ThemeMark.svg","ThemeProgressMarker.svg","ThemeSupportArt.svg"]'
+          jq -e --argjson files "${files}" '(.theme.declarativeSlots | map(.file)) == ($files | map("slots/" + .)) and all(.theme.declarativeSlots[]; .bytes > 0)' "${declarative}"
           jq -e '.ok == false and .package == null' "${broken}"
           jq -e '[.builds[] | select(.kind == "shared")] | length == 2' "${broken}"
           # Each pattern is a regular expression over the error messages of one check
@@ -113,6 +123,7 @@ jobs:
           expect quality 'a11y\.spec\.ts › home has no axe violations: [\s\S]*color-contrast'
           expect accessibility '^test/fixtures/admission/accessibility/admission-broken\.json: lines\.keyboard\.focus-visible\.issue: '
           echo "data-only passed with its accessibility record, alternates on the shared build with its variant allowance; admission-broken failed with the contrast, budget, axe and record messages"
+          echo "declarative-slots passed on the shared build, and its report lists its nine files"
       # Every baseline visual.spec.ts takes of the data-only theme, as <mode>/<viewport>/<page>.png: 56 when this was written (52 before the specimen group `icons`, #895, and 54 before the specimen group `composition`, #896). A page or
       # viewport added to the spec changes the number on purpose
       - name: Check the baselines

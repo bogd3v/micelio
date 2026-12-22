@@ -35,6 +35,10 @@ describe('the declarative slot SVG module', () => {
     }
   })
 
+  it('scripts/theme-admit.ts reaches the declarative slot SVG module', () => {
+    expect([...reach(join(ROOT, 'scripts/theme-admit.ts'))]).toContain(MODULE)
+  })
+
   it('the install worker reaches the declarative slot SVG module', () => {
     expect([...reach(join(ROOT, 'modules/theme/install/worker.ts'))]).toContain(MODULE)
   })

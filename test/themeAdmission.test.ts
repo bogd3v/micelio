@@ -1,10 +1,11 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { assembleReport, reportSummary } from '../modules/theme/admission/collect'
 import type { ReportInput } from '../modules/theme/admission/collect'
-import { ownBuildReason } from '../modules/theme/admission/plan'
+import { declarativeSlotFiles, hasCode, ownBuildReason } from '../modules/theme/admission/plan'
 import { readAccessibilityRecord } from '../modules/theme/admission/record'
 import { ACCESSIBILITY_LINES, AdmissionReportSchema, admissionReportJsonSchema, coreFailures } from '../modules/theme/admission/report'
 import { discoverThemes } from '../modules/theme/themes'
@@ -283,8 +284,109 @@ describe('ownBuildReason', () => {
   })
 
   it('gives a theme with slots a build of its own', () => {
-    expect(ownBuildReason(theme('themes/starter'))).toMatch(/^ships slots\/ or templates\//)
+    expect(ownBuildReason(theme('themes/starter'))).toMatch(/^ships a slot component or templates\//)
   })
+})
+
+describe('a theme with declarative slots', () => {
+  const FIXTURE = join(ROOT, 'test/fixtures/declarative-slots')
+  // Its own version, so the package `static` writes to .micelio/packages is this test's to remove
+  const VERSION = '0.0.0-admission-test'
+  const scratch = mkdtempSync(join(tmpdir(), 'admission-slots-'))
+  afterAll(() => {
+    rmSync(scratch, { recursive: true, force: true })
+    for (const suffix of ['tgz', 'manifest.json']) rmSync(join(ROOT, `.micelio/packages/declarative-slots-${VERSION}.${suffix}`), { force: true })
+  })
+
+  /** A copy of the fixture with files added or replaced (`null` removes one), in a folder of its own. */
+  function copy(name: string, files: Record<string, string | null> = {}): string {
+    const dir = join(scratch, name, 'declarative-slots')
+    cpSync(FIXTURE, dir, { recursive: true })
+    const manifest = JSON.parse(readFileSync(join(dir, 'theme.json'), 'utf8')) as Record<string, unknown>
+    writeFileSync(join(dir, 'theme.json'), JSON.stringify({ ...manifest, version: VERSION }))
+    for (const [path, content] of Object.entries(files)) {
+      if (content === null) rmSync(join(dir, path))
+      else writeFileSync(join(dir, path), content)
+    }
+    return dir
+  }
+
+  const theme = (dir: string) => discoverThemes([dir])[0]!
+
+  /** Runs `theme:admit` as the workflow does, over the themes of `dirs`. */
+  function admit(dirs: string, args: string[]): string {
+    const run = spawnSync(join(ROOT, 'node_modules/.bin/jiti'), [join(ROOT, 'scripts/theme-admit.ts'), ...args], { encoding: 'utf8', cwd: ROOT, env: { ...process.env, MICELIO_THEME_DIRS: dirs } })
+    expect([run.status, run.stderr]).toEqual([0, ''])
+    return run.stdout
+  }
+
+  /** The report of `theme:admit static` over a theme folder whose other checks passed. */
+  function reportOf(dir: string, id: string) {
+    const out = join(scratch, `${id}-static.json`)
+    admit(dir, ['static', '--theme', id, '--out', out])
+    return assembleReport(input({ themeId: id, staticResult: JSON.parse(readFileSync(out, 'utf8')) as unknown }))
+  }
+
+  it('admits a theme with declarative slots on the shared build', () => {
+    expect(ownBuildReason(theme(FIXTURE))).toBeUndefined()
+    const plan = JSON.parse(admit(FIXTURE, ['plan', '--modes', '["dynamic"]'])) as Record<string, unknown>
+    expect(plan.themes).toEqual([{ id: 'declarative-slots', build: 'shared' }])
+    expect(plan.sharedBuilds).toEqual(['performance', 'quality'])
+  }, 60_000)
+
+  it('takes a component, templates/ or a code file anywhere for code, as the install does', () => {
+    expect(hasCode(theme(copy('component', { 'slots/ThemeHero.vue': '<template><div /></template>\n' })))).toBe(true)
+    expect(hasCode(theme(copy('script', { 'theme.js': 'export {}\n' })))).toBe(true)
+    expect(hasCode(theme(copy('stylesheet', { 'slots/ThemeHero.css': '' })))).toBe(false)
+    const templates = copy('templates')
+    mkdirSync(join(templates, 'templates'))
+    writeFileSync(join(templates, 'templates/page.html'), '')
+    expect(hasCode(theme(templates))).toBe(true)
+  })
+
+  it('lists the declarative slots of a theme and the size of each file in its report', () => {
+    const report = reportOf(copy('listed'), 'declarative-slots')
+    const files: [string, string][] = [
+      ['ThemeDivider', 'slots/ThemeDivider.svg'], ['ThemeEmptyState', 'slots/ThemeEmptyState.svg'], ['ThemeHero', 'slots/ThemeHero.compact.svg'],
+      ['ThemeHero', 'slots/ThemeHero.svg'], ['ThemeIllustration', 'slots/ThemeIllustration/1.svg'], ['ThemeIllustration', 'slots/ThemeIllustration/2.svg'],
+      ['ThemeMark', 'slots/ThemeMark.svg'], ['ThemeProgressMarker', 'slots/ThemeProgressMarker.svg'], ['ThemeSupportArt', 'slots/ThemeSupportArt.svg'],
+    ]
+    expect(report.ok).toBe(true)
+    expect(report.theme).toMatchObject({ code: false, declarativeSlots: files.map(([slot, file]) => ({ slot, file, bytes: statSync(join(FIXTURE, file)).size })) })
+  }, 60_000)
+
+  it('lists the stylesheet of a progress marker only when it is the marker\'s one file', () => {
+    const marker = (dir: string) => declarativeSlotFiles(theme(dir)).filter(({ slot }) => slot === 'ThemeProgressMarker')
+    const css = '.x {}\n'
+    const listed = { slot: 'ThemeProgressMarker', file: 'slots/ThemeProgressMarker.css', bytes: css.length }
+    expect(marker(copy('marker-css', { 'slots/ThemeProgressMarker.svg': null, 'slots/ThemeProgressMarker.css': css }))).toEqual([listed])
+    expect(marker(copy('marker-both', { 'slots/ThemeProgressMarker.css': css })).map(({ file }) => file)).toEqual(['slots/ThemeProgressMarker.svg'])
+    expect(marker(copy('marker-vue', { 'slots/ThemeProgressMarker.svg': null, 'slots/ThemeProgressMarker.css': css, 'slots/ThemeProgressMarker.vue': '<template><i /></template>\n' }))).toEqual([])
+  })
+
+  it('writes no declarative slots in the report of a theme without them', () => {
+    const dir = join(scratch, 'plain', 'data-only')
+    cpSync(join(ROOT, 'test/fixtures/themes/data-only'), dir, { recursive: true })
+    // A file the package may not hold: `static` stops before it writes a package
+    writeFileSync(join(dir, 'notes.txt'), '')
+    expect(Object.keys(reportOf(dir, 'data-only').theme)).toEqual(['id', 'version', 'contract', 'code'])
+  }, 60_000)
+
+  it('trims the list of declarative slots to the cap of the schema instead of refusing the report', () => {
+    const declarativeSlots = Array.from({ length: 300 }, (_, i) => ({ slot: 'ThemeIllustration', file: `slots/ThemeIllustration/${i + 1}.svg`, bytes: 1 }))
+    expect(assembleReport(input({ staticResult: { ...STATIC_OK, theme: { ...STATIC_OK.theme, declarativeSlots } } })).theme.declarativeSlots).toEqual(declarativeSlots.slice(0, 200))
+  })
+
+  it('does not admit a theme whose drawing is refused, and names the file and the construct', () => {
+    const dir = copy('refused', { 'slots/ThemeHero.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">\n  <script>alert(1)</script>\n</svg>\n' })
+    expect(ownBuildReason(theme(dir))).toBeUndefined()
+    const report = reportOf(dir, 'declarative-slots')
+    expect(report.ok).toBe(false)
+    expect(report.package).toBeNull()
+    expect(report.errors.map(({ check, message }) => [check, message])).toEqual([
+      ['static', stringMatching(/slots\/ThemeHero\.svg:2: the element <script> is not on the list of a declarative slot/)],
+    ])
+  }, 60_000)
 })
 
 describe('admissionReportJsonSchema', () => {
