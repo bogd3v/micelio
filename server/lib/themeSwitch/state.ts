@@ -1,4 +1,5 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { STORE_DIR } from '../../../modules/theme/install/constants'
 import { assertPin, pinProblem } from '../../../modules/theme/registry/pin'
@@ -34,11 +35,21 @@ export async function readPins(storeDir: string): Promise<PersistedPins> {
   }
 }
 
-/** Saves the pins by writing a file beside the state and renaming it into place, so a restart never reads half of it. */
+/**
+ * Saves the pins by writing a file beside the state and renaming it into place, so a restart never reads half of it.
+ *
+ * @remarks
+ * The name of that file is random, not the pid: two containers over one store are both PID 1. A save that fails removes it and throws.
+ */
 export async function writePins(storeDir: string, pins: PersistedPins): Promise<void> {
   const dir = join(storeDir, STORE_DIR)
   await mkdir(dir, { recursive: true })
-  const staging = join(dir, `${STATE_FILE}.${process.pid}.tmp`)
-  await writeFile(staging, JSON.stringify(pins), { mode: 0o600 })
-  await rename(staging, join(dir, STATE_FILE))
+  const staging = join(dir, `${STATE_FILE}.${randomUUID()}.tmp`)
+  try {
+    await writeFile(staging, JSON.stringify(pins), { mode: 0o600 })
+    await rename(staging, join(dir, STATE_FILE))
+  } catch (error) {
+    await rm(staging, { force: true })
+    throw error
+  }
 }
