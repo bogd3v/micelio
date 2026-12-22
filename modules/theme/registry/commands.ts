@@ -10,10 +10,12 @@ import { identityFor } from './identity'
 import { formatLock, readLock, writeLock } from './lock'
 import { checkIdentity, pruneThemes, writeTheme } from './materialize'
 import { assertPin } from './pin'
+import { compareVersions } from './semver'
 import { unpackTheme } from './unpack'
+import { DEFAULT_THEME } from '../constants'
 import type { LockEntry, ThemeLock, ThemePin, ThemeRegistry, UnpackedTheme } from './types'
 
-// What `theme:add`, `theme:pull` and `theme:outdated` do, apart from reading the command line (#310).
+// What `theme:add`, `theme:pull`, `theme:outdated` and the weekly raise of the lock do, apart from reading the command line (#310, #1022).
 
 /** What the commands need from their surroundings; `createContext` fills it from the environment. */
 export interface RegistryContext {
@@ -35,6 +37,14 @@ export interface PulledTheme extends ThemePin {
   dir: string
   /** Whether the bytes came from the cache. */
   cached: boolean
+}
+
+/** What `raiseThemes` did to the lock. */
+export interface ThemeRaise {
+  /** The entries it raised; `digest` is the new one. */
+  moved: Array<{ id: string, from: string, to: string, digest: string }>
+  /** The entries it kept although `version` is newer than the locked one, and why. */
+  leftOut: Array<{ id: string, version: string, reason: string }>
 }
 
 /** The version of the core at `root`, from its `package.json`; `undefined` when it cannot be read, which makes every `incompatible` version skipped. */
@@ -204,4 +214,48 @@ export async function outdatedThemes(context: RegistryContext): Promise<Array<{ 
     if (newer.length > 0) rows.push({ id, current: entry.version, newer })
   }
   return rows
+}
+
+/**
+ * Raises every registry theme of the lock to the newest version this core can install, as `addTheme` resolves it without a range.
+ *
+ * @remarks
+ * It adds no theme, removes none and never lowers a version; an entry from a file is left as it is. Each new package is checked
+ * as `addTheme` checks it, and the lock is written once, after the last one, so a failure leaves it untouched. A theme other than
+ * `DEFAULT_THEME` whose new version has no code is not raised: ADR 0009 takes it out of the lock, which a person does.
+ *
+ * @throws `RegistryError` for the first registry that cannot be read or package that does not verify.
+ */
+export async function raiseThemes(context: RegistryContext): Promise<ThemeRaise> {
+  const lock = readLock(context.root)
+  const raised: ThemeLock = { ...lock }
+  const result: ThemeRaise = { moved: [], leftOut: [] }
+  for (const [id, entry] of Object.entries(lock)) {
+    if (entry.distribution !== 'public' || entry.registry === null) continue
+    const registry = context.registryFor(entry.registry)
+    // `resolve` throws when the index offers no version at all, such as when the only one was yanked: that is nothing to raise
+    if ((await registry.newer(id, entry.version)).length === 0) continue
+    const resolved = await registry.resolve(id)
+    for (const note of resolved.skipped) context.log(`skipped ${id}@${note}`)
+    if (compareVersions(resolved.version, entry.version) <= 0) continue
+    const { data } = await obtain(context, registry, resolved, false)
+    const { unpacked, contract } = inspect(resolved, data)
+    if (unpacked.code !== resolved.code) throw new RegistryError('lock', `the index says code is ${resolved.code} but the package makes it ${unpacked.code}`, resolved)
+    if (!unpacked.code && id !== DEFAULT_THEME) {
+      result.leftOut.push({ id, version: resolved.version, reason: 'has no code, so ADR 0009 takes this theme out of the lock; a person does that' })
+      continue
+    }
+    raised[id] = { version: resolved.version, digest: resolved.digest, contract, tier: resolved.tier, distribution: 'public', registry: resolved.registry, code: unpacked.code }
+    result.moved.push({ id, from: entry.version, to: resolved.version, digest: resolved.digest })
+  }
+  if (result.moved.length > 0) writeLock(context.root, raised)
+  return result
+}
+
+/** The Markdown of a raise, for the body of its pull request. */
+export function formatRaise({ moved, leftOut }: ThemeRaise): string {
+  const lines = ['## Raised', '']
+  lines.push(...(moved.length > 0 ? moved.map(item => `- \`${item.id}\` ${item.from} → ${item.to} (\`${item.digest}\`)`) : ['Nothing moved.']))
+  if (leftOut.length > 0) lines.push('', '## Left out', '', ...leftOut.map(item => `- \`${item.id}\` ${item.version}: ${item.reason}`))
+  return `${lines.join('\n')}\n`
 }

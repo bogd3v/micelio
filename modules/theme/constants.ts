@@ -1,5 +1,8 @@
 import type { ContractAddition, ContractVersion, ContrastRule, LayoutRegion } from './types'
 
+/** The theme used when neither `NUXT_PUBLIC_THEME` nor the runtime config names one; when it is the one selected and is not installed, the build fails. */
+export const DEFAULT_THEME = 'bogota'
+
 /**
  * The theme contract version this build implements: a `theme.json` declares the same `major` and a `minor` no higher than this one.
  *
