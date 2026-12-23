@@ -79,7 +79,7 @@
     "pyodide": "314.0.7",
     "qs": "^6.17.1",
     "quickjs-emscripten-core": "0.32.0",
-    "sanitize-html": "^2.17.5",
+    "sanitize-html": "^2.18.2",
     "sharp": "0.35.5",
     "three": "0.187.0",
     "vue": "^3.5.45",
