@@ -37,7 +37,14 @@ function renameRefs(frame: HTMLElement, from: string, to: string): void {
       element.setAttribute(name, element.getAttribute(name)!.split(/\s+/).map(token => token === from ? to : token).join(' '))
     }
   }
-  for (const element of frame.querySelectorAll(`a[href="#${CSS.escape(from)}"]`)) element.setAttribute('href', `#${to}`)
+  for (const element of frame.querySelectorAll(`a[href="#${CSS.escape(from)}"], use[href="#${CSS.escape(from)}"]`)) element.setAttribute('href', `#${to}`)
+  // `url(#…)` in any attribute of an SVG element; a `style` set through the CSSOM holds it quoted
+  for (const element of frame.querySelectorAll('svg, svg *')) {
+    for (const { name, value } of element.attributes) {
+      const renamed = value.replaceAll(`url(#${from})`, `url(#${to})`).replaceAll(`url("#${from}")`, `url("#${to}")`)
+      if (renamed !== value) element.setAttribute(name, renamed)
+    }
+  }
 }
 
 function renameIds(frame: HTMLElement, index: number): void {
