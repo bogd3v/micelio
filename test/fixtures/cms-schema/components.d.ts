@@ -313,6 +313,20 @@ export interface MicelioSiteFediverse extends Struct.ComponentSchema {
   }
 }
 
+export interface MicelioSiteInstalledTheme extends Struct.ComponentSchema {
+  collectionName: 'components_micelio_site_installed_themes'
+  info: {
+    description: 'A data-only theme of the registry the site keeps installed: its id, exact version and package digest (micelio ADR 0009)'
+    displayName: 'Installed theme'
+    icon: 'brush'
+  }
+  attributes: {
+    themeDigest: Schema.Attribute.String & Schema.Attribute.Required
+    themeId: Schema.Attribute.String & Schema.Attribute.Required
+    themeVersion: Schema.Attribute.String & Schema.Attribute.Required
+  }
+}
+
 export interface MicelioSiteModules extends Struct.ComponentSchema {
   collectionName: 'components_micelio_site_modules'
   info: {
@@ -368,6 +382,13 @@ export interface MicelioSiteTheme extends Struct.ComponentSchema {
     displayFont: Schema.Attribute.Enumeration<
       ['archivo', 'fraunces', 'bricolage-grotesque', 'newsreader', 'space-grotesk']
     >
+    installed: Schema.Attribute.Component<'micelio-site.installed-theme', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 8
+        },
+        number
+      >
     themeDigest: Schema.Attribute.String &
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 128
@@ -502,7 +523,7 @@ export interface SectionFeatureItem extends Struct.ComponentSchema {
 export interface SectionGallery extends Struct.ComponentSchema {
   collectionName: 'components_section_galleries'
   info: {
-    description: "Images with their captions (each file's caption)"
+    description: 'Images, each with its own caption and credit'
     displayName: 'Gallery'
     icon: 'images'
   }
@@ -512,12 +533,12 @@ export interface SectionGallery extends Struct.ComponentSchema {
     blockId: Schema.Attribute.String
     eyebrow: Schema.Attribute.String
     group: Schema.Attribute.Component<'section.group', false>
-    images: Schema.Attribute.Media<'images', true> & Schema.Attribute.Required
-    items: Schema.Attribute.Component<'shared.slide', true>
+    images: Schema.Attribute.Media<'images', true>
+    items: Schema.Attribute.Component<'shared.slide', true> & Schema.Attribute.Required
     title: Schema.Attribute.String
     tone: Schema.Attribute.Enumeration<['default', 'raised', 'accent']> &
       Schema.Attribute.DefaultTo<'default'>
-    variant: Schema.Attribute.Enumeration<['grid', 'masonry']> &
+    variant: Schema.Attribute.Enumeration<['grid', 'masonry', 'slider']> &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'grid'>
   }
@@ -636,9 +657,25 @@ export interface SectionLogoCloud extends Struct.ComponentSchema {
     title: Schema.Attribute.String
     tone: Schema.Attribute.Enumeration<['default', 'raised', 'accent']> &
       Schema.Attribute.DefaultTo<'default'>
+    treatment: Schema.Attribute.Enumeration<['original', 'monochrome']> &
+      Schema.Attribute.DefaultTo<'original'>
     variant: Schema.Attribute.Enumeration<['row', 'marquee']> &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'row'>
+  }
+}
+
+export interface SectionMediaBullet extends Struct.ComponentSchema {
+  collectionName: 'components_section_media_bullets'
+  info: {
+    description: 'One point of a media showcase'
+    displayName: 'Media bullet'
+    icon: 'bulletList'
+  }
+  attributes: {
+    icon: Schema.Attribute.String & Schema.Attribute.CustomField<'plugin::micelio.icon'>
+    itemId: Schema.Attribute.String
+    text: Schema.Attribute.String & Schema.Attribute.Required
   }
 }
 
@@ -652,6 +689,8 @@ export interface SectionMediaShowcase extends Struct.ComponentSchema {
   attributes: {
     align: Schema.Attribute.Enumeration<['start', 'center']> & Schema.Attribute.DefaultTo<'start'>
     blockId: Schema.Attribute.String
+    bullets: Schema.Attribute.Component<'section.media-bullet', true>
+    eyebrow: Schema.Attribute.String
     group: Schema.Attribute.Component<'section.group', false>
     iconStyle: Schema.Attribute.Enumeration<['outline', 'filled']> &
       Schema.Attribute.DefaultTo<'outline'>
@@ -702,13 +741,46 @@ export interface SectionPlan extends Struct.ComponentSchema {
     icon: 'priceTag'
   }
   attributes: {
+    currency: Schema.Attribute.String
+    featureItems: Schema.Attribute.Component<'section.plan-feature', true>
     features: Schema.Attribute.Text
+    highlightLabel: Schema.Attribute.String
     itemId: Schema.Attribute.String
     link: Schema.Attribute.Component<'section.link', false>
     name: Schema.Attribute.String & Schema.Attribute.Required
     period: Schema.Attribute.String
     price: Schema.Attribute.String & Schema.Attribute.Required
+    priceNote: Schema.Attribute.String
+    prices: Schema.Attribute.Component<'section.plan-price', true>
     recommended: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>
+  }
+}
+
+export interface SectionPlanFeature extends Struct.ComponentSchema {
+  collectionName: 'components_section_plan_features'
+  info: {
+    description: 'One feature of a pricing plan, included in it or not'
+    displayName: 'Plan feature'
+    icon: 'check'
+  }
+  attributes: {
+    icon: Schema.Attribute.String & Schema.Attribute.CustomField<'plugin::micelio.icon'>
+    included: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>
+    itemId: Schema.Attribute.String
+    text: Schema.Attribute.String & Schema.Attribute.Required
+  }
+}
+
+export interface SectionPlanPrice extends Struct.ComponentSchema {
+  collectionName: 'components_section_plan_prices'
+  info: {
+    description: 'The price of a pricing plan for one billing period'
+    displayName: 'Plan price'
+    icon: 'priceTag'
+  }
+  attributes: {
+    amount: Schema.Attribute.String & Schema.Attribute.Required
+    period: Schema.Attribute.Enumeration<['month', 'year', 'once']> & Schema.Attribute.Required
   }
 }
 
@@ -1091,8 +1163,12 @@ export interface SharedQuote extends Struct.ComponentSchema {
     icon: 'indent'
   }
   attributes: {
+    author: Schema.Attribute.String
     blockId: Schema.Attribute.String
     body: Schema.Attribute.Text
+    quote: Schema.Attribute.Text
+    role: Schema.Attribute.String
+    sourceUrl: Schema.Attribute.String
     title: Schema.Attribute.String
   }
 }
@@ -1189,7 +1265,7 @@ export interface SharedSeo extends Struct.ComponentSchema {
 export interface SharedSlide extends Struct.ComponentSchema {
   collectionName: 'components_shared_slides'
   info: {
-    description: 'One image of a slider, with its own caption and credit'
+    description: 'One image of a gallery, with its own caption and credit'
     displayName: 'Slide'
     icon: 'picture'
   }
@@ -1204,8 +1280,8 @@ export interface SharedSlide extends Struct.ComponentSchema {
 export interface SharedSlider extends Struct.ComponentSchema {
   collectionName: 'components_shared_sliders'
   info: {
-    description: ''
-    displayName: 'Slider'
+    description: 'Retired: its content moved to Gallery, variant slider. A save that sends it is refused.'
+    displayName: 'Slider (retired: use Gallery)'
     icon: 'address-book'
   }
   attributes: {
@@ -1425,6 +1501,7 @@ declare module '@strapi/strapi' {
       'micelio-site.accent-override': MicelioSiteAccentOverride
       'micelio-site.author': MicelioSiteAuthor
       'micelio-site.fediverse': MicelioSiteFediverse
+      'micelio-site.installed-theme': MicelioSiteInstalledTheme
       'micelio-site.modules': MicelioSiteModules
       'micelio-site.social-link': MicelioSiteSocialLink
       'micelio-site.theme': MicelioSiteTheme
@@ -1440,9 +1517,12 @@ declare module '@strapi/strapi' {
       'section.link': SectionLink
       'section.logo': SectionLogo
       'section.logo-cloud': SectionLogoCloud
+      'section.media-bullet': SectionMediaBullet
       'section.media-showcase': SectionMediaShowcase
       'section.newsletter': SectionNewsletter
       'section.plan': SectionPlan
+      'section.plan-feature': SectionPlanFeature
+      'section.plan-price': SectionPlanPrice
       'section.post-list': SectionPostList
       'section.pricing': SectionPricing
       'section.reusable': SectionReusable

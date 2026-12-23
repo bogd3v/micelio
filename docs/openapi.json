@@ -8356,6 +8356,31 @@
         ],
         "additionalProperties": false
       },
+      "FeatureBadge": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "icon": {
+            "description": "A name of the icon catalogue (ADR 0021), decorative.",
+            "type": "string"
+          },
+          "customIcon": {
+            "description": "A brand's own mark, an uploaded image, decorative; drawn before `icon`.",
+            "$ref": "#/components/schemas/PageMedia"
+          },
+          "url": {
+            "description": "An http(s) or `mailto:` URL, or a path on the site: the badge is a link.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false,
+        "description": "A badge of a feature: a short label with an optional icon and an optional address."
+      },
       "FeatureGridSection": {
         "type": "object",
         "properties": {
@@ -8393,6 +8418,13 @@
               "accent"
             ]
           },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
           "group": {
             "$ref": "#/components/schemas/SectionGroup"
           },
@@ -8412,7 +8444,8 @@
             "enum": [
               "grid",
               "list",
-              "bento"
+              "bento",
+              "numbered"
             ]
           },
           "title": {
@@ -8434,7 +8467,7 @@
           "items"
         ],
         "additionalProperties": false,
-        "description": "A grid, a list or a bento layout of features."
+        "description": "A grid, a list, a bento layout or a numbered list of features."
       },
       "FeatureGridTarget": {
         "type": "object",
@@ -8473,6 +8506,13 @@
               "accent"
             ]
           },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
           "eyebrow": {
             "description": "A short label above the title.",
             "type": "string"
@@ -8489,7 +8529,8 @@
             "enum": [
               "grid",
               "list",
-              "bento"
+              "bento",
+              "numbered"
             ]
           },
           "title": {
@@ -8519,13 +8560,24 @@
             "type": "string"
           },
           "icon": {
-            "$ref": "#/components/schemas/PageMedia"
+            "description": "A name of the icon catalogue (ADR 0021), decorative.",
+            "type": "string"
           },
           "title": {
             "type": "string"
           },
           "text": {
             "type": "string"
+          },
+          "link": {
+            "description": "The link around the title, which is its text: the `label` is not drawn.",
+            "$ref": "#/components/schemas/PageLink"
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureBadge"
+            }
           }
         },
         "required": [

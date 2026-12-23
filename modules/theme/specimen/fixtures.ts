@@ -196,7 +196,6 @@ function media(name: string, extra: Partial<PageMedia> = {}): PageMedia {
   return { url: `/_theme/media/${name}`, alternativeText: `Specimen ${name}`, width: 1200, height: 630, mime: 'image/svg+xml', ...extra }
 }
 
-const icon = (name: string): PageMedia => media(name, { width: 64, height: 64 })
 const logo = (name: string): PageMedia => media(name, { width: 120, height: 40 })
 const avatar = (name: string): PageMedia => media(name, { width: 96, height: 96 })
 const link = (label: string, url: string, extra: Partial<PageLink> = {}): PageLink => ({ label, url, ...extra })
@@ -204,10 +203,17 @@ const link = (label: string, url: string, extra: Partial<PageLink> = {}): PageLi
 const SECTION_LEAD = 'A short introduction that shows how the text of a section wraps and which measure it takes.'
 
 const FEATURES: FeatureItem[] = [
-  { icon: icon('icon-light.svg'), title: 'Light', text: 'Four hours of sun a day.' },
-  { icon: icon('icon-pots.svg'), title: 'Pots', text: 'Any container with a hole.' },
-  { icon: icon('icon-water.svg'), title: 'Water', text: 'A little, often.' },
+  { icon: 'star', title: 'Light', text: 'Four hours of sun a day.' },
+  { icon: 'home', title: 'Pots', text: 'Any container with a hole.' },
+  { icon: 'map-pin', title: 'Water', text: 'A little, often.' },
   { title: 'Patience', text: 'A season or two.' },
+]
+
+// The numbered grid alone carries a link and badges: each link is one more Tab stop of the specimen, which has a limit (e2e/theme-specimen-tab-stops.spec.ts)
+const LINKED_FEATURES: FeatureItem[] = [
+  { ...FEATURES[0]!, link: link('Read about light', '/blog') },
+  { ...FEATURES[1]!, badges: [{ label: 'Balcony', icon: 'leaf' }, { label: 'Circle Seeds', customIcon: media('logo-circle.svg', { width: 120, height: 40 }), url: 'https://circle.example.com' }] },
+  ...FEATURES.slice(2),
 ]
 
 const LOGOS: LogoItem[] = [
@@ -259,7 +265,7 @@ const featureGrid = (variant: FeatureGridSection['variant']): FeatureGridSection
   ...(variant === 'grid' ? { eyebrow: 'The basics', anchor: 'what-you-need' } : {}),
   title: 'What you need',
   text: SECTION_LEAD,
-  items: FEATURES,
+  items: variant === 'numbered' ? LINKED_FEATURES : FEATURES,
 })
 const mediaShowcase = (variant: MediaShowcaseSection['variant']): MediaShowcaseSection => ({
   __component: 'section.media-showcase',
@@ -355,7 +361,7 @@ function entries<V extends string>(kind: PageSectionKind, variants: V[], build: 
 /** Every section and variant of the catalog (test/specimenSections.test.ts checks it against app/theme/hooks.json). */
 export const PAGE_SECTIONS: SpecimenPageSection[] = [
   ...entries('hero', ['centered', 'split', 'full-bleed'], hero),
-  ...entries('feature-grid', ['grid', 'list', 'bento'], featureGrid),
+  ...entries('feature-grid', ['grid', 'list', 'bento', 'numbered'], featureGrid),
   ...entries('media-showcase', ['left', 'right', 'stacked'], mediaShowcase),
   ...entries('stats', ['row', 'cards'], stats),
   ...entries('logo-cloud', ['row', 'marquee'], logoCloud),

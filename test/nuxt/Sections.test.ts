@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
@@ -13,7 +14,7 @@ import { parseSection } from '../../server/schemas/page'
 import { blockMarkers } from '~/helpers/previewBlocks'
 import { withoutUndefined } from '~/helpers/site'
 import { PAGE_SECTION_COMPONENTS } from '~/interfaces'
-import type { HeroSection, PageLink, PageMedia, PageSection, PostListItem } from '~/interfaces'
+import type { FeatureGridSection, HeroSection, PageLink, PageMedia, PageSection, PostListItem } from '~/interfaces'
 
 function image(name: string, extra: Partial<PageMedia> = {}): PageMedia {
   return { url: `/uploads/${name}`, alternativeText: name, width: 1200, height: 630, mime: 'image/png', ...extra }
@@ -45,12 +46,12 @@ const sections = {
     secondaryLink: link('Micelio', 'https://github.com/bogd3v/micelio'),
     media: image('hero.png'),
   }),
-  featureGrid: (variant: 'grid' | 'list' | 'bento'): PageSection => ({
+  featureGrid: (variant: FeatureGridSection['variant']): PageSection => ({
     __component: 'section.feature-grid',
     variant,
     title: 'What you need',
     items: [
-      { icon: svg('icon-light.svg'), title: 'Light', text: 'Four hours of sun.' },
+      { icon: 'sun', title: 'Light', text: 'Four hours of sun.' },
       { title: 'Patience' },
     ],
   }),
@@ -480,20 +481,99 @@ describe('feature grid', () => {
     expect(items[1]!.find('.myc-section-item-text').exists()).toBe(false)
   })
 
-  it('serves SVG icons straight, as decorative images', async () => {
-    const wrapper = await render(sections.featureGrid('grid'))
-    const icon = wrapper.get('.myc-section-icon img')
-    expect(icon.attributes('src')).toMatch(/\/uploads\/icon-light\.svg$/)
-    expect(icon.attributes('alt')).toBe('')
-    expect(wrapper.find('.myc-section-icon picture').exists()).toBe(false)
+  const gridOf = (variant: FeatureGridSection['variant']): FeatureGridSection => sections.featureGrid(variant) as FeatureGridSection
+
+  it('a feature item renders its icon from the sprite, its link around the title and its badges', async () => {
+    const grid: FeatureGridSection = {
+      ...gridOf('grid'),
+      items: [
+        {
+          icon: 'sun',
+          title: 'Light',
+          text: 'Four hours of sun.',
+          link: { ...link('Read about light', '/blog/light'), icon: 'arrow-right', iconPosition: 'end' },
+          badges: [
+            { label: 'Balcony', icon: 'leaf' },
+            { label: 'Vue', customIcon: svg('vue.svg'), url: 'https://vuejs.org' },
+            { label: 'Guide', url: '/blog/guide' },
+          ],
+        },
+        { title: 'Patience' },
+      ],
+    }
+    const wrapper = await render(grid)
+    const [first, second] = wrapper.findAll('ul.myc-section-items > li.myc-section-item')
+    // The icon is a decorative glyph of the sprite: no file is asked for
+    const icon = first!.get('svg.myc-section-icon')
+    expect(icon.attributes('aria-hidden')).toBe('true')
+    expect(icon.get('use').attributes('href')).toBe('#myc-i-sun')
+    // The title is the text of the link; the link's own label is not drawn, and its icon is
+    const title = first!.get('h3.myc-section-item-title > a')
+    expect(title.text()).toBe('Light')
+    expect(title.attributes('href')).toBe('/blog/light')
+    expect(title.get('use').attributes('href')).toBe('#myc-i-arrow-right')
+    expect(first!.text()).not.toContain('Read about light')
+    const badges = first!.findAll('ul.myc-section-badges > li.myc-section-badge')
+    expect(badges.map(badge => badge.text())).toEqual(['Balcony', 'Vue', 'Guide'])
+    expect(badges[0]!.get('svg.myc-icon').attributes('aria-hidden')).toBe('true')
+    expect(badges[0]!.get('use').attributes('href')).toBe('#myc-i-leaf')
+    expect(badges[0]!.find('a').exists()).toBe(false)
+    // A brand's own mark is an image, decorative beside the label, loaded when it comes near
+    const mark = badges[1]!.get('.myc-section-badge-mark img')
+    expect(mark.attributes('src')).toMatch(/\/uploads\/vue\.svg$/)
+    expect(mark.attributes('alt')).toBe('')
+    expect(mark.attributes('loading')).toBe('lazy')
+    expect(badges[1]!.get('a').attributes()).toMatchObject({ href: 'https://vuejs.org', rel: 'noopener' })
+    expect(badges[2]!.get('a').attributes('href')).toBe('/blog/guide')
+    // An item with none of them is the title alone
+    expect(second!.html()).toBe('<li class="myc-section-item">\n  <!--v-if-->\n  <h3 class="myc-section-item-title">Patience</h3>\n  <!--v-if-->\n  <!--v-if-->\n</li>')
+
+    // The section's `iconStyle` draws them all
+    const filled = await render({ ...grid, iconStyle: 'filled' })
+    expect(filled.findAll('use').map(use => use.attributes('href'))).toEqual(['#myc-i-sun-filled', '#myc-i-arrow-right-filled', '#myc-i-leaf-filled'])
   })
 
-  it('loads items lazily', async () => {
-    const section = sections.featureGrid('grid') as Extract<PageSection, { __component: 'section.feature-grid' }>
-    section.items[0]!.icon = image('icon.png')
-    const wrapper = await render(section)
-    expect(wrapper.get('.myc-section-icon img').attributes('loading')).toBe('lazy')
-    expect(wrapper.get('.myc-section-icon img').attributes('fetchpriority')).toBeUndefined()
+  it('keeps the title and the label of an item whose address the site refuses, and never hides a title behind an icon', async () => {
+    const wrapper = await render({
+      ...gridOf('grid'),
+      items: [
+        { title: 'Light', link: link('Go', 'javascript:alert(1)'), badges: [{ label: 'Sun', url: 'javascript:alert(1)' }] },
+        { title: 'Pots', link: { ...link('Go', '/blog'), icon: 'plant', iconPosition: 'only' } },
+      ],
+    })
+    const [first, second] = wrapper.findAll('li.myc-section-item')
+    expect(first!.find('a').exists()).toBe(false)
+    expect(first!.get('h3').text()).toBe('Light')
+    expect(first!.get('.myc-section-badge').text()).toBe('Sun')
+    expect(second!.get('h3 > a').text()).toBe('Pots')
+    expect(second!.get('h3 > a svg').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('the numbered variant numbers its items with a CSS counter', async () => {
+    const wrapper = await render(sections.featureGrid('numbered'))
+    expect(root(wrapper).attributes('data-variant')).toBe('numbered')
+    // An ordered list, and the numbers are not in the markup: the counter of the core's CSS writes them
+    const items = wrapper.findAll('ol.myc-section-items > li.myc-section-item')
+    expect(items.map(item => item.text())).toEqual(['LightFour hours of sun.', 'Patience'])
+    const css = readFileSync('app/assets/css/components/section.css', 'utf8')
+    const rule = (selector: string): string | undefined => css.split(`\n[data-section="feature-grid"][data-variant="numbered"] ${selector} {`)[1]?.split('}')[0]
+    expect(rule('.myc-section-items')).toContain('counter-reset: myc-feature;')
+    expect(rule('.myc-section-item')).toContain('counter-increment: myc-feature;')
+    expect(rule('.myc-section-item::before')).toContain('content: counter(myc-feature);')
+  })
+
+  it('a feature item whose icon is an upload renders no icon', async () => {
+    const upload = { id: 1, ...svg('icon-light.svg') }
+    // As the page route builds it from what a CMS stored before the icon was a name, and the same shape given to the component
+    const stored = parseSection({ __component: 'section.feature-grid', variant: 'grid', title: 'T', items: [{ icon: upload, title: 'Light' }, { icon: null, title: 'Pots' }] }, { render: (markdown: string) => markdown, mediaOrigins: [] }) as FeatureGridSection
+    expect(stored.items.map(item => item.icon)).toEqual([undefined, undefined])
+    const raw = { ...gridOf('grid'), items: [{ icon: upload, title: 'Light' }, { icon: null, title: 'Pots' }] } as unknown as FeatureGridSection
+    for (const section of [stored, raw]) {
+      const wrapper = await render(section)
+      expect(wrapper.findAll('h3').map(title => title.text())).toEqual(['Light', 'Pots'])
+      expect(wrapper.find('.myc-section-icon').exists()).toBe(false)
+      expect(wrapper.find('img, svg').exists()).toBe(false)
+    }
   })
 })
 

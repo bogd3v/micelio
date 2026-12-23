@@ -101,6 +101,20 @@ Pull and start the new frontend image, with the same environment. The frontend h
   now fails the check and the build. Move it to `images/`, or keep one form of the slot.
   A post list with no articles shows its title and a sentence, where it showed nothing,
   and `GET /api/pages/:slug` leaves `posts` out of a list the server did not resolve, where it sent an empty list.
+- **The uploaded icons of a Feature grid stop rendering (the release after 0.11.0).**
+  The icon of a feature is now a name from the list of icons, drawn in the colors of the theme.
+  An image uploaded as the icon of an item is no longer shown; the item keeps its title and text, and the file stays in the media library.
+  The editor picks a name once `micelio-cms` offers the list in that field, in the release whose boot log reports each upload it removes.
+  Until then the item has no icon.
+  This frontend also draws the **Link** and the **Badges** of a feature, which `micelio-cms` stores since 0.10.0.
+  It asks for the **Custom icon** of a badge, which `micelio-cms` serves in the page request since 0.11.0 (bogd3v/micelio-cms#581).
+  An older CMS answers `400`, so every page of the site answers `502`.
+  With `micelio-cms` 0.11.0 or later, upgrade this frontend alone.
+  From release line 0.10, do not skip the frontend 0.11.0. Upgrade in three steps:
+  the frontend to 0.11.0, then `micelio-cms` to 0.11.0, then this frontend.
+  The CMS cannot go first, because a frontend older than 0.11.0 shows no gallery and no slider with it (the entry above).
+  This release starts a new release line, so on `micelio-cms` 0.11 the optional check `frontend-release-line` reports `fail` for this frontend,
+  on the status page and in `npx micelio doctor`, until the CMS is on the same line. The check never stops a boot.
 
 ## Image tags
 

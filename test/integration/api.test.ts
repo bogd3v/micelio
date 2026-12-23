@@ -1178,7 +1178,7 @@ describe('/api/pages/[slug]', () => {
         sections: {
           on: {
             'section.hero': { populate: { primaryLink: 'true', secondaryLink: 'true', media: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } },
-            'section.feature-grid': { populate: { items: { populate: { icon: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } } } },
+            'section.feature-grid': { populate: { items: { populate: { link: 'true', badges: { populate: { customIcon: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } } } } } },
             'section.media-showcase': { populate: { media: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] }, link: 'true' } },
             'section.logo-cloud': { populate: { logos: { populate: { image: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } } } },
             'section.testimonials': { populate: { items: { populate: { avatar: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } } } },
@@ -1191,6 +1191,8 @@ describe('/api/pages/[slug]', () => {
       },
     })
     const populate = request.query.populate as { sections: { on: Record<string, unknown> } }
+    // The upload a feature's icon was is not asked for (bogd3v/micelio-cms#461)
+    expect(populate.sections.on['section.feature-grid']).not.toHaveProperty('populate.items.populate.icon')
     // The page asks for the prose block (`shared.rich-text`) right after `section.rich-text`, where `PAGE_POPULATE` lists it, and last for the reference (`section.reusable`), reduced to its target's document id
     const afterRichText = COMPONENTS.indexOf('section.rich-text') + 1
     expect(Object.keys(populate.sections.on)).toEqual([...COMPONENTS.slice(0, afterRichText), 'shared.rich-text', 'shared.code', 'shared.table', ...COMPONENTS.slice(afterRichText), 'section.reusable'])

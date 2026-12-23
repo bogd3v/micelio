@@ -33,7 +33,7 @@ The section types available to editors, with their variants and their required f
 | Section | Variants | Required fields | What it shows |
 | --- | --- | --- | --- |
 | Hero | centered, split, full-bleed | title | The opening of the page, with an optional text, two links, a badge and a picture |
-| Feature grid | grid, list, bento | none; each item needs a title | A set of features, each with an optional icon, text and title |
+| Feature grid | grid, list, bento, numbered | none; each item needs a title | A set of features, each with a title and an optional icon, text, link and badges |
 | Media showcase | left, right, stacked | title is optional; the media is required | One picture or video next to a rich text and an optional link |
 | Stats | row, cards | none; each item needs a value and a label | Numbers with their labels |
 | Logo cloud | row, marquee | none; each logo needs an image and a name | Logos of clients or partners, optionally linked |
@@ -52,7 +52,8 @@ The section types available to editors, with their variants and their required f
 Notes on some of them:
 
 - **Hero** has two picture fields. **Media** is the picture beside the text in centered and split; **Background** is the picture behind the text in full-bleed, and a full-bleed hero with no background shows its media there instead. A video is never shown behind the text. The **badge** is a short label above the title, with an optional icon from the list of icons; a badge with no text is not shown.
-- **Links** have a label and an address. Hero, Media showcase, Pricing and Call to action have them. Four fields are optional:
+- **Feature grid**: the **icon** of an item is a name from the list of icons, drawn in the color of the text. An image uploaded as the icon is no longer shown: once your CMS offers the list of icons in that field, pick a name. A **link** makes the title of the item a link, so its label is not shown. A **badge** is a short label, with an icon from the list or an image of your own for the mark of a brand, and it is a link when it has an address. The **numbered** variant writes the number of each item for you. The CMS offers **numbered**, and the **Icon style** of this section, from the same release as the list of icons in that field.
+- **Links** have a label and an address. Hero, Feature grid, Media showcase, Pricing and Call to action have them. Four fields are optional:
   - **Icon** is drawn next to the label, in the color of the text. **Icon position** puts it before the label (`start`), after it (`end`) or shows it alone (`only`); alone, the label is still read aloud by a screen reader, so write it as you would for a link with text. **Icon style** of the section draws all of them in outline or filled; an icon that has no filled drawing stays in outline.
   - **External** marks a link to another site: the browser does not tell that site where the visitor comes from. The link opens in the same tab.
   - **Download** makes the browser save the file instead of opening it. It works for a file on the same address as the site; for a file on another address the browser decides. The address is used as you wrote it in every language, with no `/es` added.

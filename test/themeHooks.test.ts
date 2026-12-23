@@ -193,7 +193,8 @@ describe('hooks.json', () => {
     }))
     expect(raw.attributes['data-section']!.values.filter(id => id !== 'rich-text' && id !== 'code' && id !== 'table').sort()).toEqual(Object.keys(variants).sort())
     expect(variants['hero']).toEqual(['centered', 'split', 'full-bleed'])
-    expect(Object.values(variants).flat()).toHaveLength(31)
+    expect(variants['feature-grid']).toEqual(['grid', 'list', 'bento', 'numbered'])
+    expect(Object.values(variants).flat()).toHaveLength(32)
   })
 
   it('lists the code block of a page in data-section, with no variant of its own', () => {

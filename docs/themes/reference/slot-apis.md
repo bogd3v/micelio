@@ -745,8 +745,9 @@ export interface SubscribeRequest {
 | `SectionHeadFields` | interface | The two optional fields of a section that renders a heading: a short label above the title and an explicit anchor. |
 | `HeroBadge` | interface | The badge of a hero, `section.hero-badge`: a short label above its title, with an optional icon. |
 | `HeroSection` | interface | The opening section of a page, `section.hero`: a title, an optional text, up to two links, a badge, a media and a background. |
+| `FeatureBadge` | interface | A badge of a feature, `shared.badge`: a short label, with an icon of the catalogue or a brand's own mark, that is a link when it has an address. |
 | `FeatureItem` | interface | One feature of a `FeatureGridSection`, `section.feature-item`. |
-| `FeatureGridSection` | interface | A grid, a list or a bento layout of features, `section.feature-grid`. |
+| `FeatureGridSection` | interface | A grid, a list, a bento layout or a numbered list of features, `section.feature-grid`. |
 | `MediaShowcaseSection` | interface | A media file with a text beside it, `section.media-showcase`. |
 | `StatItem` | interface | One figure of a `StatsSection`, `section.stat`. |
 | `StatsSection` | interface | A row or a set of cards of figures, `section.stats`. |
@@ -890,6 +891,23 @@ export interface HeroSection extends SectionBase<'hero'>, SectionGroupFields, Se
 }
 ```
 
+#### `FeatureBadge`
+
+A badge of a feature, `shared.badge`: a short label, with an icon of the catalogue or a brand's own mark, that is a link when it has an address.
+
+```ts
+export interface FeatureBadge {
+  /** The text of the badge. A badge stored without one never reaches the page. */
+  label: string
+  /** A name of the core's icon catalogue (ADR 0021), decorative beside the label. */
+  icon?: string
+  /** A brand's own mark, an uploaded image, decorative beside the label. The CMS stores it or `icon`, never both; the core draws it first. */
+  customIcon?: PageMedia
+  /** An http(s) or `mailto:` URL, or a path on the site: the badge is a link. */
+  url?: string
+}
+```
+
 #### `FeatureItem`
 
 One feature of a `FeatureGridSection`, `section.feature-item`.
@@ -898,9 +916,13 @@ One feature of a `FeatureGridSection`, `section.feature-item`.
 export interface FeatureItem {
   /** The stable id of this item, opaque and unique in its block; absent in content stored before the CMS generated ids. */
   itemId?: string
-  icon?: PageMedia
+  /** A name of the core's icon catalogue (ADR 0021), drawn above the title as decoration. */
+  icon?: string
   title: string
   text?: string
+  /** The link around the title: the title is its text, so its `label` is not drawn. */
+  link?: PageLink
+  badges?: FeatureBadge[]
 }
 ```
 
