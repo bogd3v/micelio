@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { changePasswordSchema, deleteAccountSchema, confirmEmailSchema, emailSchema, loginSchema, registerSchema, resetPasswordSchema } from '../server/schemas/auth'
 import { guestCommentSchema } from '../server/schemas/comments'
 import { subscribeSchema } from '../server/schemas/newsletter'
-import { commentsQuerySchema, DEFAULT_PAGE_SIZE, listLocaleQuerySchema, localeQuerySchema, MAX_PAGE_SIZE, postParamsSchema, postsQuerySchema, readingPathQuerySchema, searchQuerySchema } from '../server/schemas/query'
+import { commentsQuerySchema, DEFAULT_PAGE_SIZE, listLocaleQuerySchema, localeQuerySchema, MAX_PAGE_SIZE, postParamsSchema, postsQuerySchema, readingPathQuerySchema, searchQuerySchema, themeContentsQuerySchema } from '../server/schemas/query'
 import { COMMENT_LIMITS } from '../app/constants/comments'
 
 describe('auth schemas', () => {
@@ -207,5 +207,23 @@ describe('confirmEmailSchema', () => {
       expect(confirmEmailSchema.safeParse({ confirmation }).success).toBe(false)
     }
     expect(confirmEmailSchema.safeParse({}).success).toBe(false)
+  })
+})
+
+describe('themeContentsQuerySchema', () => {
+  it('takes an id and an exact version in the grammar of a pin, and nothing else', () => {
+    expect(themeContentsQuerySchema.parse({ id: 'declarative-slots', version: '1.2.3-rc.1' })).toEqual({ id: 'declarative-slots', version: '1.2.3-rc.1' })
+    for (const query of [
+      {},
+      { id: 'starter' },
+      { version: '1.0.0' },
+      { id: '../starter', version: '1.0.0' },
+      { id: 'Starter', version: '1.0.0' },
+      { id: ['starter', 'starter'], version: '1.0.0' },
+      { id: 'starter', version: '' },
+      { id: 'starter', version: '1.0' },
+      { id: 'starter', version: '1.0.0+build' },
+      { id: 'starter', version: `1.0.0-${'a'.repeat(130)}` },
+    ]) expect(themeContentsQuerySchema.safeParse(query).success, JSON.stringify(query)).toBe(false)
   })
 })

@@ -3,6 +3,7 @@ import { Locale } from '~/interfaces/locale'
 import { isContentSearch } from '~/helpers/search'
 import { parseSort } from '~/helpers/blog'
 import { SLUG_PATTERN } from '~/constants/slug'
+import { THEME_ID, THEME_VERSION, VERSION_MAX_LENGTH } from '../../modules/theme/constants'
 
 /** The largest page size of the list routes: a larger `pageSize` is clamped to it. */
 export const MAX_PAGE_SIZE = 50
@@ -89,4 +90,13 @@ export const commentsQuerySchema = z.object({
   page,
   pageSize: pageSize.transform(value => (value === undefined ? undefined : Math.min(value, MAX_PAGE_SIZE))),
   sort: z.preprocess(blank, z.string({ error: 'Invalid sort' }).regex(COMMENT_SORT_PATTERN, 'Invalid sort').optional()),
+})
+
+const INVALID_THEME_ID = 'Invalid theme id'
+const INVALID_THEME_VERSION = 'Invalid theme version'
+
+/** The query of `GET /api/theme/contents`: the `id` and the exact `version` of a theme, both required and held to the grammar of a pin (`pinProblem`). */
+export const themeContentsQuerySchema = z.object({
+  id: z.string({ error: INVALID_THEME_ID }).regex(THEME_ID, INVALID_THEME_ID),
+  version: z.string({ error: INVALID_THEME_VERSION }).max(VERSION_MAX_LENGTH, INVALID_THEME_VERSION).regex(THEME_VERSION, INVALID_THEME_VERSION),
 })

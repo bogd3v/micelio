@@ -8,7 +8,7 @@ import { RegistryError } from '../../modules/theme/registry/error'
 import { compareVersions } from '../../modules/theme/registry/semver'
 import type { IndexVersion, RegistryIndex, ThemeRegistry } from '../../modules/theme/registry/types'
 import type { CatalogueAccessibility, CatalogueCheckStatus, CatalogueChecks, CatalogueInstalledTheme, CatalogueReport, CatalogueReportSlot, CatalogueTheme, CatalogueUpdate, ThemeCatalogue } from '../../app/interfaces/theme'
-import type { ThemeCatalogueHolder } from './types'
+import type { ShippedContents, ThemeCatalogueHolder } from './types'
 
 // The theme catalogue of `GET /api/theme/catalogue` (#993): the stores of this server, the signed index of its registry and the admission
 // reports the index names, read in the background at boot and then at most once an hour, never inside a request (ADR 0009, sections 3 and 6).
@@ -19,8 +19,11 @@ const CATALOGUE_REFRESH_MS = 60 * 60_000
 /** Most admission reports the catalogue reads and holds. */
 const MAX_REPORTS = 50
 
-/** A theme of one of the stores, before the index is matched: `name`, `modes`, `layout` and `slots` from its compiled `runtime.json`. */
-export type StoredTheme = Pick<CatalogueInstalledTheme, 'id' | 'version' | 'packageDigest' | 'contract' | 'code' | 'store' | 'name' | 'modes' | 'layout' | 'slots'>
+/** A theme of one of the stores, before the index is matched: `name`, `modes`, `layout`, `slots` and `ships` from its compiled `runtime.json`. */
+export type StoredTheme = Pick<CatalogueInstalledTheme, 'id' | 'version' | 'packageDigest' | 'contract' | 'code' | 'store' | 'name' | 'modes' | 'layout' | 'slots'> & {
+  /** What `GET /api/theme/contents` answers of the theme; the catalogue's own answer leaves it out. */
+  ships: ShippedContents
+}
 
 /** A report to read: the theme version and the report digest the index names. */
 type ReportTarget = Pick<CatalogueReport, 'id' | 'version' | 'digest'>
@@ -55,7 +58,7 @@ function versionsOf(index: RegistryIndex, id: string): Array<[string, IndexVersi
 }
 
 /** The entry the index lists for this version with this package digest, if any. */
-function listedEntry(index: RegistryIndex | null, theme: StoredTheme): IndexVersion | undefined {
+function listedEntry(index: RegistryIndex | null, theme: Omit<StoredTheme, 'ships'>): IndexVersion | undefined {
   if (!index) return undefined
   const found = versionsOf(index, theme.id).find(([version]) => version === theme.version)?.[1]
   return found?.digest === theme.packageDigest ? found : undefined
@@ -115,7 +118,7 @@ function reportOf(entry: IndexVersion): { report?: string } {
 }
 
 function buildCatalogue(stored: StoredTheme[], index: RegistryIndex | null, reports: CatalogueReport[], reason: string | null, core: string | undefined): ThemeCatalogue {
-  const installed = stored.map((theme): CatalogueInstalledTheme => {
+  const installed = stored.map(({ ships: _ships, ...theme }): CatalogueInstalledTheme => {
     const entry = listedEntry(index, theme)
     return { ...theme, ...(entry && { tier: entry.tier, license: entry.license, ...reportOf(entry) }) }
   })
@@ -231,6 +234,11 @@ export function createThemeCatalogue(deps: CatalogueDeps): ThemeCatalogueHolder 
 
   return {
     current: () => catalogue,
+    contents(id, version) {
+      // The first the catalogue lists: the built-in one when both stores hold the version
+      const theme = stored.find(listed => listed.id === id && listed.version === version)
+      return theme ? { id, version, packageDigest: theme.packageDigest, ...theme.ships } : null
+    },
     refresh,
     relist: () => queued(readStores),
     start() {

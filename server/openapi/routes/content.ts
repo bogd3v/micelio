@@ -4,12 +4,12 @@ import { fediverseStatsByIdSchema, fediverseStatsSchema } from '~/schemas/fedive
 import { aboutResponseSchema } from '~/schemas/blocks'
 import { commentSchema, commentsResponseSchema, commentTreeSchema } from '~/schemas/comments'
 import { siteSchema } from '~/schemas/site'
-import { themeCatalogueSchema, themeStatusSchema } from '~/schemas/theme'
+import { themeCatalogueSchema, themeContentsSchema, themeStatusSchema } from '~/schemas/theme'
 import { pageResponseSchema } from '~/schemas/pages'
 import { articlePageSchema, articleResponseSchema, categoryCountSchema, readingPathSchema, searchResultSchema, tagCountSchema } from '~/schemas/posts'
 import { guestCommentSchema } from '../../schemas/comments'
 import { pageParamsSchema } from '../../schemas/page'
-import { commentsQuerySchema, listLocaleQuerySchema, localeQuerySchema, postParamsSchema, postsQuerySchema, readingPathQuerySchema, searchQuerySchema } from '../../schemas/query'
+import { commentsQuerySchema, listLocaleQuerySchema, localeQuerySchema, postParamsSchema, postsQuerySchema, readingPathQuerySchema, searchQuerySchema, themeContentsQuerySchema } from '../../schemas/query'
 import type { ParameterSpec, RouteEntry } from '../types'
 
 const READ_CACHE_5_MIN = 'public, s-maxage=300, stale-while-revalidate=600'
@@ -174,6 +174,21 @@ export const CONTENT_ROUTES: RouteEntry[] = [
     tag: 'Content',
     response: { status: 200, schema: themeCatalogueSchema, description: 'The installed themes, the registry\'s themes with whether this core runs each version, the updates of the installed themes and at most 50 admission report results.', cache: 'public, s-maxage=60' },
     errors: [],
+  },
+  {
+    file: 'server/api/theme/contents.get.ts',
+    method: 'get',
+    path: '/api/theme/contents',
+    summary: 'Get what an installed theme ships: its drawings as images, its font families and the languages of its messages',
+    description: 'For a theme of the built-in or the deployment store that `GET /api/theme/catalogue` lists, read from memory: it calls neither the CMS nor the registry, and installs, activates and evicts nothing. Each image is an SVG written from the validated tree of a drawing, with the theme\'s main text color of its first mode on its root unless the drawing sets its own; the theme\'s CSS is in no image. When both stores hold the same `id` and `version`, it answers the first the catalogue lists, the built-in one first. Public.',
+    tag: 'Content',
+    query: themeContentsQuerySchema,
+    parameters: [
+      { name: 'id', in: 'query', required: true, description: 'The id of the theme.' },
+      { name: 'version', in: 'query', required: true, description: 'Its exact version, without build metadata.' },
+    ],
+    response: { status: 200, schema: themeContentsSchema, description: 'The drawings, the font families and the languages of the theme, and the digest of the package they are about.', cache: 'public, s-maxage=60' },
+    errors: ['invalidRequest', 'notFound'],
   },
   {
     file: 'server/api/comments/index.get.ts',

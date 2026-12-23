@@ -450,8 +450,12 @@ export function parseSlotSvg(data: Uint8Array, file: string): SlotSvgResult {
   }
 }
 
-/** The source of a tree: no space or byte more than the file it came from had, so the size cap holds it too. */
-function sourceOf({ name, attributes, children }: SlotSvgElement): string {
+/**
+ * The SVG source of a tree: no space or byte more than the file it came from had, so the size cap holds it too.
+ *
+ * @param tree - A tree `parseSlotSvg` returned, or one that `isSlotSvgTree` accepts: the text and the values are written as they are.
+ */
+export function sourceOf({ name, attributes, children }: SlotSvgElement): string {
   // A value the parser read holds one of the two quotes at most
   const values = Object.entries(attributes).map(([key, value]) => (value.includes('"') ? ` ${key}='${value}'` : ` ${key}="${value}"`)).join('')
   if (children.length === 0) return `<${name}${values}/>`

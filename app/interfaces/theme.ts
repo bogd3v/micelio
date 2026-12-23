@@ -289,6 +289,31 @@ export interface ThemeCatalogue {
   reports: CatalogueReport[]
 }
 
+/** One drawing of an installed theme, as an image. */
+export interface ThemeContentsDrawing {
+  slot: DrawnSlot
+  /** The package path of the drawing, as `slots/ThemeHero.svg`. */
+  file: string
+  /** A `data:image/svg+xml;base64,…` URL of an SVG written from the validated tree of the drawing, never the package's file. */
+  image: string
+}
+
+/**
+ * What `GET /api/theme/contents` answers: what an installed theme ships, for the page "What it ships" of the CMS (bogd3v/micelio-plugin-core#293).
+ */
+export interface ThemeContents {
+  id: string
+  version: string
+  /** The digest of the package the answer is about, as the catalogue lists it. */
+  packageDigest: string
+  /** Each drawing, in the order of the slots of the contract and then by path; a slot component and a progress marker of CSS alone have none. */
+  drawings: ThemeContentsDrawing[]
+  /** The font families of the theme, each once, in the order of `theme.json`. */
+  fonts: string[]
+  /** The locales of the theme's messages, sorted. */
+  languages: string[]
+}
+
 /** One pair of the contrast matrix of ADR 0005, section 1, in one mode: a foreground role on a surface. */
 export interface ContrastPairResult {
   role: string

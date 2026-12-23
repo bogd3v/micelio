@@ -2,7 +2,7 @@ import type { PREVIEW_DRAFT_CONTEXT_KEY } from '../../app/constants/preview'
 import type { IconRequest } from '../../app/interfaces/icons'
 import type { SiteSettings } from '../../app/interfaces/site'
 import type { LoadedEntry, RuntimeData } from '../../modules/theme/install/types'
-import type { ThemeCatalogue, ThemeData, ThemeMessages } from '../../app/interfaces/theme'
+import type { ThemeCatalogue, ThemeContents, ThemeData, ThemeMessages } from '../../app/interfaces/theme'
 
 /** What a call to Strapi needs: the pure part of `strapiFetch`, usable outside Nitro (build modules). */
 export interface StrapiRequestConfig {
@@ -93,6 +93,8 @@ export interface PreviewDraftContext {
 export interface ThemeCatalogueHolder {
   /** The last catalogue built: what the route answers, with no I/O. */
   current: () => ThemeCatalogue
+  /** What the listed theme `id` at `version` ships, with no I/O; `null` when the catalogue lists none. */
+  contents: (id: string, version: string) => ThemeContents | null
   /** Reads the stores, the index and the reports again; a failed read keeps the last good index and reports and sets `reason`. Never rejects. */
   refresh: () => Promise<void>
   /** Reads the stores again and keeps the index and the reports read last, with no network (after a switch installed a theme). Never rejects. */
@@ -100,3 +102,6 @@ export interface ThemeCatalogueHolder {
   /** Refreshes now and then once an hour (`CATALOGUE_REFRESH_MS`, `server/lib/themeCatalogue.ts`); returns the function that stops it. */
   start: () => () => void
 }
+
+/** The part of `ThemeContents` that comes from the theme's `runtime.json`. */
+export type ShippedContents = Pick<ThemeContents, 'drawings' | 'fonts' | 'languages'>
