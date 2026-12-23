@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { LAYOUT_REGIONS } from '../../../modules/theme/constants'
+import { LAYOUT_REGIONS, SLOT_NAMES } from '../../../modules/theme/constants'
 import { errorMessage } from '../../../modules/theme/fields'
 import { parseRuntime } from '../../../modules/theme/install/runtime'
 import { cleanTemporary } from '../../../modules/theme/install/store'
@@ -76,19 +76,36 @@ function catalogueRegistry(options: StartOptions): Pick<CatalogueDeps, 'registry
   }
 }
 
+/** How a theme fills each slot, in the order of `SLOT_NAMES`, from the files `runtime.json` lists. */
+function slotsOf({ slotFiles }: RuntimeData): StoredTheme['slots'] {
+  const filled = Object.entries(slotFiles).sort(([a], [b]) => (a < b ? -1 : 1))
+  return SLOT_NAMES.map((slot) => {
+    const files = filled.filter(([, entry]) => entry.slot === slot).map(([file, { bytes }]) => ({ file, bytes }))
+    return { slot, form: formOf(slot, files.map(({ file }) => file)), files }
+  })
+}
+
+function formOf(slot: StoredTheme['slots'][number]['slot'], files: string[]): StoredTheme['slots'][number]['form'] {
+  if (files.length === 0) return 'default'
+  if (files.some(file => file.endsWith('.vue'))) return 'component'
+  if (files.some(file => file.endsWith('.css'))) return 'css'
+  return slot === 'ThemeIllustration' ? 'set' : 'drawing'
+}
+
 /**
- * The name, the modes and the layout of a theme, from the `runtime.json` the store compiled from its `theme.json`.
+ * The name, the modes, the layout and the slots of a theme, from the `runtime.json` the store compiled from its `theme.json`.
  *
  * @remarks
  * The compiler already filled the core's first variant into a region the theme omits (`compileTheme`); the parser held the text to short
- * strings with no tag, and nothing here is a path.
+ * strings with no tag, and the slot files to package paths that fill their slot; nothing here is a path of the machine.
  */
-function described(runtime: RuntimeData): Pick<StoredTheme, 'name' | 'modes' | 'layout'> {
+function described(runtime: RuntimeData): Pick<StoredTheme, 'name' | 'modes' | 'layout' | 'slots'> {
   return {
     name: runtime.name ?? null,
     modes: runtime.modes.map(({ id, scheme, name }) => ({ id, scheme, ...(name !== undefined && { name }) })),
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `fromEntries` cannot say that its keys are `LAYOUT_REGIONS`
     layout: Object.fromEntries(LAYOUT_REGIONS.map(region => [region, runtime.layout[region]])) as StoredTheme['layout'],
+    slots: slotsOf(runtime),
   }
 }
 

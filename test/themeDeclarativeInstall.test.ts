@@ -204,6 +204,16 @@ describe('installing a theme with declarative slots', () => {
     expect((await compiledSlots(dir)).ThemeProgressMarker).toBeUndefined()
   })
 
+  it('stores the slot and the size of each file that fills a slot, a component among them', async () => {
+    const component = '<template><div /></template>\n'
+    const dir = themeWith({ 'slots/ThemeProgressMarker.vue': component, 'slots/ThemeProgressMarker.css': '.marker { color: red }', 'slots/mark.css': '.mark { color: red }' })
+    rmSync(join(dir, 'slots/ThemeProgressMarker.svg'))
+    const compiled = await compileTheme({ theme: discoverThemes([dir])[0]!, packageDigest: `sha256:${'a'.repeat(64)}`, code: true, coreBuild: 'declarative' })
+    const drawings = Object.keys(treesOf(dir)).map(path => [path, { slot: declarativeSlotOf(path), bytes: readFileSync(join(dir, path)).length }])
+    expect(drawings).toHaveLength(8)
+    expect(parseRuntime(compiled.files.get('runtime.json')!, compiled.digest).slotFiles).toEqual({ ...Object.fromEntries(drawings), 'slots/ThemeProgressMarker.vue': { slot: 'ThemeProgressMarker', bytes: component.length } })
+  })
+
   it('compiles again an entry made before the trees were stored: the compile key is another', () => {
     const version = (name: string): string => (JSON.parse(readFileSync(join(ROOT, 'node_modules', name, 'package.json'), 'utf8')) as { version: string }).version
     const keyOf = (compiler: number): string => createHash('sha256').update(JSON.stringify({
@@ -213,6 +223,8 @@ describe('installing a theme with declarative slots', () => {
     expect(compileKey('declarative')).not.toBe(keyOf(1))
     // Version 2 stored no mark
     expect(compileKey('declarative')).not.toBe(keyOf(2))
+    // Version 3 stored no slot files
+    expect(compileKey('declarative')).not.toBe(keyOf(3))
   })
 })
 

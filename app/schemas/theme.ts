@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import type { CatalogueAccessibility, CatalogueChecks, CatalogueInstalledTheme, CatalogueReport, CatalogueTheme, CatalogueUpdate, CatalogueVersion, ContrastModeReport, ContrastPairResult, ContrastReportResponse, ThemeCatalogue, ThemeStatus } from '~/interfaces/theme'
+import type { CatalogueAccessibility, CatalogueChecks, CatalogueInstalledTheme, CatalogueReport, CatalogueReportSlot, CatalogueSlot, CatalogueTheme, CatalogueUpdate, CatalogueVersion, ContrastModeReport, ContrastPairResult, ContrastReportResponse, ThemeCatalogue, ThemeStatus } from '~/interfaces/theme'
+import { SLOT_NAMES } from '../../modules/theme/constants'
 import { responseSchema } from './response'
 
 const requested = z.strictObject({ id: z.string(), version: z.string().optional(), digest: z.string().optional() })
@@ -34,6 +35,19 @@ export const themeStatusSchema = responseSchema<ThemeStatus>()(
 
 const tier = z.enum(['official', 'verified', 'community'])
 
+const catalogueSlot = responseSchema<CatalogueSlot>()(
+  z.strictObject({
+    slot: z.enum(SLOT_NAMES),
+    form: z.enum(['drawing', 'set', 'css', 'component', 'default']),
+    files: z.array(z.strictObject({ file: z.string(), bytes: z.int().min(0) })).meta({ description: 'The files that fill the slot, by package path, with their size in the package; empty for `default`.' }),
+  }).meta({ id: 'CatalogueSlot', description: 'How a theme fills a slot: `drawing` (one SVG file, or the hero and its compact file), `set` (the illustrations), `css` (a progress marker of CSS alone), `component`, or `default` (no file).' }),
+)
+
+const catalogueReportSlot = responseSchema<CatalogueReportSlot>()(
+  z.strictObject({ slot: z.string(), file: z.string(), bytes: z.int().min(0) })
+    .meta({ id: 'CatalogueReportSlot', description: 'A file that fills a slot without a component, as the admission report lists it.' }),
+)
+
 const catalogueInstalled = responseSchema<CatalogueInstalledTheme>()(
   z.strictObject({
     id: z.string(),
@@ -47,6 +61,7 @@ const catalogueInstalled = responseSchema<CatalogueInstalledTheme>()(
       .meta({ description: 'The modes of the theme\'s `theme.json`, in its order: the first is the default.' }),
     layout: z.strictObject({ header: z.string(), home: z.string(), postList: z.string(), article: z.string(), footer: z.string() })
       .meta({ description: 'The variant of each region: the theme\'s `layout`, with the core\'s first variant for a region it omits.' }),
+    slots: z.array(catalogueSlot).length(SLOT_NAMES.length).meta({ description: 'Every slot of the contract, in its order.' }),
     tier: tier.optional(),
     license: z.string().optional(),
     report: z.string().optional(),
@@ -96,7 +111,17 @@ const catalogueAccessibility = responseSchema<CatalogueAccessibility>()(
 )
 
 const catalogueReport = responseSchema<CatalogueReport>()(
-  z.strictObject({ id: z.string(), version: z.string(), digest: z.string(), ok: z.boolean(), summary: z.string(), checks: catalogueChecks, accessibility: catalogueAccessibility.nullable() })
+  z.strictObject({
+    id: z.string(),
+    version: z.string(),
+    digest: z.string(),
+    ok: z.boolean(),
+    summary: z.string(),
+    checks: catalogueChecks,
+    accessibility: catalogueAccessibility.nullable(),
+    declarativeSlots: z.array(catalogueReportSlot).meta({ description: 'Empty when the report lists none.' }),
+    packageBytes: z.int().min(0).nullable().meta({ description: 'The size of the package the report admitted; `null` when the report has no package.' }),
+  })
     .meta({ id: 'CatalogueReport', description: 'The result, the Markdown summary, the check results and the manual accessibility check of an admission report, read from the registry after its bytes matched the digest the index names.' }),
 )
 

@@ -6963,6 +6963,15 @@
             "additionalProperties": false,
             "description": "The variant of each region: the theme's `layout`, with the core's first variant for a region it omits."
           },
+          "slots": {
+            "minItems": 7,
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueSlot"
+            },
+            "description": "Every slot of the contract, in its order."
+          },
           "tier": {
             "type": "string",
             "enum": [
@@ -6987,7 +6996,8 @@
           "store",
           "name",
           "modes",
-          "layout"
+          "layout",
+          "slots"
         ],
         "additionalProperties": false,
         "description": "A theme of the built-in or the deployment store; `tier`, `license` and `report` come from the index when it lists this version with this package digest."
@@ -7022,6 +7032,26 @@
                 "type": "null"
               }
             ]
+          },
+          "declarativeSlots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueReportSlot"
+            },
+            "description": "Empty when the report lists none."
+          },
+          "packageBytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The size of the package the report admitted; `null` when the report has no package."
           }
         },
         "required": [
@@ -7031,10 +7061,91 @@
           "ok",
           "summary",
           "checks",
-          "accessibility"
+          "accessibility",
+          "declarativeSlots",
+          "packageBytes"
         ],
         "additionalProperties": false,
         "description": "The result, the Markdown summary, the check results and the manual accessibility check of an admission report, read from the registry after its bytes matched the digest the index names."
+      },
+      "CatalogueReportSlot": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "slot",
+          "file",
+          "bytes"
+        ],
+        "additionalProperties": false,
+        "description": "A file that fills a slot without a component, as the admission report lists it."
+      },
+      "CatalogueSlot": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string",
+            "enum": [
+              "ThemeMark",
+              "ThemeHero",
+              "ThemeDivider",
+              "ThemeEmptyState",
+              "ThemeIllustration",
+              "ThemeProgressMarker",
+              "ThemeSupportArt"
+            ]
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "drawing",
+              "set",
+              "css",
+              "component",
+              "default"
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "file",
+                "bytes"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The files that fill the slot, by package path, with their size in the package; empty for `default`."
+          }
+        },
+        "required": [
+          "slot",
+          "form",
+          "files"
+        ],
+        "additionalProperties": false,
+        "description": "How a theme fills a slot: `drawing` (one SVG file, or the hero and its compact file), `set` (the illustrations), `css` (a progress marker of CSS alone), `component`, or `default` (no file)."
       },
       "CatalogueTheme": {
         "type": "object",
