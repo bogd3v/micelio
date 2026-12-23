@@ -18,6 +18,7 @@ const RUNTIME = {
     ThemeMark: { 'slots/ThemeMark.svg': { name: 'svg', attributes: {}, children: [] } },
     ThemeIllustration: { 'slots/ThemeIllustration/1.svg': { name: 'svg', attributes: {}, children: [] } },
   },
+  slotFiles: { 'slots/ThemeHero.svg': { slot: 'ThemeHero', bytes: 120 } },
 } as unknown as RuntimeData
 
 describe('themeDataOf', () => {

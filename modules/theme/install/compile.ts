@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { brotliCompressSync, constants as zlib } from 'node:zlib'
 import { bundleAsync } from 'lightningcss'
+import { declarativeSlotFiles } from '../admission/plan'
 import { withoutUndefined } from '../without-undefined'
 import { DEFAULT_LAYOUT, FONT_ASSET_FILE, IMAGE_FILE, IMAGES_URL, SLOT_NAMES, URL_FUNCTIONS } from '../constants'
 import { errorMessage } from '../fields'
@@ -194,6 +195,19 @@ function declarativeSlots(theme: InstalledTheme): RuntimeData['declarativeSlots'
   return slots
 }
 
+/** Every file that fills a slot, by path, with its size: the ones the admission report lists (`declarativeSlotFiles`) and the components. */
+function slotFiles(theme: InstalledTheme): RuntimeData['slotFiles'] {
+  const declarative = declarativeSlotFiles(theme)
+  const entries = SLOT_NAMES.flatMap((slot) => {
+    const component = `slots/${slot}.vue`
+    return [
+      ...declarative.filter(entry => entry.slot === slot).map(({ file, bytes }) => [file, { slot, bytes }] as const),
+      ...(existsSync(join(theme.dir, component)) ? [[component, { slot, bytes: statSync(join(theme.dir, component)).size }] as const] : []),
+    ]
+  })
+  return Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)))
+}
+
 /** Adds `<path>.gz` and `<path>.br` for each text file; gzip has no timestamp and brotli fixed parameters, so the bytes are stable. */
 function precompressed(files: Map<string, Buffer>): Map<string, Buffer> {
   const all = new Map(files)
@@ -261,8 +275,10 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
     throw new InstallError('assets', subject, errorMessage(error), { cause: error })
   }
   let drawings: RuntimeData['declarativeSlots']
+  let filled: RuntimeData['slotFiles']
   try {
     drawings = declarativeSlots(theme)
+    filled = slotFiles(theme)
   } catch (error) {
     throw new InstallError('validation', subject, errorMessage(error), { cause: error })
   }
@@ -283,6 +299,7 @@ export async function compileTheme({ theme, packageDigest, code, coreBuild, layo
     layout: { ...DEFAULT_LAYOUT, ...manifest.layout },
     slots: manifest.slots ?? {},
     declarativeSlots: drawings,
+    slotFiles: filled,
     mark: manifest.mark,
     mermaid: manifest.mermaid ?? {},
     display: themeDisplay(manifest),

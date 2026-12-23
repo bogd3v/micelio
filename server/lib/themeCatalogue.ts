@@ -7,7 +7,7 @@ import { THEME_DIGEST } from '../../modules/theme/registry/constants'
 import { RegistryError } from '../../modules/theme/registry/error'
 import { compareVersions } from '../../modules/theme/registry/semver'
 import type { IndexVersion, RegistryIndex, ThemeRegistry } from '../../modules/theme/registry/types'
-import type { CatalogueAccessibility, CatalogueCheckStatus, CatalogueChecks, CatalogueInstalledTheme, CatalogueReport, CatalogueTheme, CatalogueUpdate, ThemeCatalogue } from '../../app/interfaces/theme'
+import type { CatalogueAccessibility, CatalogueCheckStatus, CatalogueChecks, CatalogueInstalledTheme, CatalogueReport, CatalogueReportSlot, CatalogueTheme, CatalogueUpdate, ThemeCatalogue } from '../../app/interfaces/theme'
 import type { ThemeCatalogueHolder } from './types'
 
 // The theme catalogue of `GET /api/theme/catalogue` (#993): the stores of this server, the signed index of its registry and the admission
@@ -19,8 +19,8 @@ const CATALOGUE_REFRESH_MS = 60 * 60_000
 /** Most admission reports the catalogue reads and holds. */
 const MAX_REPORTS = 50
 
-/** A theme of one of the stores, before the index is matched: `name`, `modes` and `layout` from its compiled `theme.json`. */
-export type StoredTheme = Pick<CatalogueInstalledTheme, 'id' | 'version' | 'packageDigest' | 'contract' | 'code' | 'store' | 'name' | 'modes' | 'layout'>
+/** A theme of one of the stores, before the index is matched: `name`, `modes`, `layout` and `slots` from its compiled `runtime.json`. */
+export type StoredTheme = Pick<CatalogueInstalledTheme, 'id' | 'version' | 'packageDigest' | 'contract' | 'code' | 'store' | 'name' | 'modes' | 'layout' | 'slots'>
 
 /** A report to read: the theme version and the report digest the index names. */
 type ReportTarget = Pick<CatalogueReport, 'id' | 'version' | 'digest'>
@@ -100,6 +100,15 @@ function accessibilityOf(report: AdmissionReport): CatalogueAccessibility | null
   return accessibility ? { status: accessibility.status, current: accessibility.current, date: accessibility.record.date ?? null } : null
 }
 
+/** A plain package path under `slots/` and a plain slot name, which a slot of a newer core also has; the report's schema allows any short text in both, and the catalogue passes on no URL and no path of a machine. */
+const SLOT_PATH = /^slots(?:\/[\w.-]+)+$/
+const SLOT_NAME = /^[A-Za-z]+$/
+
+/** The files of a report that fill a slot without a component, without an entry whose `slot` is not a plain name or whose `file` is not a plain path under `slots/`. */
+function declarativeSlotsOf(report: AdmissionReport): CatalogueReportSlot[] {
+  return (report.theme.declarativeSlots ?? []).filter(({ slot, file }) => SLOT_NAME.test(slot) && SLOT_PATH.test(file) && !file.includes('..'))
+}
+
 /** The report digest of an entry, only when it has the sha256 grammar: the index allows any short text there, and the catalogue never passes one on. */
 function reportOf(entry: IndexVersion): { report?: string } {
   return entry.report !== undefined && THEME_DIGEST.test(entry.report) ? { report: entry.report } : {}
@@ -170,7 +179,7 @@ export function createThemeCatalogue(deps: CatalogueDeps): ThemeCatalogueHolder 
     try {
       const parsed = AdmissionReportSchema.safeParse(JSON.parse((await registry.report(target.id, target.digest)).toString('utf8')))
       if (!parsed.success) throw new RegistryError('registry', 'the report does not match its schema')
-      return { ...target, ok: parsed.data.ok, summary: withoutPaths(reportSummary(parsed.data)), checks: checksOf(parsed.data), accessibility: accessibilityOf(parsed.data) }
+      return { ...target, ok: parsed.data.ok, summary: withoutPaths(reportSummary(parsed.data)), checks: checksOf(parsed.data), accessibility: accessibilityOf(parsed.data), declarativeSlots: declarativeSlotsOf(parsed.data), packageBytes: parsed.data.package?.bytes ?? null }
     } catch (error) {
       deps.warn('theme.catalogue', `The admission report of ${target.id}@${target.version} is left out`, error instanceof RegistryError ? error.failure : 'registry')
       return null

@@ -1,12 +1,16 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { assembleReport, reportSummary } from '../modules/theme/admission/collect'
+import { declarativeSlotFiles } from '../modules/theme/admission/plan'
 import { ACCESSIBILITY_LINES, AdmissionReportSchema } from '../modules/theme/admission/report'
 import type { AdmissionReport } from '../modules/theme/admission/types'
+import { SLOT_NAMES } from '../modules/theme/constants'
 import { REGION_VARIANTS } from '../modules/theme/layout/variants'
 import { installTheme } from '../modules/theme/install/install'
 import { storedPins } from '../modules/theme/install/store'
+import { buildPackage } from '../modules/theme/registry/build'
+import { discoverThemes } from '../modules/theme/themes'
 import { loadBuiltInTheme } from '../server/lib/builtInStore'
 import { startThemeSwitch } from '../server/lib/themeSwitch/boot'
 import type { StartedSwitch } from '../server/lib/themeSwitch/boot'
@@ -58,8 +62,34 @@ async function installed(store: string, id: string, version = '1.0.0', edit?: (m
     edit(manifest)
     writeFileSync(file, JSON.stringify(manifest))
   }), version)
-  await installTheme({ kind: 'package', data: pkg.data, pin: pkg.pin, attestation: stubBundle(TEST_IDENTITY.packages, pkg.pin.digest.slice(7)) }, { storeDir: store, hooks: HOOKS, coreBuild: CORE, layoutCss: {} })
+  await installPackage(store, pkg)
   return { data: pkg.data, digest: pkg.pin.digest }
+}
+
+/** Installs a package into a deployment store with its attestation, compiled for the test core. */
+async function installPackage(store: string, pkg: ReturnType<typeof packaged>): Promise<void> {
+  await installTheme({ kind: 'package', data: pkg.data, pin: pkg.pin, attestation: stubBundle(TEST_IDENTITY.packages, pkg.pin.digest.slice(7)) }, { storeDir: store, hooks: HOOKS, coreBuild: CORE, layoutCss: {} })
+}
+
+const DRAWN = join(ROOT, 'test/fixtures/declarative-slots')
+
+/** The fixture whose seven slots are files, packed as `id` after `edit` changed its copy, and the folder it was packed from. */
+function drawnPackage(id: string, edit?: (dir: string) => void): ReturnType<typeof packaged> & { dir: string } {
+  const dir = join(scratch(), id)
+  cpSync(DRAWN, dir, { recursive: true })
+  const file = join(dir, 'theme.json')
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, id }))
+  edit?.(dir)
+  const built = buildPackage(discoverThemes([dir])[0]!, HOOKS)
+  return { dir, data: built.tgz, pin: { id, version: built.manifest.version, digest: built.digest } }
+}
+
+/** The seven slots as the catalogue lists them: the given ones with their form and files (sizes from `dir`), and `default` for the rest. */
+function slotsIn(dir: string, filled: Record<string, [form: string, ...files: string[]]> = {}): unknown[] {
+  return SLOT_NAMES.map((slot) => {
+    const [form, ...files] = filled[slot] ?? ['default']
+    return { slot, form, files: files.map(file => ({ file, bytes: statSync(join(dir, file)).size })) }
+  })
 }
 
 const d = (text: string): string => digestOf(Buffer.from(text))
@@ -74,6 +104,8 @@ function describedIn(file: string): { name: string | null, modes: unknown[], lay
 const FIRST_VARIANTS = Object.fromEntries(Object.entries(REGION_VARIANTS).map(([region, { variants }]) => [region, variants[0]!]))
 const STARTER = 'themes/starter/theme.json'
 const MINIMAL = 'test/fixtures/themes/minimal/theme.json'
+/** The slots of the starter: a component and a drawing; its `mark.css` and `empty-state.css` only style them. */
+const STARTER_SLOTS = slotsIn(join(ROOT, 'themes/starter'), { ThemeMark: ['component', 'slots/ThemeMark.vue'], ThemeEmptyState: ['drawing', 'slots/ThemeEmptyState.svg'] })
 
 /** A valid admission report of `id`@`version`, as its bytes and the digest the index names; `edit` changes it before it is checked again. */
 function report(id: string, version: string, ok = true, message = 'a role is missing', edit?: (report: AdmissionReport) => void): { bytes: Buffer, digest: string, summary: string } {
@@ -109,11 +141,11 @@ describe('the theme catalogue', () => {
     const started = await boot(fake, { MICELIO_THEME_STORE: store })
     const minimal = loadBuiltInTheme(started.builtInDir, 'minimal')
     expect(started.catalogue.current().installed).toEqual([
-      { id: 'minimal', version: '', packageDigest: minimal.entry.manifest.packageDigest, contract: minimal.runtime.contract, code: false, store: 'built-in', ...describedIn(MINIMAL) },
+      { id: 'minimal', version: '', packageDigest: minimal.entry.manifest.packageDigest, contract: minimal.runtime.contract, code: false, store: 'built-in', ...describedIn(MINIMAL), slots: slotsIn(ROOT) },
       // The digest the image's lock pins, not the digest of the file tree it was built from
-      { id: 'starter', version: '0.1.0', packageDigest: STARTER_PINNED, contract: '2.6', code: true, store: 'built-in', ...describedIn(STARTER) },
-      // A copy of the starter
-      { id: 'calm', version: '1.0.0', packageDigest: calm.digest, contract: '2.6', code: false, store: 'deployment', ...describedIn(STARTER), tier: 'verified', license: 'MIT', report: d('calm report') },
+      { id: 'starter', version: '0.1.0', packageDigest: STARTER_PINNED, contract: '2.6', code: true, store: 'built-in', ...describedIn(STARTER), slots: STARTER_SLOTS },
+      // A copy of the starter without its slots
+      { id: 'calm', version: '1.0.0', packageDigest: calm.digest, contract: '2.6', code: false, store: 'deployment', ...describedIn(STARTER), slots: slotsIn(ROOT), tier: 'verified', license: 'MIT', report: d('calm report') },
     ])
   })
 
@@ -151,6 +183,36 @@ describe('the theme catalogue', () => {
     expect(FIRST_VARIANTS).toEqual({ header: 'bar', home: 'showcase', postList: 'grid', article: 'aside', footer: 'columns' })
     // The built-in minimal names no region
     expect(installedThemes.find(theme => theme.id === 'minimal')).toMatchObject({ name: 'Minimal', layout: FIRST_VARIANTS })
+  })
+
+  it('lists how each slot of an installed theme is filled, with the size of each file', async () => {
+    const store = scratch()
+    const drawn = drawnPackage('drawn')
+    const styled = drawnPackage('styled', (dir) => {
+      rmSync(join(dir, 'slots/ThemeProgressMarker.svg'))
+      writeFileSync(join(dir, 'slots/ThemeProgressMarker.css'), '.marker { color: red }\n')
+      // Styles the hero and does not fill it
+      writeFileSync(join(dir, 'slots/ThemeHero.css'), '.drawn-hero { color: red }\n')
+    })
+    for (const pkg of [drawn, styled]) await installPackage(store, pkg)
+    const installedThemes = (await boot(await fakeRegistry(), { MICELIO_THEME_STORE: store })).catalogue.current().installed
+    const drawings: Parameters<typeof slotsIn>[1] = {
+      ThemeMark: ['drawing', 'slots/ThemeMark.svg'],
+      ThemeHero: ['drawing', 'slots/ThemeHero.compact.svg', 'slots/ThemeHero.svg'],
+      ThemeDivider: ['drawing', 'slots/ThemeDivider.svg'],
+      ThemeEmptyState: ['drawing', 'slots/ThemeEmptyState.svg'],
+      ThemeIllustration: ['set', 'slots/ThemeIllustration/1.svg', 'slots/ThemeIllustration/2.svg'],
+      ThemeProgressMarker: ['drawing', 'slots/ThemeProgressMarker.svg'],
+      ThemeSupportArt: ['drawing', 'slots/ThemeSupportArt.svg'],
+    }
+    expect(installedThemes.find(theme => theme.id === 'drawn')?.slots).toEqual(slotsIn(DRAWN, drawings))
+    expect(installedThemes.find(theme => theme.id === 'styled')?.slots).toEqual(slotsIn(styled.dir, { ...drawings, ThemeProgressMarker: ['css', 'slots/ThemeProgressMarker.css'] }))
+  })
+
+  it('says which slots of a code theme are components', async () => {
+    const starter = (await boot(await fakeRegistry())).catalogue.current().installed.find(theme => theme.id === 'starter')
+    expect(starter?.code).toBe(true)
+    expect(starter?.slots).toEqual(STARTER_SLOTS)
   })
 
   it('leaves out a deployment theme whose runtime data does not parse, with a warning, and lists every other theme', async () => {
@@ -255,6 +317,57 @@ describe('the theme catalogue', () => {
     ])
     // Only the status, whether it is current and the date: not who ran it, how, or its lines
     expect(JSON.stringify(reports.map(({ checks, accessibility }) => ({ checks, accessibility })))).not.toMatch(/A tester|NVDA|keyboard/)
+  })
+
+  it('answers the declarative slots and the package size of an admission report', async () => {
+    const fake = await fakeRegistry()
+    const listed = [{ slot: 'ThemeHero', file: 'slots/ThemeHero.svg', bytes: 879 }, { slot: 'ThemeIllustration', file: 'slots/ThemeIllustration/1.svg', bytes: 125 }]
+    // The report's schema takes any text as a slot and as a file: only a plain name and a plain path under slots/ are passed on
+    const refusedFiles = ['https://example.test/slots/a.svg', '/home/runner/slots/a.svg', 'slots/../../etc/passwd', 'slots/a b.svg', 'slots/a.svg?token=abc', 'theme.json']
+    const refusedSlots = ['/home/runner/work/x', 'https://example.test/a?token=abc']
+    // A slot this core does not know, as a newer core would report it
+    const newer = { slot: 'ThemeNewer', file: 'slots/ThemeNewer.svg', bytes: 10 }
+    const drawn = report('drawn', '1.0.0', true, undefined, (assembled) => {
+      assembled.theme.declarativeSlots = [...refusedFiles.map(file => ({ slot: 'ThemeMark', file, bytes: 1 })), ...refusedSlots.map(slot => ({ slot, file: 'slots/a.svg', bytes: 1 })), ...listed, newer]
+      assembled.package!.bytes = 4321
+    })
+    const bare = report('bare', '1.0.0', false, 'a role is missing', (assembled) => {
+      assembled.package = null
+    })
+    publishReport(fake, 'drawn', drawn.bytes)
+    publishReport(fake, 'bare', bare.bytes)
+    fake.publishIndex({
+      version: 1,
+      themes: {
+        drawn: { versions: { '1.0.0': listing(d('drawn'), { report: drawn.digest }) } },
+        bare: { versions: { '1.0.0': listing(d('bare'), { report: bare.digest }) } },
+      },
+    })
+    const reports = (await boot(fake)).catalogue.current().reports
+    expect(reports.map(({ id, declarativeSlots, packageBytes }) => ({ id, declarativeSlots, packageBytes }))).toEqual([
+      { id: 'bare', declarativeSlots: [], packageBytes: null },
+      { id: 'drawn', declarativeSlots: [...listed, newer], packageBytes: 4321 },
+    ])
+  })
+
+  it('gives the same sizes for a package installed and in its admission report', async () => {
+    const fake = await fakeRegistry()
+    const store = scratch()
+    const drawn = drawnPackage('drawn')
+    const { version, digest } = drawn.pin
+    await installPackage(store, drawn)
+    const own = report('drawn', version, true, undefined, (assembled) => {
+      // What `theme:admit static` puts in the report of this package
+      assembled.theme.declarativeSlots = declarativeSlotFiles(discoverThemes([drawn.dir])[0]!)
+      assembled.package = { file: `drawn-${version}.tgz`, digest, bytes: drawn.data.length }
+    })
+    publishReport(fake, 'drawn', own.bytes)
+    fake.publishIndex({ version: 1, themes: { drawn: { versions: { [version]: listing(digest, { report: own.digest }) } } } })
+    const catalogue = (await boot(fake, { MICELIO_THEME_STORE: store })).catalogue.current()
+    const byFile = (a: { file: string }, b: { file: string }): number => (a.file < b.file ? -1 : 1)
+    const sizes = catalogue.installed.find(theme => theme.id === 'drawn')?.slots.flatMap(({ slot, files }) => files.map(file => ({ slot, ...file }))).sort(byFile)
+    expect(sizes).toHaveLength(readdirSync(join(DRAWN, 'slots'), { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).length)
+    expect(catalogue.reports.map(read => ({ slots: read.declarativeSlots, bytes: read.packageBytes }))).toEqual([{ slots: sizes, bytes: drawn.data.length }])
   })
 
   it('answers performance as its worst run, and missing when the report has none', async () => {
@@ -371,8 +484,8 @@ describe('the theme catalogue', () => {
     })
     const catalogue = (await boot(fake, { MICELIO_THEME_STORE: store })).catalogue.current()
     expect(catalogue.reports).toEqual([
-      { id: 'calm', version: '1.0.0', digest: calmReport.digest, ok: true, summary: calmReport.summary, checks: { static: 'passed', quality: 'skipped', performance: 'missing' }, accessibility: null },
-      { id: 'calm', version: '1.1.0', digest: failed.digest, ok: false, summary: failed.summary.replace('/home/runner/work/calm/theme.css', '<path>').replace('?token=abc', ''), checks: { static: 'failed', quality: 'skipped', performance: 'missing' }, accessibility: null },
+      { id: 'calm', version: '1.0.0', digest: calmReport.digest, ok: true, summary: calmReport.summary, checks: { static: 'passed', quality: 'skipped', performance: 'missing' }, accessibility: null, declarativeSlots: [], packageBytes: 1 },
+      { id: 'calm', version: '1.1.0', digest: failed.digest, ok: false, summary: failed.summary.replace('/home/runner/work/calm/theme.css', '<path>').replace('?token=abc', ''), checks: { static: 'failed', quality: 'skipped', performance: 'missing' }, accessibility: null, declarativeSlots: [], packageBytes: 1 },
     ])
     expect(catalogue.reports[1]?.summary).toContain('fonts/a.woff2 failed in <path>, see https://example.test/run/1')
     // A report digest that is not a digest never reaches a URL or the catalogue

@@ -124,6 +124,11 @@ export interface RuntimeData {
    * `parseSlotSvg` returned for every drawing, by package path (`slots/ThemeHero.compact.svg`). A `ThemeProgressMarker` drawn by its CSS alone has none.
    */
   declarativeSlots: Partial<Record<SlotName, Record<string, SlotSvgElement>>>
+  /**
+   * Every file that fills a slot, by package path, with its size in the package: a drawing, the CSS of a `ThemeProgressMarker` that has no other
+   * file, or a component (`slots/<Name>.vue`). A stylesheet that only styles a slot is not one.
+   */
+  slotFiles: Record<string, { slot: SlotName, bytes: number }>
   /** `mark` of `theme.json`; absent when the theme declares none. */
   mark?: ThemeManifest['mark']
   mermaid: NonNullable<ThemeManifest['mermaid']>

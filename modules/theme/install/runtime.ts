@@ -77,6 +77,22 @@ function drawingsOf(slot: string): z.ZodType {
     .refine(drawings => Object.values(drawings).every(tree => isDrawing(tree) && isSlotSvgTree(tree)), 'holds a drawing that is not accepted')
 }
 
+const SlotFile = z.strictObject({ slot: z.enum(SLOT_NAMES), bytes: z.int().min(0) })
+
+/** Whether a package path is a file that fills `slot`: a drawing of it, its component, or the CSS of a progress marker. */
+function fillsSlot(path: string, slot: string): boolean {
+  return declarativeSlotOf(path) === slot || path === `slots/${slot}.vue` || (slot === 'ThemeProgressMarker' && path === 'slots/ThemeProgressMarker.css')
+}
+
+// Checked as a whole, so no error names a stored path
+const SlotFiles = z.record(z.string(), z.unknown()).superRefine((files, ctx) => {
+  for (const [path, value] of Object.entries(files)) {
+    const file = SlotFile.safeParse(value)
+    if (!file.success) ctx.addIssue({ code: 'custom', message: 'holds a file without a slot and a size' })
+    else if (!fillsSlot(path, file.data.slot)) ctx.addIssue({ code: 'custom', message: 'holds a file that does not fill its slot' })
+  }
+})
+
 const Messages = z.record(z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/), z.unknown().superRefine((value, ctx) => {
   const problem = messageTree(value, 0, { nodes: 0 })
   if (problem) ctx.addIssue({ code: 'custom', message: `messages ${problem}` })
@@ -103,7 +119,7 @@ const Palette: z.ZodType<RuntimeData['palette']['modes'][string]> = z.strictObje
 })
 
 function schema(): z.ZodType<RuntimeData> {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `layout`, `slots` and `declarativeSlots` get their keys from `fromEntries`, which types them as `string`, and a drawing is checked by a refinement, so the output type cannot say `RuntimeData`
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `layout`, `slots` and `declarativeSlots` get their keys from `fromEntries`, which types them as `string`, and a drawing and a slot file are checked by a refinement, so the output type cannot say `RuntimeData`
   return z.strictObject({
     id: z.string().regex(THEME_ID),
     name: TEXT.optional(),
@@ -118,6 +134,7 @@ function schema(): z.ZodType<RuntimeData> {
     layout: z.strictObject(Object.fromEntries(LAYOUT_REGIONS.map(region => [region, z.string().regex(IDENT)]))),
     slots: z.strictObject(Object.fromEntries(SLOT_NAMES.map(name => [name, z.strictObject({ island: z.boolean().optional() }).optional()]))),
     declarativeSlots: z.strictObject(Object.fromEntries(SLOT_NAMES.map(name => [name, drawingsOf(name).optional()]))),
+    slotFiles: SlotFiles,
     mark: z.enum(MARK_FORMS).optional(),
     mermaid: z.record(z.string().max(64), TEXT),
     display: z.strictObject({ family: TEXT, file: z.string().regex(FONT_FILE_NAME).optional(), sharedWithSans: z.boolean(), display: TEXT, sans: TEXT }),
@@ -146,8 +163,8 @@ function schema(): z.ZodType<RuntimeData> {
  * Ids and modes are held to the grammar of the contract, font and image URLs to the entry's own `/_t/<digest>/` folders, text
  * to short strings with no control characters or tags, and the message trees to the AST node types of the message compiler with
  * no prototype keys and a size cap. Each drawing of a declarative slot must be stored under a path of that slot and be a tree the
- * lists of `slot-svg.ts` accept, because the pages render it (ADR 0005, section 4, amendment of 2026-12-01, point 4). The entry's own
- * digest must match the one it was loaded under.
+ * lists of `slot-svg.ts` accept, because the pages render it (ADR 0005, section 4, amendment of 2026-12-01, point 4), and each slot
+ * file under a path that fills the slot it names, because the theme catalogue answers it. The entry's own digest must match the one it was loaded under.
  *
  * @param expectedDigest - The entry digest the file was loaded under.
  * @throws `Error` naming the first problem, without a path or the offending value.

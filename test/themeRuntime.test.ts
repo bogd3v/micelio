@@ -108,6 +108,18 @@ describe('parseRuntime', () => {
     expect(() => parseRuntime(Buffer.from('{'), digest)).toThrow('not valid JSON')
   })
 
+  it('refuses a slot file under a path that does not fill its slot, and a size that is not a whole number', async () => {
+    const { runtime, digest } = await parts()
+    const accepted = { 'slots/ThemeProgressMarker.css': { slot: 'ThemeProgressMarker', bytes: 0 }, 'slots/ThemeHero.compact.svg': { slot: 'ThemeHero', bytes: 164 }, 'slots/ThemeMark.vue': { slot: 'ThemeMark', bytes: 12 } }
+    expect(parse({ ...runtime, slotFiles: accepted }, digest).slotFiles).toEqual(accepted)
+    for (const [path, slot] of [['slots/ThemeMark.svg', 'ThemeHero'], ['slots/ThemeMark.css', 'ThemeMark'], ['/home/SECRET/slots/ThemeMark.vue', 'ThemeMark'], ['https://example.com/SECRET.svg', 'ThemeMark']] as const) {
+      expect(() => parse({ ...runtime, slotFiles: { [path]: { slot, bytes: 1 } } }, digest), path).toThrow(/^runtime\.json: slotFiles: holds a file that does not fill its slot$/)
+    }
+    for (const file of [{ slot: 'ThemeMark', bytes: 1.5 }, { slot: 'ThemeMark', bytes: -1 }, { slot: 'ThemeMark' }, { slot: 'ThemeFoo', bytes: 1 }]) {
+      expect(() => parse({ ...runtime, slotFiles: { 'slots/ThemeMark.vue': file } }, digest), JSON.stringify(file)).toThrow(/^runtime\.json: slotFiles: holds a file without a slot and a size$/)
+    }
+  })
+
   it('does not echo the offending value', async () => {
     const { runtime, digest } = await parts()
     const copy = structuredClone(runtime)

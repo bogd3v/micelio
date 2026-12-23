@@ -142,6 +142,32 @@ export interface ThemeStatus {
 /** Who stands behind a version of the registry (ADR 0008, decision 7). */
 type CatalogueTier = 'official' | 'verified' | 'community'
 
+/** A file of a theme package that fills a slot. */
+interface CatalogueSlotFile {
+  /** Its path in the package, such as `slots/ThemeHero.compact.svg`. */
+  file: string
+  /** Its size in the package. */
+  bytes: number
+}
+
+/** How an installed theme fills one slot. */
+export interface CatalogueSlot {
+  slot: DrawnSlot
+  /**
+   * `drawing`: one SVG file, or the hero and its compact file; `set`: the drawings of `ThemeIllustration`; `css`: a `ThemeProgressMarker` of CSS alone;
+   * `component`: a Vue component; `default`: the theme has no file for the slot, also for a `ThemeMark` that `mark: "name"` makes the site name alone.
+   */
+  form: 'drawing' | 'set' | 'css' | 'component' | 'default'
+  /** The files that fill the slot, sorted by path; empty for `default`. */
+  files: CatalogueSlotFile[]
+}
+
+/** A file that fills a slot without a component, as an admission report lists it. */
+export interface CatalogueReportSlot extends CatalogueSlotFile {
+  /** The slot as the report names it: a report of a newer core may name one this core lacks. */
+  slot: string
+}
+
 /** A theme of one of this server's stores, as the catalogue lists it. */
 export interface CatalogueInstalledTheme {
   id: string
@@ -160,6 +186,8 @@ export interface CatalogueInstalledTheme {
   modes: ThemeModeDefinition[]
   /** The variant of each region: the theme's `layout`, with the core's first variant for a region it omits. */
   layout: ThemeData['layout']
+  /** The seven slots of the contract, in its order, and how the theme fills each. */
+  slots: CatalogueSlot[]
   /** From the index, when it lists this version with this package digest. */
   tier?: CatalogueTier
   /** The SPDX id of the index, when it lists this version with this package digest. */
@@ -238,6 +266,10 @@ export interface CatalogueReport {
   checks: CatalogueChecks
   /** The report's manual accessibility check, or `null` when the report has none. */
   accessibility: CatalogueAccessibility | null
+  /** The files that fill a slot without a component, as the report lists them, without an entry whose `slot` is not a plain name (letters only) or whose `file` is not a plain path under `slots/`; empty when it lists none. */
+  declarativeSlots: CatalogueReportSlot[]
+  /** The size of the `.tgz` the report admitted, or `null` when the report has no package. */
+  packageBytes: number | null
 }
 
 /**

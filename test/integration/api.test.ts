@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { join } from 'node:path'
 import sanitizeHtml from 'sanitize-html'
@@ -30,7 +30,7 @@ import { declaredAssets, fontsOf, kb as weightKb } from '~/helpers/weight'
 import type { WeightReport } from '~/interfaces/preview'
 import { weightReportResponseSchema } from '~/schemas/preview'
 import { renderSocialCard } from '../../server/lib/socialCard'
-import { DEFAULT_LAYOUT } from '../../modules/theme/constants'
+import { DEFAULT_LAYOUT, SLOT_NAMES } from '../../modules/theme/constants'
 
 const SITE_URL = 'https://bogdev.test'
 
@@ -1371,6 +1371,19 @@ describe('/api/theme/catalogue', () => {
       const manifest = JSON.parse(readFileSync(file!, 'utf8')) as { name?: string, modes: unknown[], layout?: Record<string, string> }
       expect({ name: theme.name, modes: theme.modes, layout: theme.layout }, theme.id).toEqual({ name: manifest.name ?? null, modes: manifest.modes, layout: { ...DEFAULT_LAYOUT, ...manifest.layout } })
     }
+    expect(mock.requests).toEqual([])
+  })
+
+  it('answers GET /api/theme/catalogue with how each built-in theme fills its slots', async () => {
+    const catalogue = themeCatalogueSchema.parse(await (await fetch('/api/theme/catalogue')).json())
+    const slotsOf = (id: string) => catalogue.installed.find(theme => theme.id === id)?.slots
+    const listed = (dir: string, filled: Record<string, [form: string, file: string]>) => SLOT_NAMES.map((slot) => {
+      const [form, file] = filled[slot] ?? ['default']
+      return { slot, form, files: file === undefined ? [] : [{ file, bytes: statSync(join(dir, file)).size }] }
+    })
+    expect(slotsOf('starter')).toEqual(listed('themes/starter', { ThemeMark: ['component', 'slots/ThemeMark.vue'], ThemeEmptyState: ['drawing', 'slots/ThemeEmptyState.svg'] }))
+    // Bogota, which theme:pull installed, has a component in every slot
+    expect(slotsOf('bogota')).toEqual(listed('.micelio/themes/bogota', Object.fromEntries(SLOT_NAMES.map(slot => [slot, ['component', `slots/${slot}.vue`]]))))
     expect(mock.requests).toEqual([])
   })
 })
