@@ -169,8 +169,16 @@
 
     .myc-coffee {
         flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
         gap: var(--space-8);
+    }
+
+    /* The card can be narrower than the window: the button goes under when the text would have less than 160px.
+       The basis is 0, not 160px, so that in the column of a `centered` article it sets no height */
+    .myc-coffee-body {
+        flex-basis: 0;
+        min-width: min(160px, 100%);
     }
 }
 
