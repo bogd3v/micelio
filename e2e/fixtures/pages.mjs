@@ -39,9 +39,19 @@ function showcaseSections(es, landing) {
       title: t('What you need', 'Lo que necesitas'),
       text: null,
       items: [
-        { id: 1, icon: media(102, 'icon-light.svg', { mime: 'image/svg+xml', width: 64, height: 64 }), title: t('Light', 'Luz'), text: t('Four hours of sun.', 'Cuatro horas de sol.') },
-        { id: 2, icon: media(103, 'icon-pots.svg', { mime: 'image/svg+xml', width: 64, height: 64 }), title: t('Pots', 'Macetas'), text: null },
-        { id: 3, icon: null, title: t('Patience', 'Paciencia'), text: t('A season or two.', 'Una o dos temporadas.') },
+        // No `icon`: the page does not ask for the upload a CMS from before the icon was a name stores, and Strapi leaves out what is not asked for (bogd3v/micelio-cms#461)
+        { id: 1, title: t('Light', 'Luz'), text: t('Four hours of sun.', 'Cuatro horas de sol.'), link: link(t('Read the notes', 'Leer las notas'), blog), badges: [] },
+        {
+          id: 2,
+          title: t('Pots', 'Macetas'),
+          text: null,
+          link: null,
+          badges: [
+            { id: 1, label: t('Balcony', 'Balcón'), icon: null, url: null, customIcon: null },
+            { id: 2, label: 'Circle Seeds', icon: null, url: 'https://circle.example.com', customIcon: media(102, 'logo-circle.svg', { mime: 'image/svg+xml', width: 120, height: 40 }) },
+          ],
+        },
+        { id: 3, title: t('Patience', 'Paciencia'), text: t('A season or two.', 'Una o dos temporadas.'), link: null, badges: [] },
       ],
     },
     {
@@ -557,11 +567,37 @@ const linkFieldsFilled = {
   localizations: [],
 }
 
+// A numbered feature grid with the names of icons, which the showcase has not: its CMS image still stores the icon as an upload (bogd3v/micelio-cms#461)
+const featureFields = {
+  id: 13,
+  documentId: 'page-feature-fields',
+  title: 'Feature fields',
+  slug: 'feature-fields',
+  locale: 'en',
+  seo: null,
+  sections: [
+    {
+      id: 1,
+      __component: 'section.feature-grid',
+      variant: 'numbered',
+      columns: '2',
+      title: 'Three steps',
+      text: null,
+      items: [
+        { id: 1, icon: 'sun', title: 'Light', text: 'Four hours of sun.', link: link('Read about light', '/privacy', { icon: 'arrow-right', iconPosition: 'end' }), badges: [] },
+        { id: 2, icon: 'plant', title: 'Pots', text: null, link: null, badges: [{ id: 1, label: 'Balcony', icon: 'leaf', url: null, customIcon: null }] },
+        { id: 3, icon: null, title: 'Patience', text: null, link: null, badges: [] },
+      ],
+    },
+  ],
+  localizations: [],
+}
+
 // The ids the CMS gives every block and repeatable item (./ids.mjs): the zone of a page is named by its locale and slug
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, wideTable].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, wideTable].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its

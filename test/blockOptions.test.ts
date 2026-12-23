@@ -67,14 +67,15 @@ describe('iconStyle', () => {
     expect(BLOCK_OPTIONS.iconStyle.default).toBe('outline')
     expect(optionValues('section.feature-grid', 'iconStyle')).not.toContain('duotone')
     expect(optionAttributes({ __component: 'section.feature-grid', iconStyle: 'filled' })).toEqual({})
-    // The four sections whose links have icons expose it, and no other block: the server keeps the value for them alone
-    const offering = ['section.hero', 'section.media-showcase', 'section.cta', 'section.pricing']
+    // The five sections with icons expose it, and no other block: the server keeps the value for them alone
+    const offering = ['section.hero', 'section.feature-grid', 'section.media-showcase', 'section.cta', 'section.pricing']
     for (const uid of Object.keys(BLOCK_EXPOSES)) expect(parseOption(uid, 'iconStyle', 'filled'), uid).toBe(offering.includes(uid) ? 'filled' : undefined)
   })
 
-  it('keeps iconStyle on hero, media-showcase, cta and pricing, and writes no attribute for it', () => {
+  it('keeps iconStyle on hero, feature-grid, media-showcase, cta and pricing, and writes no attribute for it', () => {
     const stored = [
       { __component: 'section.hero', variant: 'centered', title: 'T' },
+      { __component: 'section.feature-grid', variant: 'numbered', items: [{ title: 'A', icon: 'leaf' }] },
       { __component: 'section.media-showcase', variant: 'left', media: image },
       { __component: 'section.cta', variant: 'card', title: 'T' },
       { __component: 'section.pricing', variant: 'cards', plans: [{ name: 'A', price: '$1', features: 'One' }] },

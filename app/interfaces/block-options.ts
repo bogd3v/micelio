@@ -56,7 +56,7 @@ export const BLOCK_OPTION_NAMES = ['layout', 'width', 'columns', 'density', 'ali
  */
 export const BLOCK_EXPOSES = {
   'section.hero': ['layout', 'align', 'tone', 'height', 'iconStyle'],
-  'section.feature-grid': ['columns', 'density', 'align', 'tone'],
+  'section.feature-grid': ['columns', 'density', 'align', 'tone', 'iconStyle'],
   'section.media-showcase': ['align', 'tone', 'ratio', 'iconStyle'],
   'section.stats': ['columns', 'align', 'tone'],
   'section.logo-cloud': ['columns', 'density', 'align', 'tone', 'treatment'],

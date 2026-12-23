@@ -4,7 +4,9 @@
 **Date:** 2026-11-11
 **Deciders:** Micelio maintainer
 **Amended:** 2026-11-12: the Spanish labels of the index, section 2
-(bogd3v/micelio-plugin-core#194)
+(bogd3v/micelio-plugin-core#194);
+2026-12-22: the uploads of `feature-item.icon` are dropped, Consequences
+(bogd3v/micelio-cms#461)
 
 Decided with the maintainer on 2026-11-07 and 2026-11-09 (bogd3v/micelio#869, epic bogd3v/micelio#872). The record follows the structure of [ADR-0018](0018-blocks-as-a-contract.md).
 
@@ -123,6 +125,8 @@ Two steps, so that nothing is built without a user. Each issue of step 1 is open
 Amendments the record leaves, made when each step ships and not by this record:
 
 - [ADR-0018](0018-blocks-as-a-contract.md) section 1 gains the `iconStyle` option, and section 6 changes `feature-item.icon` from an upload to a name; its content migration moves existing uploads to `customIcon` or drops them, decided per site at the cut-over.
+
+  **Amendment (2026-12-22, bogd3v/micelio-cms#461): the uploads of `feature-item.icon` are dropped.** The part of the sentence above on the content migration ("moves existing uploads to `customIcon` or drops them, decided per site at the cut-over") is superseded: on every site the uploads are dropped, with a report in the boot log of `micelio-cms`, one line per affected item. The maintainer decided it on 2026-11-11 (bogd3v/micelio#871). It is consistent with section 7, which gives a decorative icon no `customIcon`. The uploaded files stay in the media library.
 - [ADR-0005](0005-theme-contract.md) section 11 gains the `icons/` directory when step 2 ships.
 - `docs/themes/creating-a-theme.md` documents drawing a glyph.
 - The engineering standard, section 6, adds the icon catalogue to the block contract row. The standard is fixed in `micelio-engineering` (a `docs(standard)` issue), not here.

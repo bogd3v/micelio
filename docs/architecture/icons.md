@@ -76,9 +76,12 @@ or `server/schemas/page.ts`), and nothing else: the routes above scan their resp
 `withIconSymbols(body, event)` on what it returns, and its client fetcher calls `addIconSymbols`. The draft routes (`/api/drafts/...`) do not
 yet; their pages render in the preview frame, where blocks also arrive by message (ADR 0019).
 
-**The icon of a link.** `section.link` has an `icon` and an `iconPosition`, which `SectionLink.vue` draws for the links of the hero, media showcase,
+**The icons of a feature grid.** `SectionFeatureGrid.vue` draws the `icon` of an item above its title and the `icon` of a badge before its label, both decorative, and the icon of the item's link beside the title,
+which is the text of that link: `iconPosition: only` reads as `start` there. The `customIcon` of a badge, a brand's own mark (ADR 0021, section 7), is an image and not part of the sprite.
+
+**The icon of a link.** `section.link` has an `icon` and an `iconPosition`, which `SectionLink.vue` draws for the links of the hero, feature grid, media showcase,
 pricing and call to action sections: before the label, after it (in the place of the button's arrow) or alone. Beside the label the icon is decorative;
-alone, the label is the `label` of `MycIcon`, and so the accessible name of the link. Its style is the `iconStyle` of the section, which each of the four
+alone, the label is the `label` of `MycIcon`, and so the accessible name of the link. Its style is the `iconStyle` of the section, which each of the five
 passes to `SectionLink.vue`, and `outline` without one. The option has no `data-` hook (ADR 0018, section 1).
 
 ## Seeing it

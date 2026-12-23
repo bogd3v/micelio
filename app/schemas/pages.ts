@@ -4,6 +4,7 @@ import type {
   CtaSection,
   FaqItem,
   FaqSection,
+  FeatureBadge,
   FeatureGridSection,
   FeatureItem,
   GalleryItem,
@@ -135,8 +136,24 @@ const heroSchema = responseSchema<HeroSection>()(
   }).meta({ id: 'HeroSection', description: 'The opening section of a page: a title, an optional text, up to two links, a badge, a media and a background.' }),
 )
 
+const featureBadgeSchema = responseSchema<FeatureBadge>()(
+  z.strictObject({
+    label: z.string(),
+    icon: z.string().optional().meta({ description: 'A name of the icon catalogue (ADR 0021), decorative.' }),
+    customIcon: pageMediaSchema.optional().meta({ description: 'A brand\'s own mark, an uploaded image, decorative; drawn before `icon`.' }),
+    url: z.string().optional().meta({ description: 'An http(s) or `mailto:` URL, or a path on the site: the badge is a link.' }),
+  }).meta({ id: 'FeatureBadge', description: 'A badge of a feature: a short label with an optional icon and an optional address.' }),
+)
+
 const featureItemSchema = responseSchema<FeatureItem>()(
-  z.strictObject({ itemId: z.string().optional(), icon: pageMediaSchema.optional(), title: z.string(), text: z.string().optional() }).meta({ id: 'FeatureItem', description: 'One feature of a feature grid.' }),
+  z.strictObject({
+    itemId: z.string().optional(),
+    icon: z.string().optional().meta({ description: 'A name of the icon catalogue (ADR 0021), decorative.' }),
+    title: z.string(),
+    text: z.string().optional(),
+    link: pageLinkSchema.optional().meta({ description: 'The link around the title, which is its text: the `label` is not drawn.' }),
+    badges: z.array(featureBadgeSchema).optional(),
+  }).meta({ id: 'FeatureItem', description: 'One feature of a feature grid.' }),
 )
 
 const featureGridSchema = responseSchema<FeatureGridSection>()(
@@ -146,11 +163,11 @@ const featureGridSchema = responseSchema<FeatureGridSection>()(
     ...groupShape,
     ...sectionHeadShape,
     blockId: z.string().optional(),
-    variant: z.enum(['grid', 'list', 'bento']),
+    variant: z.enum(['grid', 'list', 'bento', 'numbered']),
     title: z.string().optional(),
     text: z.string().optional(),
     items: z.array(featureItemSchema),
-  }).meta({ id: 'FeatureGridSection', description: 'A grid, a list or a bento layout of features.' }),
+  }).meta({ id: 'FeatureGridSection', description: 'A grid, a list, a bento layout or a numbered list of features.' }),
 )
 
 const mediaShowcaseSchema = responseSchema<MediaShowcaseSection>()(

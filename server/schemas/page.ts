@@ -167,10 +167,18 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
       group,
       ...headFields,
       blockId: optional(text),
-      variant: variant(['grid', 'list', 'bento']),
+      variant: variant(['grid', 'list', 'bento', 'numbered']),
       title: optional(text),
       text: optional(text),
-      items: list(z.object({ itemId: optional(text), icon: optional(media), title: text, text: optional(text) })),
+      // An icon that is not a name (the upload stored before the field changed type) drops itself alone, and so does each badge without a label
+      items: list(z.object({
+        itemId: optional(text),
+        icon: optional(text.regex(ICON_NAME)),
+        title: text,
+        text: optional(text),
+        link: optional(link),
+        badges: optional(list(z.object({ label: text, icon: optional(text.regex(ICON_NAME)), customIcon: optional(media), url: optional(linkUrl) }))),
+      })),
     }),
     'section.media-showcase': z.object({
       __component: z.literal('section.media-showcase'),

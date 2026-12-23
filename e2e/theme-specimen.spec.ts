@@ -19,8 +19,8 @@ test('renders every page section through the real components', async ({ page }) 
   for (const kind of PAGE_SECTIONS) {
     await expect(page.locator(`.myc-specimen-group[data-section="page-${kind}"] section.myc-section[data-section="${kind}"]`).first()).toBeVisible()
   }
-  // 31 variants + rich-text, each once (the newsletter is on in the e2e site)
-  await expect(page.locator('.myc-specimen-group[data-section^="page-"] section.myc-section')).toHaveCount(32)
+  // 32 variants + rich-text, each once (the newsletter is on in the e2e site)
+  await expect(page.locator('.myc-specimen-group[data-section^="page-"] section.myc-section')).toHaveCount(33)
 })
 
 test('a page section shows an eyebrow and an anchored heading with its self-link', async ({ page }) => {
@@ -47,6 +47,34 @@ test('the specimen hero shows its badge with a decorative icon, and the full-ble
   expect((await badge.locator('svg').boundingBox())?.width).toBeGreaterThan(4)
   // The specimen's full-bleed hero has a background and no media: the picture is behind the text
   await expect(heroes.and(page.locator('[data-variant="full-bleed"]')).locator(':scope > .myc-section-media img')).toBeVisible()
+})
+
+test('the specimen feature grids draw icons, a linked title and badges, and the numbered one its numbers', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const grids = page.locator('.myc-specimen-group[data-section="page-feature-grid"] section.myc-section[data-section="feature-grid"]')
+  await expect(grids).toHaveCount(4)
+  const numbered = grids.and(page.locator('[data-variant="numbered"]'))
+  const items = numbered.locator('ol.myc-section-items > li.myc-section-item')
+  await expect(items).toHaveCount(4)
+  expect(await items.evaluateAll(nodes => nodes.map(node => [getComputedStyle(node).counterIncrement, getComputedStyle(node, '::before').content]))).toEqual(Array(4).fill(['myc-feature 1', 'counter(myc-feature)']))
+  await expect(items.first().getByRole('link', { name: 'Light', exact: true })).toHaveAttribute('href', '/blog')
+  expect((await items.first().locator('svg.myc-section-icon').boundingBox())?.width).toBeGreaterThan(24)
+  const badges = items.nth(1).locator('.myc-section-badge')
+  await expect(badges).toHaveText(['Balcony', 'Circle Seeds'])
+  const mark = badges.nth(1).locator('img')
+  await expect(mark).toHaveAttribute('alt', '')
+  // A wide mark (120 by 40) keeps its shape: as tall as the text, three times as wide
+  await mark.scrollIntoViewIfNeeded()
+  await expect.poll(async () => {
+    const box = await mark.boundingBox()
+    return [box?.width, box?.height].map(side => Math.round(side ?? 0))
+  }).toEqual([48, 16])
+  // The link of a badge covers its whole box: a click on the mark, outside the text, reaches it
+  expect(await badges.nth(1).evaluate((badge) => {
+    badge.scrollIntoView({ block: 'center', behavior: 'instant' })
+    const box = badge.getBoundingClientRect()
+    return document.elementFromPoint(box.left + 4, box.top + box.height / 2)?.tagName
+  })).toBe('A')
 })
 
 test('the specimen logo clouds show both treatments: no filter on the row, gray on the marquee', async ({ page }) => {

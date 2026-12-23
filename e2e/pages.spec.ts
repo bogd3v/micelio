@@ -183,6 +183,26 @@ test('after a client-side navigation a filled link icon has its symbol in the pa
   await expect(page.locator('[data-section="cta"]')).not.toHaveAttribute('data-iconStyle')
 })
 
+// bogd3v/micelio-cms#461: the icon is a name drawn from the sprite, the title is the text of the link, and the number of an item is a CSS counter
+test('/feature-fields numbers its features and draws their icons, links and badges', async ({ page, request }) => {
+  await page.goto('/feature-fields', { waitUntil: 'networkidle' })
+  const grid = page.locator('[data-section="feature-grid"][data-variant="numbered"]')
+  const items = grid.locator('ol > li.myc-section-item')
+  await expect(items).toHaveCount(3)
+  expect(await items.evaluateAll(nodes => nodes.map(node => getComputedStyle(node, '::before').content))).toEqual(Array(3).fill('counter(myc-feature)'))
+  const title = items.first().getByRole('link', { name: 'Light', exact: true })
+  await expect(title).toHaveAttribute('href', '/privacy')
+  await expect(items.nth(1).locator('.myc-section-badge')).toHaveText('Balcony')
+  await expect(items.nth(2).locator('svg')).toHaveCount(0)
+  // The columns option applies to the numbered grid as it does to the plain one
+  expect(await grid.locator('ol').evaluate(list => getComputedStyle(list).gridTemplateColumns.split(' ').length)).toBe(2)
+
+  const ids = ['myc-i-arrow-right', 'myc-i-leaf', 'myc-i-plant', 'myc-i-sun']
+  expect((await page.locator('svg#myc-icons > symbol').evaluateAll(symbols => symbols.map(symbol => symbol.id))).sort()).toEqual(ids)
+  const body = await (await request.get('/api/pages/feature-fields?locale=en')).json() as { iconSymbols?: Record<string, string> }
+  expect(Object.keys(body.iconSymbols ?? {}).sort()).toEqual(ids)
+})
+
 test('/showcase emits one FAQPage JSON-LD with the questions of its FAQ block, in Spanish too', async ({ request }) => {
   for (const [path, first] of [['/showcase', 'Do I need a garden?'], ['/es/muestra', '¿Necesito un jardín?']] as const) {
     const html = await (await request.get(path)).text()

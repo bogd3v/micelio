@@ -154,6 +154,22 @@ export interface HeroSection extends SectionBase<'hero'>, SectionGroupFields, Se
 }
 
 /**
+ * A badge of a feature, `shared.badge`: a short label, with an icon of the catalogue or a brand's own mark, that is a link when it has an address.
+ *
+ * @public
+ */
+export interface FeatureBadge {
+  /** The text of the badge. A badge stored without one never reaches the page. */
+  label: string
+  /** A name of the core's icon catalogue (ADR 0021), decorative beside the label. */
+  icon?: string
+  /** A brand's own mark, an uploaded image, decorative beside the label. The CMS stores it or `icon`, never both; the core draws it first. */
+  customIcon?: PageMedia
+  /** An http(s) or `mailto:` URL, or a path on the site: the badge is a link. */
+  url?: string
+}
+
+/**
  * One feature of a `FeatureGridSection`, `section.feature-item`.
  *
  * @public
@@ -161,18 +177,22 @@ export interface HeroSection extends SectionBase<'hero'>, SectionGroupFields, Se
 export interface FeatureItem {
   /** The stable id of this item, opaque and unique in its block; absent in content stored before the CMS generated ids. */
   itemId?: string
-  icon?: PageMedia
+  /** A name of the core's icon catalogue (ADR 0021), drawn above the title as decoration. */
+  icon?: string
   title: string
   text?: string
+  /** The link around the title: the title is its text, so its `label` is not drawn. */
+  link?: PageLink
+  badges?: FeatureBadge[]
 }
 
 /**
- * A grid, a list or a bento layout of features, `section.feature-grid`.
+ * A grid, a list, a bento layout or a numbered list of features, `section.feature-grid`.
  *
  * @public
  */
 export interface FeatureGridSection extends SectionBase<'feature-grid'>, SectionGroupFields, SectionHeadFields, BlockOptions<'section.feature-grid'> {
-  variant: 'grid' | 'list' | 'bento'
+  variant: 'grid' | 'list' | 'bento' | 'numbered'
   title?: string
   text?: string
   items: FeatureItem[]

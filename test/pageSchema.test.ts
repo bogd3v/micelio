@@ -136,6 +136,20 @@ describe('parseSection', () => {
     expect(parseSection(section('section.cta', { primaryLink: { label: 'L', url: '/%5Cevil.test' } }), context)).toMatchObject({ primaryLink: { url: '/%5Cevil.test' } })
   })
 
+  it('keeps the icon, the link and the badges of a feature, and drops an invalid one alone', () => {
+    const parse = (item: Record<string, unknown>): unknown => {
+      const parsed = parseSection({ __component: 'section.feature-grid', variant: 'numbered', iconStyle: 'filled', items: [{ title: 'One', ...item }] }, context) as { variant: string, iconStyle: string, items: unknown[] }
+      expect(parsed).toMatchObject({ variant: 'numbered', iconStyle: 'filled' })
+      expect(pageSectionSchema.safeParse(parsed).success).toBe(true)
+      return parsed.items[0]
+    }
+    const mark = { url: '/uploads/a.png', width: 800, height: 600, mime: 'image/png' }
+    const badges = [{ id: 1, label: 'Vue', icon: null, customIcon: image, url: 'https://vuejs.org' }, { id: 2, label: 'Leaf', icon: 'leaf', customIcon: null, url: null }]
+    expect(parse({ icon: 'map-pin', link, badges })).toEqual({ title: 'One', icon: 'map-pin', link: { label: 'Read', url: '/blog' }, badges: [{ label: 'Vue', customIcon: mark, url: 'https://vuejs.org' }, { label: 'Leaf', icon: 'leaf' }] })
+    expect(parse({ icon: null, link: null, badges: [] })).toEqual({ title: 'One' })
+    expect(parse({ icon: '../../etc/passwd', link: { label: 'Read', url: 'javascript:alert(1)' }, badges: [{ label: ' ' }, { label: 'Kept', icon: 'Not a name', customIcon: { url: 'https://evil.test/a.png' }, url: '//evil.test' }] })).toEqual({ title: 'One', badges: [{ label: 'Kept' }] })
+  })
+
   it('keeps the icon, its position, external and download of a link, and drops an invalid one alone', () => {
     const parse = (extra: Record<string, unknown>): unknown =>
       JSON.parse(JSON.stringify((parseSection(section('section.cta', { primaryLink: { ...link, ...extra } }), context) as { primaryLink?: unknown }).primaryLink))
