@@ -155,9 +155,25 @@ const CHECKS: Record<string, Check> = {
   'logo-cloud columns=4': columns(4),
   'logo-cloud columns=6': columns(6),
   'logo-cloud density=compact': compact,
-  'logo-cloud treatment=monochrome': async (_ctx, root, plain) => {
-    expect(await css(root.locator('.myc-section-media img'), 'filter')).toBe('grayscale(1)')
-    expect(await css(plain.locator('.myc-section-media img'), 'filter')).toBe('none')
+  // A theme may draw its logos gray in its own layer, with `original` too, and its `filter` then replaces the core's: the plain
+  // twin is gray and the `monochrome` cloud may show the theme's gray. Without the theme's stylesheets (/_t/) the twin must have
+  // no filter and the `monochrome` cloud the core's, so a core that draws every cloud gray, or none, fails on every theme
+  'logo-cloud treatment=monochrome': async ({ page }, root, plain) => {
+    const logo = (cloud: Locator): Promise<string> => css(cloud.locator('.myc-section-media img'), 'filter')
+    // As the theme draws it. Gray is grayscale(1), alone or followed by brightness() or contrast(), which add no color
+    const drawn = await logo(plain)
+    if (drawn !== 'none') expect(drawn, 'as drawn, plain: no filter or gray').toMatch(/^grayscale\(1\)( (brightness|contrast)\([\d.]+\))*$/)
+    const monochrome = await logo(root)
+    expect(monochrome, 'as drawn, monochrome: grayscale(1) or the plain gray').toBe(drawn !== 'none' && monochrome === drawn ? drawn : 'grayscale(1)')
+    // The core alone
+    const disabled = await page.evaluate(() => {
+      const sheets = [...document.styleSheets].filter(sheet => sheet.href && new URL(sheet.href).pathname.startsWith('/_t/'))
+      for (const sheet of sheets) sheet.disabled = true
+      return sheets.length
+    })
+    expect(disabled, 'stylesheets under /_t/ to disable').toBeGreaterThan(0)
+    expect(await logo(plain), 'the core alone, plain').toBe('none')
+    expect(await logo(root), 'the core alone, monochrome').toBe('grayscale(1)')
   },
   'testimonials layout=split': async ({ mobile }, root) => {
     const [h, list] = [await rect(head(root)), await rect(root.locator('.myc-section-items'))]
