@@ -31,7 +31,7 @@ describe('who can change the theme', () => {
 
   it('has no route that changes the theme: the status is a GET', () => {
     const routes = sources('server/api/theme')
-    expect(routes).toEqual(['server/api/theme/catalogue.get.ts', 'server/api/theme/status.get.ts'])
+    expect(routes).toEqual(['server/api/theme/catalogue.get.ts', 'server/api/theme/contents.get.ts', 'server/api/theme/status.get.ts'])
     expect(routes.every(route => route.endsWith('.get.ts'))).toBe(true)
   })
 

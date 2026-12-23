@@ -22,7 +22,7 @@ import { commentSchema, commentsResponseSchema, commentTreeSchema } from '~/sche
 import { draftListResponseSchema, draftPageResponseSchema } from '~/schemas/drafts'
 import { pageSchema } from '~/schemas/pages'
 import { siteSchema } from '~/schemas/site'
-import { themeCatalogueSchema, themeStatusSchema } from '~/schemas/theme'
+import { themeCatalogueSchema, themeContentsSchema, themeStatusSchema } from '~/schemas/theme'
 import { articlePageSchema, articleSchema, categoryCountSchema, draftArticleResponseSchema, readingPathSchema, searchResultSchema } from '~/schemas/posts'
 import { contrastRatio, parseHex } from '~/helpers/color'
 import { inlineScripts } from '~/helpers/securityHeaders'
@@ -1384,6 +1384,32 @@ describe('/api/theme/catalogue', () => {
     expect(slotsOf('starter')).toEqual(listed('themes/starter', { ThemeMark: ['component', 'slots/ThemeMark.vue'], ThemeEmptyState: ['drawing', 'slots/ThemeEmptyState.svg'] }))
     // Bogota, which theme:pull installed, has a component in every slot
     expect(slotsOf('bogota')).toEqual(listed('.micelio/themes/bogota', Object.fromEntries(SLOT_NAMES.map(slot => [slot, ['component', `slots/${slot}.vue`]]))))
+    expect(mock.requests).toEqual([])
+  })
+})
+
+describe('/api/theme/contents', () => {
+  it('answers GET /api/theme/contents for a built-in theme, 404 for one no store lists and 400 for a value outside the grammar', async () => {
+    const response = await fetch('/api/theme/contents?id=starter&version=0.1.0')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('public, s-maxage=60')
+    const contents = themeContentsSchema.parse(await response.json())
+    expect(contents).toMatchObject({ id: 'starter', version: '0.1.0', fonts: ['Fraunces'], languages: ['en', 'es'] })
+    expect(contents.drawings.map(drawing => [drawing.slot, drawing.file])).toEqual([['ThemeEmptyState', 'slots/ThemeEmptyState.svg']])
+    for (const [query, status, code] of [
+      ['id=nothing&version=1.0.0', 404, 'notFound'],
+      ['id=starter&version=9.9.9', 404, 'notFound'],
+      ['id=../starter&version=0.1.0', 400, 'invalidRequest'],
+      ['id=starter&version=latest', 400, 'invalidRequest'],
+      ['id=starter', 400, 'invalidRequest'],
+      ['id=starter&id=starter&version=0.1.0', 400, 'invalidRequest'],
+    ] as const) {
+      const refused = await fetch(`/api/theme/contents?${query}`)
+      expect(refused.status, query).toBe(status)
+      expect(refused.headers.get('content-type'), query).toContain('application/problem+json')
+      expect(await refused.json(), query).toMatchObject({ code })
+    }
+    for (const method of ['POST', 'PUT', 'DELETE']) expect((await fetch('/api/theme/contents?id=starter&version=0.1.0', { method })).status, method).toBeGreaterThanOrEqual(404)
     expect(mock.requests).toEqual([])
   })
 })

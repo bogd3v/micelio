@@ -1,6 +1,6 @@
 import type { BuiltInTheme, ThemeCatalogueHolder } from '../lib/types'
 import type { PreviewedTheme, ThemeSwitch } from '../lib/themeSwitch/types'
-import type { ThemeCatalogue, ThemeStatus } from '~/interfaces/theme'
+import type { ThemeCatalogue, ThemeContents, ThemeStatus } from '~/interfaces/theme'
 
 // The theme this process renders and serves: one switch every reader asks (ADR 0009, section 6). Created once at boot by server/plugins/builtInTheme.ts.
 
@@ -51,4 +51,10 @@ export function setThemeCatalogue(holder: ThemeCatalogueHolder): void {
 export function themeCatalogue(): ThemeCatalogue {
   if (catalogue === undefined) throw new Error('The theme catalogue is not loaded: the built-in theme plugin has not run')
   return catalogue.current()
+}
+
+/** What `GET /api/theme/contents` answers, from the catalogue last built, with no I/O; `null` when it lists no theme `id` at `version`. */
+export function themeContents(id: string, version: string): ThemeContents | null {
+  if (catalogue === undefined) throw new Error('The theme catalogue is not loaded: the built-in theme plugin has not run')
+  return catalogue.contents(id, version)
 }

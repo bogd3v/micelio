@@ -17,6 +17,7 @@ import type { RuntimeData } from '../../../modules/theme/install/types'
 import type { ThemePin, ThemeRegistry } from '../../../modules/theme/registry/types'
 import { listBuiltInThemes, loadBuiltInTheme, loadDefaultTheme, readInstallInputs } from '../builtInStore'
 import { createThemeCatalogue } from '../themeCatalogue'
+import { shippedContents } from '../themeContents'
 import type { CatalogueDeps, StoredTheme } from '../themeCatalogue'
 import type { BuiltInTheme, ThemeCatalogueHolder } from '../types'
 import { DOWNLOAD_TIMEOUT_MS } from './constants'
@@ -93,19 +94,20 @@ function formOf(slot: StoredTheme['slots'][number]['slot'], files: string[]): St
 }
 
 /**
- * The name, the modes, the layout and the slots of a theme, from the `runtime.json` the store compiled from its `theme.json`.
+ * The name, the modes, the layout, the slots and what a theme ships, from the `runtime.json` the store compiled from its `theme.json`.
  *
  * @remarks
  * The compiler already filled the core's first variant into a region the theme omits (`compileTheme`); the parser held the text to short
  * strings with no tag, and the slot files to package paths that fill their slot; nothing here is a path of the machine.
  */
-function described(runtime: RuntimeData): Pick<StoredTheme, 'name' | 'modes' | 'layout' | 'slots'> {
+function described(runtime: RuntimeData): Pick<StoredTheme, 'name' | 'modes' | 'layout' | 'slots' | 'ships'> {
   return {
     name: runtime.name ?? null,
     modes: runtime.modes.map(({ id, scheme, name }) => ({ id, scheme, ...(name !== undefined && { name }) })),
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `fromEntries` cannot say that its keys are `LAYOUT_REGIONS`
     layout: Object.fromEntries(LAYOUT_REGIONS.map(region => [region, runtime.layout[region]])) as StoredTheme['layout'],
     slots: slotsOf(runtime),
+    ships: shippedContents(runtime),
   }
 }
 

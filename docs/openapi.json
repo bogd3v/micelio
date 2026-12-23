@@ -3,7 +3,7 @@
   "info": {
     "title": "Micelio site API",
     "version": "0.11.0",
-    "description": "The HTTP routes every Micelio site serves: 44 paths and 46 operations, from `server/api` and `server/routes`. Generated from `server/openapi/` and the zod schemas of `server/schemas/`; do not edit by hand. Errors under `/api` are problem details (RFC 9457). Response bodies with a schema are in `components.schemas`; the others are described by status and media type, naming their TypeScript type in `app/interfaces`.",
+    "description": "The HTTP routes every Micelio site serves: 45 paths and 47 operations, from `server/api` and `server/routes`. Generated from `server/openapi/` and the zod schemas of `server/schemas/`; do not edit by hand. Errors under `/api` are problem details (RFC 9457). Response bodies with a schema are in `components.schemas`; the others are described by status and media type, naming their TypeScript type in `app/interfaces`.",
     "license": {
       "name": "AGPL-3.0-only",
       "identifier": "AGPL-3.0-only"
@@ -5877,6 +5877,109 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ThemeCatalogue"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error, usually a 500 `internalError` or a 405 `methodNotAllowed`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/theme/contents": {
+      "get": {
+        "operationId": "getApiThemeContents",
+        "summary": "Get what an installed theme ships: its drawings as images, its font families and the languages of its messages",
+        "description": "For a theme of the built-in or the deployment store that `GET /api/theme/catalogue` lists, read from memory: it calls neither the CMS nor the registry, and installs, activates and evicts nothing. Each image is an SVG written from the validated tree of a drawing, with the theme's main text color of its first mode on its root unless the drawing sets its own; the theme's CSS is in no image. When both stores hold the same `id` and `version`, it answers the first the catalogue lists, the built-in one first. Public.",
+        "tags": [
+          "Content"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "The id of the theme.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?=.{1,64}$)[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "Its exact version, without build metadata.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The drawings, the font families and the languages of the theme, and the digest of the package they are about. Cache-Control: `public, s-maxage=60`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeContents"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request. The `code` is one of:\n- `invalidRequest`: The request is malformed or a parameter is invalid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalidRequest"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found. The `code` is one of:\n- `notFound`: The resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "notFound"
+                          ]
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -13601,6 +13704,83 @@
         ],
         "additionalProperties": false,
         "description": "The installed themes, the registry's themes, the updates and the admission reports, built in the background from the signed index and the stores."
+      },
+      "ThemeContents": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "packageDigest": {
+            "type": "string",
+            "description": "The digest of the package the answer is about, as the catalogue lists it."
+          },
+          "drawings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThemeContentsDrawing"
+            },
+            "description": "In the order of the slots of the contract and then by path; a slot component and a progress marker of CSS alone have none."
+          },
+          "fonts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The font families of the theme, each once."
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The locales of the theme's messages, sorted."
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "packageDigest",
+          "drawings",
+          "fonts",
+          "languages"
+        ],
+        "additionalProperties": false,
+        "description": "What an installed theme ships: its drawings as images, its font families and the languages of its messages."
+      },
+      "ThemeContentsDrawing": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string",
+            "enum": [
+              "ThemeMark",
+              "ThemeHero",
+              "ThemeDivider",
+              "ThemeEmptyState",
+              "ThemeIllustration",
+              "ThemeProgressMarker",
+              "ThemeSupportArt"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "description": "The package path of the drawing."
+          },
+          "image": {
+            "type": "string",
+            "description": "A `data:image/svg+xml;base64,` URL of an SVG written from the validated tree of the drawing."
+          }
+        },
+        "required": [
+          "slot",
+          "file",
+          "image"
+        ],
+        "additionalProperties": false
       },
       "ThemeStatus": {
         "type": "object",

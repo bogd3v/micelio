@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { CatalogueAccessibility, CatalogueChecks, CatalogueInstalledTheme, CatalogueReport, CatalogueReportSlot, CatalogueSlot, CatalogueTheme, CatalogueUpdate, CatalogueVersion, ContrastModeReport, ContrastPairResult, ContrastReportResponse, ThemeCatalogue, ThemeStatus } from '~/interfaces/theme'
+import type { CatalogueAccessibility, CatalogueChecks, CatalogueInstalledTheme, CatalogueReport, CatalogueReportSlot, CatalogueSlot, CatalogueTheme, CatalogueUpdate, CatalogueVersion, ContrastModeReport, ContrastPairResult, ContrastReportResponse, ThemeCatalogue, ThemeContents, ThemeContentsDrawing, ThemeStatus } from '~/interfaces/theme'
 import { SLOT_NAMES } from '../../modules/theme/constants'
 import { responseSchema } from './response'
 
@@ -134,6 +134,26 @@ export const themeCatalogueSchema = responseSchema<ThemeCatalogue>()(
     updates: z.array(catalogueUpdate),
     reports: z.array(catalogueReport).max(50),
   }).meta({ id: 'ThemeCatalogue', description: 'The installed themes, the registry\'s themes, the updates and the admission reports, built in the background from the signed index and the stores.' }),
+)
+
+const themeContentsDrawing = responseSchema<ThemeContentsDrawing>()(
+  z.strictObject({
+    slot: z.enum(SLOT_NAMES),
+    file: z.string().meta({ description: 'The package path of the drawing.' }),
+    image: z.string().meta({ description: 'A `data:image/svg+xml;base64,` URL of an SVG written from the validated tree of the drawing.' }),
+  }).meta({ id: 'ThemeContentsDrawing' }),
+)
+
+/** The answer of `GET /api/theme/contents`. */
+export const themeContentsSchema = responseSchema<ThemeContents>()(
+  z.strictObject({
+    id: z.string(),
+    version: z.string(),
+    packageDigest: z.string().meta({ description: 'The digest of the package the answer is about, as the catalogue lists it.' }),
+    drawings: z.array(themeContentsDrawing).meta({ description: 'In the order of the slots of the contract and then by path; a slot component and a progress marker of CSS alone have none.' }),
+    fonts: z.array(z.string()).meta({ description: 'The font families of the theme, each once.' }),
+    languages: z.array(z.string()).meta({ description: 'The locales of the theme\'s messages, sorted.' }),
+  }).meta({ id: 'ThemeContents', description: 'What an installed theme ships: its drawings as images, its font families and the languages of its messages.' }),
 )
 
 const contrastPair = responseSchema<ContrastPairResult>()(
