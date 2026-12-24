@@ -11,6 +11,9 @@ function link(label, url, extra = {}) {
   return { id: 1, label, url, icon: null, iconPosition: 'start', external: null, download: null, ...extra }
 }
 
+// As Strapi answers the fields of a plan that replace `features`, `price` and `period`, on a plan that has only the old ones (bogd3v/micelio-cms#469)
+const newPlanFields = { featureItems: [], prices: [], currency: null, priceNote: null, highlightLabel: null }
+
 // `landing` is the page of a site with no blog (MOCK_NO_ARTICLES=1): its links go to the privacy page instead of the blog
 function showcaseSections(es, landing) {
   const t = (en, spanish) => (es ? spanish : en)
@@ -102,8 +105,8 @@ function showcaseSections(es, landing) {
       title: t('Seed boxes', 'Cajas de semillas'),
       text: null,
       plans: [
-        { id: 1, name: t('Starter', 'Inicial'), price: '$5', period: t('per season', 'por temporada'), features: t('3 seed packs\nA planting guide', '3 sobres de semillas\nUna guía de siembra'), recommended: false, link: null },
-        { id: 2, name: t('Gardener', 'Huertera'), price: '$12', period: null, features: '8 seed packs', recommended: true, link: link(t('Choose', 'Elegir'), '/') },
+        { id: 1, name: t('Starter', 'Inicial'), price: '$5', period: t('per season', 'por temporada'), features: t('3 seed packs\nA planting guide', '3 sobres de semillas\nUna guía de siembra'), recommended: false, link: null, ...newPlanFields },
+        { id: 2, name: t('Gardener', 'Huertera'), price: '$12', period: null, features: '8 seed packs', recommended: true, link: link(t('Choose', 'Elegir'), '/'), ...newPlanFields },
       ],
     },
     {
@@ -593,11 +596,53 @@ const featureFields = {
   localizations: [],
 }
 
+// Plans of both shapes (bogd3v/micelio-cms#469). `Gardener` has a monthly and a yearly price, so the section gets the billing toggle; the CMS still requires `price`,
+// which a plan with `prices` does not show. The showcase has none: its response carries no icon, and its scene is the page of another island's budget
+const planFeature = (id, text, included, icon = null) => ({ id, itemId: null, text, included, icon })
+const planFields = {
+  id: 14,
+  documentId: 'page-plan-fields',
+  title: 'Plan fields',
+  slug: 'plan-fields',
+  locale: 'en',
+  seo: null,
+  sections: [
+    // Taller than a phone: the plans start out of view, so the island of the toggle loads on scroll (scripts/perf/measure.mjs measures that)
+    { id: 3, __component: 'section.rich-text', body: Array.from({ length: 24 }, (_, index) => `Paragraph ${index + 1} before the plans.`).join('\n\n') },
+    ...['cards', 'table'].map((variant, index) => ({
+      id: index + 1,
+      __component: 'section.pricing',
+      variant,
+      title: `Plans as ${variant}`,
+      text: null,
+      plans: [
+        { id: 1, name: 'Starter', price: '$5', period: 'per season', features: '3 seed packs\nA planting guide', recommended: false, link: null, ...newPlanFields },
+        {
+          id: 2,
+          name: 'Gardener',
+          price: '$99',
+          period: 'never shown',
+          features: 'Never shown',
+          recommended: true,
+          link: link('Choose', '/privacy'),
+          featureItems: [planFeature(1, '8 seed packs', true), planFeature(2, 'A planting guide', true, 'leaf'), planFeature(3, 'Email support', false, 'mail')],
+          prices: [{ id: 1, period: 'month', amount: '12' }, { id: 2, period: 'year', amount: '120' }, { id: 3, period: 'once', amount: '500' }],
+          currency: 'EUR',
+          priceNote: 'from',
+          highlightLabel: 'Most chosen',
+        },
+        { id: 3, name: 'Co-op', price: '$1', period: null, features: null, recommended: false, link: null, featureItems: [], prices: [{ id: 4, period: 'year', amount: '$30' }], currency: null, priceNote: null, highlightLabel: null },
+      ],
+    })),
+  ],
+  localizations: [],
+}
+
 // The ids the CMS gives every block and repeatable item (./ids.mjs): the zone of a page is named by its locale and slug
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, wideTable].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, planFields, wideTable].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its

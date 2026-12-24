@@ -77,6 +77,22 @@ test('the specimen feature grids draw icons, a linked title and badges, and the 
   })).toBe('A')
 })
 
+test('the specimen pricing cards show the billing toggle, and the table a plan of the old shape', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const blocks = page.locator('.myc-specimen-group[data-section="page-pricing"] section.myc-section[data-section="pricing"]')
+  const cards = blocks.and(page.locator('[data-variant="cards"]'))
+  await cards.scrollIntoViewIfNeeded()
+  await expect(cards.locator('micelio-pricing-toggle')).toHaveAttribute('data-state', 'ready')
+  const amounts = cards.locator('.myc-section-plan-amount:visible')
+  await expect(amounts).toHaveText(['5 EUR per month', 'from 12 EUR per month', '300 EUR one-time payment'])
+  await cards.getByRole('button', { name: 'Yearly' }).click()
+  await expect(amounts).toHaveText(['50 EUR per year', 'from 120 EUR per year', '300 EUR one-time payment'])
+  await expect(cards.locator('.myc-section-plan-feature-excluded')).toHaveText(['Not included: Email support'])
+  const table = blocks.and(page.locator('[data-variant="table"]'))
+  await expect(table.locator('micelio-pricing-toggle')).toHaveCount(0)
+  await expect(table.locator('.myc-section-plan-amount')).toHaveText(['$5 per season', '$12 per season', '$30'])
+})
+
 test('the specimen logo clouds show both treatments: no filter on the row, gray on the marquee', async ({ page }) => {
   await page.goto('/_theme', { waitUntil: 'networkidle' })
   const clouds = page.locator('.myc-specimen-group[data-section="page-logo-cloud"] section.myc-section[data-section="logo-cloud"]')
@@ -172,7 +188,7 @@ test('draws its icons from one inline sprite, with no icon request', async ({ pa
   page.on('request', request => requested.push(new URL(request.url()).pathname))
   const response = await page.goto('/_theme', { waitUntil: 'networkidle' })
   expect(await page.locator('body > svg#myc-icons').count()).toBe(1)
-  expect(await page.locator('svg#myc-icons > symbol').count()).toBe(16)
+  expect(await page.locator('svg#myc-icons > symbol').count()).toBe(18)
   const icon = page.locator('[data-specimen="icons-outline"] svg.myc-icon').first()
   const box = await icon.boundingBox()
   expect(box?.width).toBeGreaterThan(8)

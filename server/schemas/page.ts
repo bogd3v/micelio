@@ -243,9 +243,21 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
       plans: list(z.object({
         itemId: optional(text),
         name: text,
-        price: text,
+        // The old shape: retired once micelio-cms moves it to `prices` and `featureItems`, so a plan may have neither (bogd3v/micelio-cms#469)
+        price: optional(text),
         period: optional(text),
         features: optional(z.string()).transform(features => (features ?? '').split('\n').map(line => line.trim()).filter(Boolean)),
+        // `icon` leaves here as the marker the page draws, so the sprite of a client-side navigation finds it (`iconRequestsIn`): a cross says what the plan lacks, whatever its icon
+        featureItems: optional(list(z.object({
+          itemId: optional(text),
+          text,
+          included: optional(z.boolean()).transform(included => included !== false),
+          icon: optional(text.regex(ICON_NAME)),
+        }).transform(({ icon, ...item }) => ({ ...item, icon: item.included ? icon ?? 'check' : 'x' })))),
+        prices: optional(list(z.object({ period: z.enum(['month', 'year', 'once']), amount: text }))),
+        currency: optional(text.regex(/^[A-Z]{3}$/)),
+        priceNote: optional(text),
+        highlightLabel: optional(text),
         link: optional(link),
         recommended: z.boolean().catch(false),
       })),

@@ -136,6 +136,13 @@ test.describe('without JavaScript', () => {
     await expect(first).toHaveAttribute('open', '')
     await expect(page.locator('video[autoplay]')).toHaveCount(0)
   })
+
+  test('a plan shows its monthly and its yearly price, and no toggle', async ({ page }) => {
+    await page.goto('/plan-fields')
+    const block = page.locator('[data-section="pricing"][data-variant="cards"]')
+    await expect(block.locator('.myc-section-plan').nth(1).locator('.myc-section-plan-amount:visible')).toHaveText(['from 12 EUR per month', 'from 120 EUR per year', 'from 500 EUR one-time payment'])
+    await expect(block.getByRole('button')).toHaveCount(0)
+  })
 })
 
 test('/link-fields draws the links of its sections with their icon, external and download', async ({ page, request }) => {
@@ -201,6 +208,62 @@ test('/feature-fields numbers its features and draws their icons, links and badg
   expect((await page.locator('svg#myc-icons > symbol').evaluateAll(symbols => symbols.map(symbol => symbol.id))).sort()).toEqual(ids)
   const body = await (await request.get('/api/pages/feature-fields?locale=en')).json() as { iconSymbols?: Record<string, string> }
   expect(Object.keys(body.iconSymbols ?? {}).sort()).toEqual(ids)
+})
+
+// bogd3v/micelio-cms#469: a plan of each shape; the plan with a monthly and a yearly price brings the billing toggle, whose island loads near the viewport
+test('/plan-fields draws both shapes of a plan and switches between the monthly and the yearly price', async ({ page, request }) => {
+  await page.goto('/plan-fields', { waitUntil: 'networkidle' })
+  for (const variant of ['cards', 'table']) {
+    const block = page.locator(`[data-section="pricing"][data-variant="${variant}"]`)
+    await block.scrollIntoViewIfNeeded()
+    await expect(block.locator('micelio-pricing-toggle')).toHaveAttribute('data-state', 'ready')
+    const amounts = block.locator('.myc-section-plan-amount:visible')
+    await expect(amounts).toHaveText(['$5 per season', 'from 12 EUR per month', 'from 500 EUR one-time payment', '$30 per year'])
+    const toggle = block.getByRole('group', { name: 'Billing period' })
+    await expect(toggle.getByRole('button', { name: 'Monthly' })).toHaveAttribute('aria-pressed', 'true')
+    await toggle.getByRole('button', { name: 'Yearly' }).click()
+    await expect(toggle.getByRole('button', { name: 'Monthly' })).toHaveAttribute('aria-pressed', 'false')
+    // A plan with a single price keeps it, whatever the period
+    await expect(amounts).toHaveText(['$5 per season', 'from 120 EUR per year', 'from 500 EUR one-time payment', '$30 per year'])
+
+    const plans = block.locator('.myc-section-plan')
+    // The lines of the old shape keep the check that the core writes before each; a feature item draws its own marker
+    expect(await plans.first().locator('.myc-section-plan-features li').evaluateAll(lines => lines.map(line => getComputedStyle(line, '::before').content))).toEqual(['"✓ "', '"✓ "'])
+    const features = plans.nth(1).locator('.myc-section-plan-features li')
+    expect(await features.evaluateAll(items => items.map(item => [getComputedStyle(item, '::before').content, item.querySelector('use')?.getAttribute('href')]))).toEqual([['none', '#myc-i-check'], ['none', '#myc-i-leaf'], ['none', '#myc-i-x']])
+    await expect(features).toHaveText(['Included: 8 seed packs', 'Included: A planting guide', 'Not included: Email support'])
+    await expect(plans.nth(1)).toContainText('Most chosen')
+  }
+  const { violations } = await new AxeBuilder({ page }).include('[data-section="pricing"]').analyze()
+  expect(violations).toEqual([])
+
+  const ids = ['myc-i-check', 'myc-i-leaf', 'myc-i-x']
+  expect((await page.locator('svg#myc-icons > symbol').evaluateAll(symbols => symbols.map(symbol => symbol.id))).sort()).toEqual(ids)
+  const body = await (await request.get('/api/pages/plan-fields?locale=en')).json() as { iconSymbols?: Record<string, string> }
+  expect(Object.keys(body.iconSymbols ?? {}).sort()).toEqual(ids)
+})
+
+test('the plans stay in place when the billing toggle appears', async ({ page }) => {
+  // The page opens with its plans, and the island waits until the test lets it through
+  let release = (): void => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/_islands/pricing-toggle*', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-section="rich-text"] { display: none }' }))))
+  const requested = page.waitForRequest('**/_islands/pricing-toggle*')
+  await page.goto('/plan-fields')
+  await requested
+  const block = page.locator('[data-section="pricing"][data-variant="cards"]')
+  const top = () => block.locator('.myc-section-items').evaluate(list => list.getBoundingClientRect().top + window.scrollY)
+  await expect(block.getByRole('button')).toHaveCount(0)
+  const before = await top()
+  release()
+  await expect(block.getByRole('button', { name: 'Monthly' })).toBeVisible()
+  expect(await top()).toBe(before)
 })
 
 test('/showcase emits one FAQPage JSON-LD with the questions of its FAQ block, in Spanish too', async ({ request }) => {

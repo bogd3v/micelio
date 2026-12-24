@@ -47,6 +47,13 @@ export async function openPage(page: Page, { path, diagrams = 0 }: ThemePage): P
     for (let index = 0; index < await blocks.count(); index++) await blocks.nth(index).scrollIntoViewIfNeeded()
     await page.evaluate(() => window.scrollTo(0, 0))
   }
+  // The billing toggle of a pricing section appears once its island loads near the viewport, which would move the page under a capture
+  const toggles = page.locator('micelio-pricing-toggle')
+  for (let index = 0; index < await toggles.count(); index++) {
+    await toggles.nth(index).scrollIntoViewIfNeeded()
+    await toggles.nth(index).and(page.locator('[data-state="ready"]')).waitFor()
+    await page.evaluate(() => window.scrollTo(0, 0))
+  }
   if (diagrams) await page.waitForFunction(count => document.querySelectorAll('.myc-mermaid-diagram svg').length >= count, diagrams)
   // `complete` is true before a `decoding="async"` image is decoded and painted: wait for the decode too, or it appears between two captures
   await page.evaluate(async () => {

@@ -19,6 +19,7 @@ fires. The entry is never in the page's HTML.
 | `playground` | `shared.playground` | `interaction` | The code and its expected output |
 | `mermaid` | a diagram in a `prose` block | `visible` | The diagram's source in a code block |
 | `lightbox` | `section.gallery` (and the `slider` variant) | `visible` | The link of each picture to its file |
+| `pricing-toggle` | `section.pricing`, when a plan has a monthly and a yearly price | `visible` | Every price of each plan, labelled by its period |
 
 ## The triggers
 
@@ -45,7 +46,8 @@ rule that turns it into a trigger is decided here:
 
 A runtime runs only when the visitor asks, and the declared `loadKb` counts the default runtime
 only: the playground declares 406.7 kB, but Python's runtime (Pyodide) is about 6 MB. So
-`playground` stays `interaction`, and `scene` (151.3 kB) and `lightbox` (2.6 kB) stay `visible`.
+`playground` stays `interaction`, and `scene` (151.3 kB), `lightbox` (2.6 kB) and `pricing-toggle`
+(1.5 kB) stay `visible`.
 
 `mermaid` is the one exception. It is not a catalogue block: a diagram lives inside the `prose`
 block, so the catalogue has no `loadKb` for it, and it is `visible`.
@@ -67,6 +69,8 @@ The page keeps the positions in a set that `SectionRenderer` reads (`staticBlock
   `dynamic` renders `<micelio-scene>`. The island's element leaves the page, and with it its
   canvas and its model, so nothing is left that the alternative would hide. Switching back mounts
   `<micelio-scene>` again and the loader scans the page.
+- A **pricing** in `static` renders its plans with every price in view and no `<micelio-pricing-toggle>`
+  around them.
 - A **gallery** has one island, `lightbox`, and no static alternative to switch to: its pictures are links to their files and the island only takes the click over, so the block looks the same in both modes.
 - A block with no island looks the same in both modes.
 - The playground and Mermaid sit in an article, and the preview marks the blocks of a page's
