@@ -51,4 +51,14 @@ export const HEAVY_ISLANDS: readonly HeavyIsland[] = [
     features: [],
     budget: 'lightbox',
   },
+  {
+    id: 'pricing-toggle',
+    entry: 'pricing-toggle',
+    trigger: 'visible',
+    fallback: 'every price of each plan, labelled by its period',
+    features: [],
+    // 0.3 KB, and the page keeps the place of its buttons: under Save-Data they would stay an empty space
+    saveData: 'load',
+    budget: 'pricing-toggle',
+  },
 ]

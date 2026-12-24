@@ -51,7 +51,7 @@ export const PREVIEW_PATCH_TEXT_FIELDS: Readonly<Record<string, PreviewPatchFiel
   'stats': { section: ['eyebrow', 'title'], item: ['value', 'label'], required: { item: ['value', 'label'] } },
   'logo-cloud': { section: ['eyebrow', 'title'], item: ['name'], required: { item: ['name'] } },
   'testimonials': { section: ['eyebrow', 'title'], item: ['quote', 'author', 'role'], required: { item: ['quote', 'author'] } },
-  'pricing': { section: ['eyebrow', 'title', 'text'], item: ['name', 'price', 'period'], required: { item: ['name', 'price'] } },
+  'pricing': { section: ['eyebrow', 'title', 'text'], item: ['name', 'price', 'period', 'priceNote', 'highlightLabel'], required: { item: ['name'] } },
   'faq': { section: ['eyebrow', 'title'], item: ['question'], required: { item: ['question'] } },
   'cta': { section: ['eyebrow', 'title', 'text'], item: [], required: { section: ['title'] } },
   'post-list': { section: ['eyebrow', 'title'], item: [] },

@@ -755,6 +755,8 @@ export interface SubscribeRequest {
 | `LogoCloudSection` | interface | A row or a moving strip of logos, `section.logo-cloud`. |
 | `TestimonialItem` | interface | One quote of a `TestimonialsSection`, `section.testimonial`. |
 | `TestimonialsSection` | interface | One quote or a grid of quotes, `section.testimonials`. |
+| `PlanFeature` | interface | One feature of a `PricingPlan`, `section.plan-feature`. |
+| `PlanPrice` | interface | One price of a `PricingPlan`, `section.plan-price`. |
 | `PricingPlan` | interface | One plan of a `PricingSection`, `section.plan`. |
 | `PricingSection` | interface | Plans as cards or as a comparison table, `section.pricing`. |
 | `FaqItem` | interface | One question of a `FaqSection`, `section.faq-item`. |
@@ -992,6 +994,34 @@ export interface TestimonialItem {
 }
 ```
 
+#### `PlanFeature`
+
+One feature of a `PricingPlan`, `section.plan-feature`.
+
+```ts
+export interface PlanFeature {
+  /** The stable id of this item; the CMS does not fill the ids of a list inside an item yet, so it is often absent. */
+  itemId?: string
+  text: string
+  /** The plan has the feature; `false` is one it lacks. */
+  included: boolean
+  /** The name of the marker to draw: the icon the editor picked or `check` for an included feature, `x` for one the plan lacks. */
+  icon: string
+}
+```
+
+#### `PlanPrice`
+
+One price of a `PricingPlan`, `section.plan-price`.
+
+```ts
+export interface PlanPrice {
+  period: 'month' | 'year' | 'once'
+  /** As the editor wrote it: never parsed or formatted */
+  amount: string
+}
+```
+
 #### `PricingPlan`
 
 One plan of a `PricingSection`, `section.plan`.
@@ -1001,10 +1031,21 @@ export interface PricingPlan {
   /** The stable id of this item, opaque and unique in its block; absent in content stored before the CMS generated ids. */
   itemId?: string
   name: string
-  price: string
+  /** The single price of the old shape, shown when `prices` is absent */
+  price?: string
+  /** The billing period of `price`, as free text */
   period?: string
-  /** One feature per line in the CMS */
+  /** The old shape, one feature per line in the CMS; shown when `featureItems` is absent */
   features: string[]
+  featureItems?: PlanFeature[]
+  /** One price per billing period */
+  prices?: PlanPrice[]
+  /** ISO 4217 code, written after each amount; absent when the editor set none, and never assumed */
+  currency?: string
+  /** A short text written before each amount, such as `from` */
+  priceNote?: string
+  /** The label of the plan, in place of the one of `recommended` */
+  highlightLabel?: string
   link?: PageLink
   recommended: boolean
 }

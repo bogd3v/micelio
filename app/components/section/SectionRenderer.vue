@@ -44,7 +44,7 @@ const props = defineProps<{
    * They come ready-made so this component, which every public page loads, imports nothing for them.
    */
   markers?: Array<Record<string, string>>
-  /** The positions of the blocks to show as their static alternative, which the draft route sets when the admin asks (ADR 0019, amendment of 2026-11-04); a scene is the only section with an island */
+  /** The positions of the blocks to show as their static alternative, which the draft route sets when the admin asks (ADR 0019, amendment of 2026-11-04); a scene and a pricing are the sections with one */
   staticBlocks?: ReadonlySet<number>
 }>()
 
@@ -118,7 +118,7 @@ function keyOf(section: PageSection, index: number): string {
 // The props of the first section and, on the draft route, the markers of every root; a public page binds nothing more than before
 function bindingsOf(section: PageSection, index: number): Record<string, unknown> {
   const own = index === 0 && section.__component === 'section.hero' && heroLeads.value ? { headingLevel: 1 } : index === 0 && section.__component === 'section.scene' ? { eager: true } : {}
-  const mode = section.__component === 'section.scene' && props.staticBlocks?.has(index) ? { renderStatic: true } : {}
+  const mode = (section.__component === 'section.scene' || section.__component === 'section.pricing') && props.staticBlocks?.has(index) ? { renderStatic: true } : {}
   return props.markers ? { ...own, ...mode, ...props.markers[index] } : { ...own, ...mode }
 }
 </script>

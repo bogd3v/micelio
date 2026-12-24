@@ -66,10 +66,12 @@ describe('heavy island registry', () => {
 // 7f9536d (the package is not published yet, as test/preview.test.ts does with the preview schema). `loadKb` is the weight of the default runtime only.
 const ON_CLICK_ABOVE_KB = 1024
 const CATALOGUE_ISLANDS: Record<string, { kind: '3d' | 'runtime' | 'media' | 'diagram' | 'data', loadKb: number }> = {
-  scene: { kind: '3d', loadKb: 151.3 },
-  playground: { kind: 'runtime', loadKb: 406.7 },
+  'scene': { kind: '3d', loadKb: 151.3 },
+  'playground': { kind: 'runtime', loadKb: 406.7 },
   // From `gallery` of `contract/blocks.ts` at 7865bd3, the commit of micelio-plugin-core that holds the island
-  lightbox: { kind: 'media', loadKb: 2.6 },
+  'lightbox': { kind: 'media', loadKb: 2.6 },
+  // From `pricing` of `contract/section-blocks.ts` at 63138c7, which declares the bytes of `lightbox` until the island's own are measured
+  'pricing-toggle': { kind: 'data', loadKb: 1.5 },
 }
 // Not a catalogue block: the diagram lives inside the `prose` block, so the catalogue has no `loadKb` for it (docs/architecture/islands.md)
 const NOT_A_BLOCK: Record<string, HeavyIsland['trigger']> = { mermaid: 'visible' }
@@ -98,6 +100,20 @@ describe('heavy island registry and the catalogue', () => {
     expect(ids.filter(id => !(id in CATALOGUE_ISLANDS) && !(id in NOT_A_BLOCK))).toEqual([])
     expect(Object.keys(CATALOGUE_ISLANDS).filter(id => !ids.includes(id))).toEqual([])
     for (const [id, trigger] of Object.entries(NOT_A_BLOCK)) expect(HEAVY_ISLANDS.find(island => island.id === id)?.trigger, id).toBe(trigger)
+  })
+})
+
+describe('the pricing-toggle island', () => {
+  it('the pricing-toggle island is registered with its budget and fallback', async () => {
+    const toggle = HEAVY_ISLANDS.find(island => island.id === 'pricing-toggle')
+    expect(toggle).toMatchObject({ entry: 'pricing-toggle', trigger: 'visible', features: [], saveData: 'load', budget: 'pricing-toggle' })
+    expect(toggle?.fallback).toContain('every price')
+    expect(toggle?.fallback).toContain('period')
+    expect(toggle?.motion).toBeUndefined()
+    const { modes } = parseJson<{ modes: Record<string, { islands?: Record<string, { page: string, ready: string, error: Record<string, number> }> }> }>(await readFile(join(__dirname, '..', 'scripts', 'perf', 'budgets.json'), 'utf8'))
+    const budgeted = Object.values(modes).filter(mode => mode.islands?.['pricing-toggle'])
+    expect(budgeted.length).toBeGreaterThan(0)
+    for (const mode of budgeted) expect(mode.islands!['pricing-toggle']).toMatchObject({ page: '/plan-fields', ready: 'micelio-pricing-toggle[data-state="ready"]', error: { requests: 1 } })
   })
 })
 

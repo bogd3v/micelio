@@ -205,6 +205,43 @@ describe('parseSection', () => {
     expect(parseSection(section('section.pricing'), context)).toMatchObject({ plans: [{ features: ['A', 'B'], recommended: false }] })
   })
 
+  it('keeps the features, prices and currency of a plan, names the marker of each feature, and drops an invalid one alone', () => {
+    const plan = {
+      name: 'Gardener',
+      price: null,
+      features: null,
+      featureItems: [
+        { id: 1, itemId: null, text: '8 seed packs', included: true, icon: null },
+        { id: 2, text: 'A guide', included: null, icon: 'leaf' },
+        { id: 3, text: 'Support', included: false, icon: 'mail' },
+        { id: 4, text: ' ', included: true },
+        { id: 5, text: 'Bad icon', included: true, icon: '../x' },
+      ],
+      prices: [{ id: 1, period: 'month', amount: ' 12 ' }, { id: 2, period: 'week', amount: '3' }, { id: 3, period: 'year', amount: null }],
+      currency: 'EUR',
+      priceNote: 'from',
+      highlightLabel: 'Most chosen',
+    }
+    expect(parseSection(section('section.pricing', { plans: [plan, { name: 'Free', currency: 'eur', prices: [], featureItems: [], priceNote: '' }] }), context)).toHaveProperty('plans', [
+      {
+        name: 'Gardener',
+        features: [],
+        featureItems: [
+          { text: '8 seed packs', included: true, icon: 'check' },
+          { text: 'A guide', included: true, icon: 'leaf' },
+          { text: 'Support', included: false, icon: 'x' },
+          { text: 'Bad icon', included: true, icon: 'check' },
+        ],
+        prices: [{ period: 'month', amount: '12' }],
+        currency: 'EUR',
+        priceNote: 'from',
+        highlightLabel: 'Most chosen',
+        recommended: false,
+      },
+      { name: 'Free', features: [], recommended: false },
+    ])
+  })
+
   it('clamps the post list count and keeps one filter', () => {
     expect(parseSection(section('section.post-list', { count: 99 }), context)).toMatchObject({ count: 12, category: 'linux', posts: [] })
     expect(parseSection(section('section.post-list', { count: 0 }), context)).toMatchObject({ count: 1 })

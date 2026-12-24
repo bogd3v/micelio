@@ -235,6 +235,14 @@ describe('the text fields of a patch', () => {
     expect(patchSections(stats, patch(0, 'stats', { title: null }, [{ index: 0, content: { value: '4' } }]))).toBeDefined()
   })
 
+  it('writes the note and the label of a plan, and clears its price, which the server no longer requires', () => {
+    const pricing = [{ __component: 'section.pricing', variant: 'cards', plans: [{ name: 'Starter', price: '$5' }] }] as unknown as PageSection[]
+    const plan = (content: BlockPatch['content']) => patchSections(pricing, patch(0, 'pricing', {}, [{ index: 0, content }]))
+    expect(plan({ priceNote: 'from', highlightLabel: 'New', price: null })).toEqual([{ ...pricing[0], plans: [{ name: 'Starter', price: null, priceNote: 'from', highlightLabel: 'New' }] }])
+    expect(plan({ name: null })).toBeUndefined()
+    expect(plan({ currency: 'EUR' })).toBeUndefined()
+  })
+
   it('patches the eyebrow of a section that renders a heading with text or null, and never its anchor', () => {
     const cta = [{ __component: 'section.cta', variant: 'banner', title: 'Go', text: 'Now' }] as unknown as PageSection[]
     expect(patchSections(cta, patch(0, 'cta', { eyebrow: 'Now' }))).toEqual([{ ...cta[0], eyebrow: 'Now' }])
@@ -254,7 +262,7 @@ describe('the text fields of a patch', () => {
       'stats': { section: ['eyebrow', 'title'], item: ['value', 'label'], required: { item: ['value', 'label'] } },
       'logo-cloud': { section: ['eyebrow', 'title'], item: ['name'], required: { item: ['name'] } },
       'testimonials': { section: ['eyebrow', 'title'], item: ['quote', 'author', 'role'], required: { item: ['quote', 'author'] } },
-      'pricing': { section: ['eyebrow', 'title', 'text'], item: ['name', 'price', 'period'], required: { item: ['name', 'price'] } },
+      'pricing': { section: ['eyebrow', 'title', 'text'], item: ['name', 'price', 'period', 'priceNote', 'highlightLabel'], required: { item: ['name'] } },
       'faq': { section: ['eyebrow', 'title'], item: ['question'], required: { item: ['question'] } },
       'cta': { section: ['eyebrow', 'title', 'text'], item: [], required: { section: ['title'] } },
       'post-list': { section: ['eyebrow', 'title'], item: [] },

@@ -29,7 +29,8 @@ const MEDIA_SHOWCASE = { media: PAGE_MEDIA, link: true }
 const ITEMS = { items: true }
 const LOGO_CLOUD = { logos: { populate: { image: PAGE_MEDIA } } }
 const TESTIMONIALS = { items: { populate: { avatar: PAGE_MEDIA, logo: PAGE_MEDIA } } }
-const PRICING = { plans: { populate: { link: true } } }
+/** Both shapes of a plan: `featureItems` and `prices` are lists of components, asked for by name; the old `features`, `price` and `period` are scalars and come with the plan. */
+const PRICING = { plans: { populate: { link: true, featureItems: true, prices: true } } }
 const CTA = { primaryLink: true, secondaryLink: true }
 const POST_LIST = { category: { fields: ['slug'] }, tag: { fields: ['slug'] } }
 const GALLERY = { images: PAGE_MEDIA, items: { populate: { file: PAGE_MEDIA, credit: true } } }

@@ -286,6 +286,15 @@
             "requests": 1
           }
         },
+        "pricing-toggle": {
+          "page": "/plan-fields",
+          "ready": "micelio-pricing-toggle[data-state=\"ready\"]",
+          "error": {
+            "scriptGzKb": 0.4,
+            "totalKb": 0.6,
+            "requests": 1
+          }
+        },
         "scene": {
           "page": "/showcase",
           "ready": "micelio-scene[data-state=\"ready\"]",
@@ -503,6 +512,15 @@
           "error": {
             "scriptGzKb": 1.6,
             "totalKb": 1.4,
+            "requests": 1
+          }
+        },
+        "pricing-toggle": {
+          "page": "/plan-fields",
+          "ready": "micelio-pricing-toggle[data-state=\"ready\"]",
+          "error": {
+            "scriptGzKb": 0.4,
+            "totalKb": 0.6,
             "requests": 1
           }
         },

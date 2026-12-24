@@ -109,12 +109,19 @@ Pull and start the new frontend image, with the same environment. The frontend h
   This frontend also draws the **Link** and the **Badges** of a feature, which `micelio-cms` stores since 0.10.0.
   It asks for the **Custom icon** of a badge, which `micelio-cms` serves in the page request since 0.11.0 (bogd3v/micelio-cms#581).
   An older CMS answers `400`, so every page of the site answers `502`.
-  With `micelio-cms` 0.11.0 or later, upgrade this frontend alone.
+  The entry on plans below needs a newer `micelio-cms` still, so from release line 0.11
+  upgrade `micelio-cms` to the release after 0.11.0, then this frontend.
   From release line 0.10, do not skip the frontend 0.11.0. Upgrade in three steps:
-  the frontend to 0.11.0, then `micelio-cms` to 0.11.0, then this frontend.
+  the frontend to 0.11.0, then `micelio-cms` to the release after 0.11.0, then this frontend.
   The CMS cannot go first, because a frontend older than 0.11.0 shows no gallery and no slider with it (the entry above).
   This release starts a new release line, so on `micelio-cms` 0.11 the optional check `frontend-release-line` reports `fail` for this frontend,
   on the status page and in `npx micelio doctor`, until the CMS is on the same line. The check never stops a boot.
+- **Breaking: a newer `micelio-cms` has to be in place first (the release after 0.11.0).**
+  This frontend draws the **Prices** and the **Feature items** of each plan of a Pricing section and asks for both,
+  which `micelio-cms` stores since the release after 0.11.0 (bogd3v/micelio-cms#646).
+  Upgrade the CMS to that release, then this frontend. On `micelio-cms` 0.11.0 or older the CMS answers `400` to a page request,
+  so every page of the site answers `502`.
+  A plan that has only **Features**, **Price** and **Period** looks as it did, and nothing has to be filled in.
 
 ## Image tags
 

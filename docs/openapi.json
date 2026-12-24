@@ -10158,6 +10158,54 @@
         "additionalProperties": false,
         "description": "The current page (from 1), the page size, the number of pages and the total."
       },
+      "PlanFeature": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "included": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string",
+            "description": "The name of the marker to draw: the icon of the feature or `check` when the plan has it, `x` when it does not."
+          }
+        },
+        "required": [
+          "text",
+          "included",
+          "icon"
+        ],
+        "additionalProperties": false,
+        "description": "One feature of a plan, which the plan has or lacks."
+      },
+      "PlanPrice": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year",
+              "once"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "description": "As the editor wrote it."
+          }
+        },
+        "required": [
+          "period",
+          "amount"
+        ],
+        "additionalProperties": false,
+        "description": "The price of a plan for one billing period."
+      },
       "PlaygroundBlock": {
         "type": "object",
         "properties": {
@@ -10543,6 +10591,7 @@
             "type": "string"
           },
           "price": {
+            "description": "The single price of the old shape; `prices` replaces it.",
             "type": "string"
           },
           "period": {
@@ -10553,7 +10602,29 @@
             "items": {
               "type": "string"
             },
-            "description": "One feature per line of the CMS text; empty when it has none."
+            "description": "One feature per line of the CMS text; empty when it has none. `featureItems` replaces it."
+          },
+          "featureItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanFeature"
+            }
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanPrice"
+            }
+          },
+          "currency": {
+            "description": "ISO 4217 code; absent when none is set.",
+            "type": "string"
+          },
+          "priceNote": {
+            "type": "string"
+          },
+          "highlightLabel": {
+            "type": "string"
           },
           "link": {
             "$ref": "#/components/schemas/PageLink"
@@ -10564,7 +10635,6 @@
         },
         "required": [
           "name",
-          "price",
           "features",
           "recommended"
         ],

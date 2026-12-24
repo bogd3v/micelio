@@ -169,7 +169,7 @@ These appear in every layout variant.
 | `myc-reveal` | A block that fades in when scrolled into view. |  |
 | `myc-post-media` | Cover of a post (card, featured card, article): the element that takes part in the card to article view transition. The core sets its view-transition-name; do not set one. |  |
 | `myc-post-title` | Title of a post (card, featured card, article h1): the element that takes part in the card to article view transition. The core sets its view-transition-name; do not set one. |  |
-| `myc-seg-group` | Group of segmented buttons: the mode switch and the language switch. |  |
+| `myc-seg-group` | Group of segmented buttons: the mode switch, the language switch and the billing toggle of a pricing section. |  |
 | `myc-seg` | A segmented button. | `[aria-pressed]`, `[aria-current]`, `[data-mode]` |
 | `myc-lang` | The language switch. |  |
 | `myc-iconbtn` | Button or link that holds only an icon. |  |
@@ -242,7 +242,7 @@ These appear in every layout variant.
 | `myc-section-quote` | Quotation of a testimonial. |  |
 | `myc-section-author` | Name, role and avatar of a testimonial. |  |
 | `myc-section-plan` | A pricing plan, also a myc-section-item. | `myc-section-plan-recommended` |
-| `myc-section-plan-price` | Price and billing period of a plan. |  |
+| `myc-section-plan-price` | Prices of a plan, each with its billing period. |  |
 | `myc-section-plan-features` | List of the features of a plan. |  |
 | `myc-section-question` | Question of an faq item (the `<summary>` of a native `<details>`). |  |
 | `myc-section-answer` | Answer of an faq item. |  |

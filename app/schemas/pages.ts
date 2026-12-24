@@ -22,6 +22,8 @@ import type {
   PageSection,
   PageSeo,
   PostListSection,
+  PlanFeature,
+  PlanPrice,
   PricingPlan,
   PricingSection,
   CodeSection,
@@ -235,13 +237,34 @@ const testimonialsSchema = responseSchema<TestimonialsSection>()(
   }).meta({ id: 'TestimonialsSection', description: 'One quote or a grid of quotes.' }),
 )
 
+const planFeatureSchema = responseSchema<PlanFeature>()(
+  z.strictObject({
+    itemId: z.string().optional(),
+    text: z.string(),
+    included: z.boolean(),
+    icon: z.string().meta({ description: 'The name of the marker to draw: the icon of the feature or `check` when the plan has it, `x` when it does not.' }),
+  }).meta({ id: 'PlanFeature', description: 'One feature of a plan, which the plan has or lacks.' }),
+)
+
+const planPriceSchema = responseSchema<PlanPrice>()(
+  z.strictObject({
+    period: z.enum(['month', 'year', 'once']),
+    amount: z.string().meta({ description: 'As the editor wrote it.' }),
+  }).meta({ id: 'PlanPrice', description: 'The price of a plan for one billing period.' }),
+)
+
 const pricingPlanSchema = responseSchema<PricingPlan>()(
   z.strictObject({
     itemId: z.string().optional(),
     name: z.string(),
-    price: z.string(),
+    price: z.string().optional().meta({ description: 'The single price of the old shape; `prices` replaces it.' }),
     period: z.string().optional(),
-    features: z.array(z.string()).meta({ description: 'One feature per line of the CMS text; empty when it has none.' }),
+    features: z.array(z.string()).meta({ description: 'One feature per line of the CMS text; empty when it has none. `featureItems` replaces it.' }),
+    featureItems: z.array(planFeatureSchema).optional(),
+    prices: z.array(planPriceSchema).optional(),
+    currency: z.string().optional().meta({ description: 'ISO 4217 code; absent when none is set.' }),
+    priceNote: z.string().optional(),
+    highlightLabel: z.string().optional(),
     link: pageLinkSchema.optional(),
     recommended: z.boolean(),
   }).meta({ id: 'PricingPlan', description: 'One plan of a pricing section.' }),

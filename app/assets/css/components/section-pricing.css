@@ -22,6 +22,10 @@
     letter-spacing: var(--tracking-heading-1);
 }
 
+.myc-section-plan-amount {
+    display: block;
+}
+
 .myc-section-plan-features {
     display: grid;
     gap: var(--space-2);
@@ -31,9 +35,49 @@
     font: var(--text-body);
 }
 
-.myc-section-plan-features li::before {
+/* The lines of the old shape; a feature item draws its own marker */
+.myc-section-plan-features li:not(.myc-section-plan-feature)::before {
     content: "✓ ";
     color: var(--success);
+}
+
+.myc-section-plan-feature > .myc-icon {
+    color: var(--success);
+}
+
+.myc-section-plan-feature-excluded,
+.myc-section-plan-feature-excluded > .myc-icon {
+    color: var(--ink-muted);
+}
+
+/* The billing toggle. The element has a box: the loader watches it come near the viewport */
+micelio-pricing-toggle {
+    display: grid;
+    gap: var(--space-6);
+    min-width: 0;
+}
+
+micelio-pricing-toggle > .myc-seg-group {
+    justify-self: start;
+}
+
+[data-align="center"] micelio-pricing-toggle > .myc-seg-group {
+    justify-self: center;
+}
+
+/* The buttons do nothing until the island is ready */
+micelio-pricing-toggle:not([data-state="ready"]) > .myc-seg-group,
+micelio-pricing-toggle[data-billing="month"] [data-billed="year"],
+micelio-pricing-toggle[data-billing="year"] [data-billed="month"] {
+    display: none;
+}
+
+/* With scripts they keep their place while the island loads, so the plans do not move down under the reader. If its file fails to load, the place stays empty */
+@media (scripting: enabled) {
+    micelio-pricing-toggle:not([data-state="ready"]) > .myc-seg-group {
+        display: inline-flex;
+        visibility: hidden;
+    }
 }
 
 [data-section="pricing"] .myc-section-plan > :last-child:is(a) {

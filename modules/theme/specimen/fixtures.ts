@@ -235,6 +235,30 @@ const PLANS: PricingPlan[] = [
   { name: 'Co-op', price: '$30', features: ['20 seed packs', 'A shared plot'], recommended: false, link: link('Choose', '/') },
 ]
 
+// The shape that replaces the one above: two prices per plan bring the billing toggle, and a cross says what a plan lacks
+const BILLED_PLANS: PricingPlan[] = [
+  {
+    name: 'Starter',
+    features: [],
+    featureItems: [{ text: '3 seed packs', included: true, icon: 'check' }, { text: 'A planting guide', included: true, icon: 'leaf' }, { text: 'Email support', included: false, icon: 'x' }],
+    prices: [{ period: 'month', amount: '5' }, { period: 'year', amount: '50' }],
+    currency: 'EUR',
+    recommended: false,
+  },
+  {
+    name: 'Gardener',
+    features: [],
+    featureItems: [{ text: '8 seed packs', included: true, icon: 'check' }, { text: 'A planting guide', included: true, icon: 'leaf' }, { text: 'Email support', included: true, icon: 'check' }],
+    prices: [{ period: 'month', amount: '12' }, { period: 'year', amount: '120' }],
+    currency: 'EUR',
+    priceNote: 'from',
+    highlightLabel: 'Most chosen',
+    recommended: true,
+    link: link('Choose', '/'),
+  },
+  { name: 'Co-op', features: [], featureItems: [{ text: 'A shared plot', included: true, icon: 'check' }], prices: [{ period: 'once', amount: '300' }], currency: 'EUR', recommended: false, link: link('Choose', '/') },
+]
+
 const ANSWERS: FaqItem[] = [
   { question: 'Do I need a garden?', html: '<p>No: a balcony is enough.</p>' },
   { question: 'Is this site real?', html: '<p>It is a demo of <a href="https://github.com/bogd3v/micelio">Micelio</a>.</p>' },
@@ -290,7 +314,7 @@ const testimonials = (variant: TestimonialsSection['variant']): TestimonialsSect
   title: 'What neighbors say',
   items: variant === 'single' ? TESTIMONIALS.slice(0, 1) : TESTIMONIALS,
 })
-const pricing = (variant: PricingSection['variant']): PricingSection => ({ __component: 'section.pricing', variant, title: 'Seed boxes', text: SECTION_LEAD, plans: PLANS })
+const pricing = (variant: PricingSection['variant']): PricingSection => ({ __component: 'section.pricing', variant, title: 'Seed boxes', text: SECTION_LEAD, plans: variant === 'cards' ? BILLED_PLANS : PLANS })
 const faq = (variant: FaqSection['variant']): FaqSection => ({ __component: 'section.faq', variant, title: 'Questions', items: ANSWERS })
 const cta = (variant: CtaSection['variant']): CtaSection => ({
   __component: 'section.cta',

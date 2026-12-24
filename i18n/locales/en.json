@@ -843,7 +843,17 @@
       "plan": "Plan",
       "price": "Price",
       "includes": "Includes",
-      "action": "Action"
+      "action": "Action",
+      "included": "Included",
+      "notIncluded": "Not included",
+      "billing": "Billing period",
+      "month": "Monthly",
+      "year": "Yearly",
+      "per": {
+        "month": "per month",
+        "year": "per year",
+        "once": "one-time payment"
+      }
     }
   }
 }
