@@ -13,6 +13,7 @@ import type {
   HeroSection,
   LogoCloudSection,
   LogoItem,
+  MediaBullet,
   MediaShowcaseSection,
   NewsletterSection,
   Page,
@@ -172,6 +173,14 @@ const featureGridSchema = responseSchema<FeatureGridSection>()(
   }).meta({ id: 'FeatureGridSection', description: 'A grid, a list, a bento layout or a numbered list of features.' }),
 )
 
+const mediaBulletSchema = responseSchema<MediaBullet>()(
+  z.strictObject({
+    itemId: z.string().optional(),
+    text: z.string(),
+    icon: z.string().optional().meta({ description: 'A name of the icon catalogue (ADR 0021), decorative.' }),
+  }).meta({ id: 'MediaBullet', description: 'One point of a media showcase.' }),
+)
+
 const mediaShowcaseSchema = responseSchema<MediaShowcaseSection>()(
   z.strictObject({
     __component: z.literal('section.media-showcase'),
@@ -179,11 +188,13 @@ const mediaShowcaseSchema = responseSchema<MediaShowcaseSection>()(
     ...groupShape,
     blockId: z.string().optional(),
     variant: z.enum(['left', 'right', 'stacked']),
+    eyebrow: z.string().optional(),
     title: z.string().optional(),
     html: z.string().optional().meta({ description: 'Sanitized HTML of the Markdown text.' }),
+    bullets: z.array(mediaBulletSchema).optional(),
     media: pageMediaSchema,
     link: pageLinkSchema.optional(),
-  }).meta({ id: 'MediaShowcaseSection', description: 'A media file with a text beside it.' }),
+  }).meta({ id: 'MediaShowcaseSection', description: 'A media file with a text and an optional list of points beside it.' }),
 )
 
 const statItemSchema = responseSchema<StatItem>()(

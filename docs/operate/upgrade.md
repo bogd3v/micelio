@@ -119,9 +119,10 @@ Pull and start the new frontend image, with the same environment. The frontend h
 - **Breaking: a newer `micelio-cms` has to be in place first (the release after 0.11.0).**
   This frontend draws the **Prices** and the **Feature items** of each plan of a Pricing section and asks for both,
   which `micelio-cms` stores since the release after 0.11.0 (bogd3v/micelio-cms#646).
+  It also draws the **Bullets** of a Media showcase and asks for them, and `micelio-cms` stores them since the same release (bogd3v/micelio-cms#649).
   Upgrade the CMS to that release, then this frontend. On `micelio-cms` 0.11.0 or older the CMS answers `400` to a page request,
   so every page of the site answers `502`.
-  A plan that has only **Features**, **Price** and **Period** looks as it did, and nothing has to be filled in.
+  A plan that has only **Features**, **Price** and **Period** looks as it did, and so does a Media showcase without bullets. Nothing has to be filled in.
 
 ## Image tags
 

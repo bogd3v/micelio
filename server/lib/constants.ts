@@ -25,7 +25,7 @@ const GROUP = { group: true } as const
 const HERO = { badge: true, primaryLink: true, secondaryLink: true, media: PAGE_MEDIA, background: PAGE_MEDIA }
 /** An item's `icon` is not here: it is a name of the icon catalogue, a scalar, and the upload that a CMS from before the change of type still stores is not asked for. */
 const FEATURE_GRID = { items: { populate: { link: true, badges: { populate: { customIcon: PAGE_MEDIA } } } } }
-const MEDIA_SHOWCASE = { media: PAGE_MEDIA, link: true }
+const MEDIA_SHOWCASE = { bullets: true, media: PAGE_MEDIA, link: true }
 const ITEMS = { items: true }
 const LOGO_CLOUD = { logos: { populate: { image: PAGE_MEDIA } } }
 const TESTIMONIALS = { items: { populate: { avatar: PAGE_MEDIA, logo: PAGE_MEDIA } } }
@@ -72,6 +72,7 @@ const REUSABLE_BLOCK_FRAGMENTS = {
  * It names both text components, `section.rich-text` and `shared.rich-text` (`prose`), `shared.code` (`code`) and `shared.table` (`table`): a fragment populate returns only the components it names, and the CMS keeps `section.rich-text` in the zone for one release.
  * Each block that may be a member of a group asks for its `group` key, and `section.reusable` for its `group` and the document id of the reusable block it references (ADR 0022): the target is read apart, published and in the page's locale (`readReusableTargets`, `server/utils/reusableTargets.ts`). A CMS without these components (`micelio-cms` before 0.10) answers `400`.
  * The `customIcon` of a feature's badge is three levels under the zone, which `micelio-cms` accepts from 0.11 (bogd3v/micelio-cms#581); an older one answers `400`.
+ * So does a CMS without the `bullets` of a media showcase (bogd3v/micelio-cms#463).
  */
 export const PAGE_POPULATE = {
   seo: { populate: { metaImage: PAGE_MEDIA } },

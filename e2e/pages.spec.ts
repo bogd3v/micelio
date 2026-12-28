@@ -210,6 +210,33 @@ test('/feature-fields numbers its features and draws their icons, links and badg
   expect(Object.keys(body.iconSymbols ?? {}).sort()).toEqual(ids)
 })
 
+test('/showcase-fields draws the eyebrow and the bullets of a media showcase', async ({ page, request }) => {
+  await page.goto('/showcase-fields', { waitUntil: 'networkidle' })
+  const blocks = page.locator('[data-section="media-showcase"]')
+  await expect(blocks.first().locator('.myc-section-head > .myc-eyebrow')).toHaveText('On the balcony')
+  await expect(blocks.nth(1).locator('.myc-eyebrow')).toHaveCount(0)
+  for (const [index, texts] of [['Four hours of sun', 'A little water, often'], ['Water twice a day', 'Shade']].entries()) {
+    const items = blocks.nth(index).locator('ul.myc-section-items > li')
+    await expect(items).toHaveText(texts)
+    // The one with an icon draws it and no dot, the other the core's dot; both texts start at the same place
+    const drawn = await items.evaluateAll(nodes => nodes.map((node) => {
+      const text = node.querySelector('span')!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      return { icon: (node.querySelector('svg')?.getBoundingClientRect().width ?? 0) > 8, dot: getComputedStyle(text, '::before').content, start: Math.round(range.getBoundingClientRect().left) }
+    }))
+    expect(drawn.map(({ icon, dot }) => [icon, dot])).toEqual([[true, 'none'], [false, '"•"']])
+    expect(Math.abs(drawn[0]!.start - drawn[1]!.start)).toBeLessThanOrEqual(1)
+  }
+  const { violations } = await new AxeBuilder({ page }).include('[data-section="media-showcase"]').analyze()
+  expect(violations).toEqual([])
+
+  const ids = ['myc-i-heart-filled', 'myc-i-leaf']
+  expect((await page.locator('svg#myc-icons > symbol').evaluateAll(symbols => symbols.map(symbol => symbol.id))).sort()).toEqual(ids)
+  const body = await (await request.get('/api/pages/showcase-fields?locale=en')).json() as { iconSymbols?: Record<string, string> }
+  expect(Object.keys(body.iconSymbols ?? {}).sort()).toEqual(ids)
+})
+
 // bogd3v/micelio-cms#469: a plan of each shape; the plan with a monthly and a yearly price brings the billing toggle, whose island loads near the viewport
 test('/plan-fields draws both shapes of a plan and switches between the monthly and the yearly price', async ({ page, request }) => {
   await page.goto('/plan-fields', { waitUntil: 'networkidle' })

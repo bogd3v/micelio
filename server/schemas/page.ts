@@ -186,8 +186,11 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
       group,
       blockId: optional(text),
       variant: variant(['left', 'right', 'stacked']),
+      eyebrow: optional(text),
       title: optional(text),
       text: optional(markdown),
+      // A bullet without a text is dropped alone, and an icon the catalogue cannot name leaves its bullet without one
+      bullets: optional(list(z.object({ itemId: optional(text), text, icon: optional(text.regex(ICON_NAME)) }))),
       media,
       link: optional(link),
     }).transform(({ text: rendered, ...rest }) => ({ ...rest, ...(rendered && { html: rendered }) })),

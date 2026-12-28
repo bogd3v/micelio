@@ -9602,6 +9602,26 @@
         "additionalProperties": false,
         "description": "An image with its caption and credit."
       },
+      "MediaBullet": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "icon": {
+            "description": "A name of the icon catalogue (ADR 0021), decorative.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "One point of a media showcase."
+      },
       "MediaShowcaseSection": {
         "type": "object",
         "properties": {
@@ -9654,12 +9674,21 @@
               "stacked"
             ]
           },
+          "eyebrow": {
+            "type": "string"
+          },
           "title": {
             "type": "string"
           },
           "html": {
             "description": "Sanitized HTML of the Markdown text.",
             "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaBullet"
+            }
           },
           "media": {
             "$ref": "#/components/schemas/PageMedia"
@@ -9674,7 +9703,7 @@
           "media"
         ],
         "additionalProperties": false,
-        "description": "A media file with a text beside it."
+        "description": "A media file with a text and an optional list of points beside it."
       },
       "MediaShowcaseTarget": {
         "type": "object",
@@ -9725,12 +9754,21 @@
               "stacked"
             ]
           },
+          "eyebrow": {
+            "type": "string"
+          },
           "title": {
             "type": "string"
           },
           "html": {
             "description": "Sanitized HTML of the Markdown text.",
             "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaBullet"
+            }
           },
           "media": {
             "$ref": "#/components/schemas/PageMedia"

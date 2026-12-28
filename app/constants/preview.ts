@@ -47,7 +47,7 @@ export interface PreviewPatchFields {
 export const PREVIEW_PATCH_TEXT_FIELDS: Readonly<Record<string, PreviewPatchFields>> = {
   'hero': { section: ['eyebrow', 'title', 'text'], item: [], required: { section: ['title'] } },
   'feature-grid': { section: ['eyebrow', 'title', 'text'], item: ['title', 'text'], required: { item: ['title'] } },
-  'media-showcase': { section: ['title'], item: [] },
+  'media-showcase': { section: ['eyebrow', 'title'], item: ['text'], required: { item: ['text'] } },
   'stats': { section: ['eyebrow', 'title'], item: ['value', 'label'], required: { item: ['value', 'label'] } },
   'logo-cloud': { section: ['eyebrow', 'title'], item: ['name'], required: { item: ['name'] } },
   'testimonials': { section: ['eyebrow', 'title'], item: ['quote', 'author', 'role'], required: { item: ['quote', 'author'] } },

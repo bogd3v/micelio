@@ -199,15 +199,32 @@ export interface FeatureGridSection extends SectionBase<'feature-grid'>, Section
 }
 
 /**
+ * One point of a `MediaShowcaseSection`, `section.media-bullet`.
+ *
+ * @public
+ */
+export interface MediaBullet {
+  /** The stable id of this item, opaque and unique in its block; absent in content stored before the CMS generated ids. */
+  itemId?: string
+  text: string
+  /** A name of the core's icon catalogue (ADR 0021), drawn before the text as decoration. */
+  icon?: string
+}
+
+/**
  * A media file with a text beside it, `section.media-showcase`.
  *
  * @public
  */
 export interface MediaShowcaseSection extends SectionBase<'media-showcase'>, SectionGroupFields, BlockOptions<'section.media-showcase'> {
   variant: 'left' | 'right' | 'stacked'
+  /** A short label above the title; the section takes no anchor. */
+  eyebrow?: string
   title?: string
   /** Sanitized HTML of the Markdown text */
   html?: string
+  /** The points listed under the text. */
+  bullets?: MediaBullet[]
   media: PageMedia
   link?: PageLink
 }

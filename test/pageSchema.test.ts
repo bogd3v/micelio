@@ -190,6 +190,21 @@ describe('parseSection', () => {
     expect(parseSection(section('section.faq'), context)).toMatchObject({ items: [{ question: 'Q?', html: '<p>A.</p>' }] })
   })
 
+  it('keeps the eyebrow and the bullets of a media showcase, and drops an invalid bullet or icon alone', () => {
+    const bullets = [
+      { id: 1, itemId: 'b-1', text: ' Sun ', icon: 'sun' },
+      { id: 2, itemId: null, text: 'Water', icon: null },
+      { id: 3, text: ' ', icon: 'leaf' },
+      { id: 4, text: 'Bad icon', icon: '../x' },
+    ]
+    const parsed = parseSection(section('section.media-showcase', { eyebrow: 'Spring', anchor: 'spring', bullets }), context)
+    expect(parsed).toMatchObject({ eyebrow: 'Spring', bullets: [{ itemId: 'b-1', text: 'Sun', icon: 'sun' }, { text: 'Water' }, { text: 'Bad icon' }] })
+    expect(parsed).not.toHaveProperty('anchor')
+    expect(pageSectionSchema.safeParse(parsed).success).toBe(true)
+    // A list with no bullet left is no list, and the block stays
+    expect(parseSection(section('section.media-showcase', { bullets: [{ text: null }] }), context)).toHaveProperty('bullets', undefined)
+  })
+
   it('keeps defaultOpen of a faq item and reads a stored item with none as closed', () => {
     const items = [
       { question: 'Open?', answer: 'Yes.', defaultOpen: true },

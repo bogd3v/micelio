@@ -141,6 +141,7 @@ function bindingsOf(section: PageSection, index: number): Record<string, unknown
 @layer myc.reset, myc.settings, myc.base, myc.components, myc.layout, myc.pages, myc.theme, myc.animations, myc.utilities;
 @import "~/assets/css/components/section.css" layer(myc.components);
 @import "~/assets/css/components/section-hero.css" layer(myc.components);
+@import "~/assets/css/components/section-media-showcase.css" layer(myc.components);
 @import "~/assets/css/components/section-logos.css" layer(myc.components);
 @import "~/assets/css/components/section-pricing.css" layer(myc.components);
 @import "~/assets/css/components/section-faq.css" layer(myc.components);

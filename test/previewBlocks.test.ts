@@ -243,6 +243,14 @@ describe('the text fields of a patch', () => {
     expect(plan({ currency: 'EUR' })).toBeUndefined()
   })
 
+  it('writes the eyebrow and the text of a bullet of a media showcase, and never clears the text or writes the icon', () => {
+    const showcase = [{ __component: 'section.media-showcase', variant: 'left', media: { url: '/a.png' }, bullets: [{ text: 'Sun', icon: 'sun' }, { text: 'Water' }] }] as unknown as PageSection[]
+    const bullet = (content: BlockPatch['content']) => patchSections(showcase, patch(0, 'media-showcase', { eyebrow: 'New' }, [{ index: 1, content }]))
+    expect(bullet({ text: 'Rain' })).toEqual([{ ...showcase[0], eyebrow: 'New', bullets: [{ text: 'Sun', icon: 'sun' }, { text: 'Rain' }] }])
+    expect(bullet({ text: null })).toBeUndefined()
+    expect(bullet({ icon: 'leaf' })).toBeUndefined()
+  })
+
   it('patches the eyebrow of a section that renders a heading with text or null, and never its anchor', () => {
     const cta = [{ __component: 'section.cta', variant: 'banner', title: 'Go', text: 'Now' }] as unknown as PageSection[]
     expect(patchSections(cta, patch(0, 'cta', { eyebrow: 'Now' }))).toEqual([{ ...cta[0], eyebrow: 'Now' }])
@@ -258,7 +266,7 @@ describe('the text fields of a patch', () => {
     expect(PREVIEW_PATCH_TEXT_FIELDS).toEqual({
       'hero': { section: ['eyebrow', 'title', 'text'], item: [], required: { section: ['title'] } },
       'feature-grid': { section: ['eyebrow', 'title', 'text'], item: ['title', 'text'], required: { item: ['title'] } },
-      'media-showcase': { section: ['title'], item: [] },
+      'media-showcase': { section: ['eyebrow', 'title'], item: ['text'], required: { item: ['text'] } },
       'stats': { section: ['eyebrow', 'title'], item: ['value', 'label'], required: { item: ['value', 'label'] } },
       'logo-cloud': { section: ['eyebrow', 'title'], item: ['name'], required: { item: ['name'] } },
       'testimonials': { section: ['eyebrow', 'title'], item: ['quote', 'author', 'role'], required: { item: ['quote', 'author'] } },

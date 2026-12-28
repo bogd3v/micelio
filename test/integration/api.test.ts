@@ -1179,7 +1179,7 @@ describe('/api/pages/[slug]', () => {
           on: {
             'section.hero': { populate: { primaryLink: 'true', secondaryLink: 'true', media: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } },
             'section.feature-grid': { populate: { items: { populate: { link: 'true', badges: { populate: { customIcon: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } } } } } },
-            'section.media-showcase': { populate: { media: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] }, link: 'true' } },
+            'section.media-showcase': { populate: { bullets: 'true', media: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] }, link: 'true' } },
             'section.logo-cloud': { populate: { logos: { populate: { image: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } } } },
             'section.testimonials': { populate: { items: { populate: { avatar: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } } } },
             'section.pricing': { populate: { plans: { populate: { link: 'true', featureItems: 'true', prices: 'true' } } } },
