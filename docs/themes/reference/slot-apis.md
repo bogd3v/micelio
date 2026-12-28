@@ -748,6 +748,7 @@ export interface SubscribeRequest {
 | `FeatureBadge` | interface | A badge of a feature, `shared.badge`: a short label, with an icon of the catalogue or a brand's own mark, that is a link when it has an address. |
 | `FeatureItem` | interface | One feature of a `FeatureGridSection`, `section.feature-item`. |
 | `FeatureGridSection` | interface | A grid, a list, a bento layout or a numbered list of features, `section.feature-grid`. |
+| `MediaBullet` | interface | One point of a `MediaShowcaseSection`, `section.media-bullet`. |
 | `MediaShowcaseSection` | interface | A media file with a text beside it, `section.media-showcase`. |
 | `StatItem` | interface | One figure of a `StatsSection`, `section.stat`. |
 | `StatsSection` | interface | A row or a set of cards of figures, `section.stats`. |
@@ -928,6 +929,20 @@ export interface FeatureItem {
 }
 ```
 
+#### `MediaBullet`
+
+One point of a `MediaShowcaseSection`, `section.media-bullet`.
+
+```ts
+export interface MediaBullet {
+  /** The stable id of this item, opaque and unique in its block; absent in content stored before the CMS generated ids. */
+  itemId?: string
+  text: string
+  /** A name of the core's icon catalogue (ADR 0021), drawn before the text as decoration. */
+  icon?: string
+}
+```
+
 #### `MediaShowcaseSection`
 
 A media file with a text beside it, `section.media-showcase`.
@@ -935,9 +950,13 @@ A media file with a text beside it, `section.media-showcase`.
 ```ts
 export interface MediaShowcaseSection extends SectionBase<'media-showcase'>, SectionGroupFields, BlockOptions<'section.media-showcase'> {
   variant: 'left' | 'right' | 'stacked'
+  /** A short label above the title; the section takes no anchor. */
+  eyebrow?: string
   title?: string
   /** Sanitized HTML of the Markdown text */
   html?: string
+  /** The points listed under the text. */
+  bullets?: MediaBullet[]
   media: PageMedia
   link?: PageLink
 }

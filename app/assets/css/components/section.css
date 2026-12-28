@@ -1,4 +1,4 @@
-/* Page sections (#244): the shared parts. Items, hero, logos, pricing and faq have their own files. */
+/* Page sections (#244): the shared parts. Items, hero, media showcase, logos, pricing and faq have their own files. */
 .myc-section {
     position: relative;
     padding-block: var(--myc-section-pad, var(--space-section));
@@ -224,22 +224,6 @@
     max-width: 100%;
     height: 100%;
     object-fit: contain;
-}
-
-/* Media showcase */
-[data-section="media-showcase"] .myc-section-inner {
-    align-items: center;
-}
-
-@media (min-width: 900px) {
-    [data-section="media-showcase"]:is([data-variant="left"], [data-variant="right"]) .myc-section-inner {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-12);
-    }
-
-    [data-section="media-showcase"][data-variant="right"] .myc-section-media {
-        order: 2;
-    }
 }
 
 /* Stats */

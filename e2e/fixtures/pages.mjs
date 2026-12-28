@@ -14,6 +14,9 @@ function link(label, url, extra = {}) {
 // As Strapi answers the fields of a plan that replace `features`, `price` and `period`, on a plan that has only the old ones (bogd3v/micelio-cms#469)
 const newPlanFields = { featureItems: [], prices: [], currency: null, priceNote: null, highlightLabel: null }
 
+// As Strapi answers the two fields of a media showcase that nobody filled; `/showcase-fields` has them filled (bogd3v/micelio-cms#463)
+const newShowcaseFields = { eyebrow: null, bullets: [] }
+
 // `landing` is the page of a site with no blog (MOCK_NO_ARTICLES=1): its links go to the privacy page instead of the blog
 function showcaseSections(es, landing) {
   const t = (en, spanish) => (es ? spanish : en)
@@ -63,6 +66,7 @@ function showcaseSections(es, landing) {
       variant: 'left',
       title: t('A balcony in spring', 'Un balcón en primavera'),
       text: t('Lettuce, basil and **cherry tomatoes**.', 'Lechuga, albahaca y **tomates cherry**.'),
+      ...newShowcaseFields,
       media: media(104, 'balcony.png'),
       link: link(t('How to start', 'Cómo empezar'), landing ? blog : `${blog}/${t('starting-a-balcony-garden', 'empezar-una-huerta-en-el-balcon')}`),
     },
@@ -334,7 +338,7 @@ const valueBlocks = {
   'hero-split': (title, o) => ({ __component: 'section.hero', variant: 'split', title, text: 'Text of the hero, longer than its title so that the head is as wide as the text.', primaryLink: link('Go', '/'), secondaryLink: null, media: media(301, 'hero.png'), ...o }),
   'hero-centered': (title, o) => ({ __component: 'section.hero', variant: 'centered', title, text: 'Text of the hero, longer than its title so that the head is as wide as the text.', primaryLink: link('Go', '/'), secondaryLink: null, media: media(301, 'hero.png'), ...o }),
   'feature-grid': (title, o) => ({ __component: 'section.feature-grid', variant: 'grid', title, text: null, items: items(['A', 'B', 'C', 'D', 'E', 'F']), ...o }),
-  'showcase': (title, o) => ({ __component: 'section.media-showcase', variant: 'stacked', title, text: null, media: media(300, 'balcony.png'), link: null, ...o }),
+  'showcase': (title, o) => ({ __component: 'section.media-showcase', variant: 'stacked', title, text: null, ...newShowcaseFields, media: media(300, 'balcony.png'), link: null, ...o }),
   'stats': (title, o) => ({ __component: 'section.stats', variant: 'row', title, items: ['A', 'B', 'C', 'D', 'E', 'F'].map((label, index) => ({ id: index + 1, value: String(index + 1), label })), ...o }),
   'logo-cloud': (title, o) => ({ __component: 'section.logo-cloud', variant: 'row', title, logos, ...o }),
   'testimonials': (title, o) => ({ __component: 'section.testimonials', variant: 'grid', title, items: ['A', 'B', 'C'].map((author, index) => ({ id: index + 1, quote: `Quote ${author}`, author, role: null, avatar: null })), ...o }),
@@ -458,6 +462,7 @@ const blockOptions = {
       variant: 'stacked',
       title: 'Square media',
       text: null,
+      ...newShowcaseFields,
       media: media(300, 'balcony.png', { width: 1200, height: 630 }),
       link: null,
       ratio: '1:1',
@@ -471,8 +476,8 @@ const blockOptions = {
     { id: 13, __component: 'section.gallery', variant: 'grid', title: 'Full gallery', images: [media(104, 'balcony.png'), media(108, 'summer.png')], items: [], width: 'full' },
     { id: 14, __component: 'section.feature-grid', variant: 'grid', title: 'Stored grid', text: null, columns: '3', items: ['A', 'B'].map((title, index) => ({ id: index + 1, icon: null, title, text: `Item ${title}` })) },
     { id: 15, __component: 'section.feature-grid', variant: 'grid', title: 'Plain grid', text: null, items: ['A', 'B'].map((title, index) => ({ id: index + 1, icon: null, title, text: `Item ${title}` })) },
-    { id: 16, __component: 'section.media-showcase', variant: 'stacked', title: 'Stored showcase', text: null, media: media(300, 'balcony.png', { width: 1200, height: 630 }), link: null, ratio: '16:9' },
-    { id: 17, __component: 'section.media-showcase', variant: 'stacked', title: 'Plain showcase', text: null, media: media(300, 'balcony.png', { width: 1200, height: 630 }), link: null },
+    { id: 16, __component: 'section.media-showcase', variant: 'stacked', title: 'Stored showcase', text: null, ...newShowcaseFields, media: media(300, 'balcony.png', { width: 1200, height: 630 }), link: null, ratio: '16:9' },
+    { id: 17, __component: 'section.media-showcase', variant: 'stacked', title: 'Plain showcase', text: null, ...newShowcaseFields, media: media(300, 'balcony.png', { width: 1200, height: 630 }), link: null },
     {
       id: 18,
       __component: 'section.logo-cloud',
@@ -596,6 +601,46 @@ const featureFields = {
   localizations: [],
 }
 
+// A media showcase with an eyebrow and bullets, with an icon and without one (bogd3v/micelio-cms#463); the second one is centered
+const showcaseFields = {
+  id: 15,
+  documentId: 'page-showcase-fields',
+  title: 'Showcase fields',
+  slug: 'showcase-fields',
+  locale: 'en',
+  seo: null,
+  sections: [
+    {
+      id: 1,
+      __component: 'section.media-showcase',
+      variant: 'left',
+      iconStyle: 'filled',
+      eyebrow: 'On the balcony',
+      title: 'A balcony in spring',
+      text: 'Lettuce and **basil**.',
+      bullets: [
+        { id: 1, text: 'Four hours of sun', icon: 'heart' },
+        { id: 2, text: 'A little water, often', icon: null },
+      ],
+      media: media(104, 'balcony.png'),
+      link: link('How to start', '/privacy'),
+    },
+    {
+      id: 2,
+      __component: 'section.media-showcase',
+      variant: 'stacked',
+      align: 'center',
+      eyebrow: null,
+      title: 'The same balcony in summer',
+      text: null,
+      bullets: [{ id: 3, text: 'Water twice a day', icon: 'leaf' }, { id: 4, text: 'Shade', icon: null }],
+      media: media(108, 'summer.png'),
+      link: null,
+    },
+  ],
+  localizations: [],
+}
+
 // Plans of both shapes (bogd3v/micelio-cms#469). `Gardener` has a monthly and a yearly price, so the section gets the billing toggle; the CMS still requires `price`,
 // which a plan with `prices` does not show. The showcase has none: its response carries no icon, and its scene is the page of another island's budget
 const planFeature = (id, text, included, icon = null) => ({ id, itemId: null, text, included, icon })
@@ -642,7 +687,7 @@ const planFields = {
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, planFields, wideTable].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, showcaseFields, planFields, wideTable].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its

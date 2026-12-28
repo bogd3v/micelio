@@ -45,7 +45,7 @@ const KINDS = {
 } as const
 
 /** The keys of a section that hold its repeatable items, in the order a block uses them. */
-const ITEM_KEYS = ['items', 'plans', 'logos', 'images'] as const
+const ITEM_KEYS = ['items', 'plans', 'logos', 'images', 'bullets'] as const
 
 const UNSAFE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 const BLOCK_ID = /^[a-z0-9-]{1,64}$/

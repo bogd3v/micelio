@@ -294,8 +294,11 @@ const featureGrid = (variant: FeatureGridSection['variant']): FeatureGridSection
 const mediaShowcase = (variant: MediaShowcaseSection['variant']): MediaShowcaseSection => ({
   __component: 'section.media-showcase',
   variant,
+  // One variant carries the eyebrow and the bullets, so the others keep showing the block without them; the icons are names the specimen draws elsewhere
+  ...(variant === 'stacked' ? { eyebrow: 'On the balcony' } : {}),
   title: 'A balcony in spring',
   html: '<p>Lettuce, basil and <strong>cherry tomatoes</strong>, a few steps from the kitchen.</p>',
+  ...(variant === 'stacked' ? { bullets: [{ text: 'Four hours of sun a day', icon: 'star' }, { text: 'Any container with a hole', icon: 'leaf' }, { text: 'A little water, often' }] } : {}),
   media: media('balcony.svg'),
   link: link('How to start', '/blog'),
 })

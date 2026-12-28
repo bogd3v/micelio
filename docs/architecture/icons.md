@@ -79,6 +79,8 @@ yet; their pages render in the preview frame, where blocks also arrive by messag
 **The icons of a feature grid.** `SectionFeatureGrid.vue` draws the `icon` of an item above its title and the `icon` of a badge before its label, both decorative, and the icon of the item's link beside the title,
 which is the text of that link: `iconPosition: only` reads as `start` there. The `customIcon` of a badge, a brand's own mark (ADR 0021, section 7), is an image and not part of the sprite.
 
+**The icons of a media showcase.** `SectionMediaShowcase.vue` draws the `icon` of a bullet before its text, as decoration, in the `iconStyle` of the section. A bullet without one gets a dot from `section-media-showcase.css`, which is not part of the sprite.
+
 **The marker of a plan's feature.** `SectionPlanFeatures.vue` draws the `icon` of a feature item before its text: the name the editor picked or `check` for a feature the plan has, always `x` for one it lacks.
 `server/schemas/page.ts` writes that name in the response, so the scan above finds it. The icon is decorative; "Included" or "Not included" is text for a screen reader.
 

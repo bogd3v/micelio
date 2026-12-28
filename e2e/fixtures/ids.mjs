@@ -5,6 +5,7 @@
 /** The component of each block with repeatable items, and the field that holds them. */
 export const ITEM_FIELDS = {
   'section.feature-grid': 'items',
+  'section.media-showcase': 'bullets',
   'section.stats': 'items',
   'section.logo-cloud': 'logos',
   'section.testimonials': 'items',

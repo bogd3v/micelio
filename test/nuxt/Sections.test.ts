@@ -602,6 +602,41 @@ describe('media showcase', () => {
     expect(video.get('source').attributes('type')).toBe('video/mp4')
     expect(wrapper.find('picture').exists()).toBe(false)
   })
+
+  // As the page route builds it: the stored section goes through `parseSection`, then is rendered
+  const context = { render: (markdown: string): string => `<p>${markdown}</p>`, siteUrl: 'https://site.test/', mediaOrigins: [] }
+  const stored = (fields: Record<string, unknown>): PageSection => parseSection({
+    __component: 'section.media-showcase', variant: 'left', title: 'A balcony in spring', text: 'Lettuce.', media: image('balcony.png'), link: link('How to start', '/blog'), ...fields,
+  }, context) as unknown as PageSection
+
+  it('a media showcase renders its eyebrow and its bullets with decorative icons', async () => {
+    const bullets = [{ id: 1, itemId: 'b-1', text: 'Four hours of sun', icon: 'sun' }, { id: 2, itemId: null, text: 'A little water', icon: null }]
+    const wrapper = await render(stored({ eyebrow: 'On the balcony', bullets, iconStyle: 'filled', media: image('clip.mp4', { mime: 'video/mp4' }) }))
+    // In reading order: the eyebrow, the title, the text, the list and the link
+    expect([...wrapper.get('.myc-section-head').element.children].map(node => [node.tagName, node.className])).toEqual([
+      ['P', 'myc-eyebrow'], ['H2', 'myc-section-title'], ['DIV', 'myc-section-text'], ['UL', 'myc-section-items'], ['DIV', 'myc-section-actions'],
+    ])
+    expect(wrapper.get('.myc-eyebrow').text()).toBe('On the balcony')
+    const items = wrapper.findAll('ul.myc-section-items > li.myc-section-item')
+    expect(items.map(item => item.text())).toEqual(['Four hours of sun', 'A little water'])
+    const icon = items[0]!.get('svg.myc-icon')
+    expect(icon.attributes('aria-hidden')).toBe('true')
+    expect(icon.attributes('role')).toBeUndefined()
+    expect(icon.get('use').attributes('href')).toBe('#myc-i-sun-filled')
+    expect(items[1]!.find('svg').exists()).toBe(false)
+    // The bullets change nothing of a video: its native controls stay
+    expect(wrapper.get('video').attributes('controls')).toBeDefined()
+    expect(wrapper.get('video').attributes('autoplay')).toBeUndefined()
+  })
+
+  it('a media showcase without the new fields renders as before', async () => {
+    // A block stored before them answers null and an empty list; an older one has neither key
+    for (const fields of [{}, { eyebrow: null, bullets: [] }, { eyebrow: '', bullets: null }]) {
+      const head = (await render(stored(fields))).get('.myc-section-head')
+      expect([...head.element.children].map(node => node.className)).toEqual(['myc-section-title', 'myc-section-text', 'myc-section-actions'])
+      expect(head.find('.myc-eyebrow, ul, li').exists()).toBe(false)
+    }
+  })
 })
 
 describe('stats', () => {

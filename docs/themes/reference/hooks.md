@@ -231,7 +231,7 @@ These appear in every layout variant.
 | `myc-section-text` | Introduction or body text of a section (Markdown, server-rendered). |  |
 | `myc-section-media` | Image, video or poster of a section: the hero image, the showcase media, a scene poster. |  |
 | `myc-section-actions` | Buttons and links of a section (hero, cta, media-showcase). |  |
-| `myc-section-items` | The list of items: features, stats, logos, testimonials, plans, questions, gallery images, posts. |  |
+| `myc-section-items` | The list of items: features, stats, logos, testimonials, plans, questions, gallery images, posts, the bullets of a media showcase. |  |
 | `myc-section-item` | One item of myc-section-items. | `:hover`, `:focus-within` |
 | `myc-section-item-title` | Title of an item: feature title, plan heading. |  |
 | `myc-section-item-text` | Description of an item. |  |

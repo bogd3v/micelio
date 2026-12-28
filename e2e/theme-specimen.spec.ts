@@ -49,6 +49,19 @@ test('the specimen hero shows its badge with a decorative icon, and the full-ble
   await expect(heroes.and(page.locator('[data-variant="full-bleed"]')).locator(':scope > .myc-section-media img')).toBeVisible()
 })
 
+test('the specimen media showcase draws an eyebrow and bullets, and its other variants none', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const showcases = page.locator('.myc-specimen-group[data-section="page-media-showcase"] section.myc-section[data-section="media-showcase"]')
+  await expect(showcases).toHaveCount(3)
+  const stacked = showcases.and(page.locator('[data-variant="stacked"]'))
+  await expect(stacked.locator('.myc-section-head > .myc-eyebrow')).toHaveText('On the balcony')
+  const bullets = stacked.locator('ul.myc-section-items > li.myc-section-item')
+  await expect(bullets).toHaveText(['Four hours of sun a day', 'Any container with a hole', 'A little water, often'])
+  await expect(bullets.locator('svg.myc-icon[aria-hidden="true"]')).toHaveCount(2)
+  await expect(showcases.locator('.myc-eyebrow')).toHaveCount(1)
+  await expect(showcases.locator('.myc-section-items')).toHaveCount(1)
+})
+
 test('the specimen feature grids draw icons, a linked title and badges, and the numbered one its numbers', async ({ page }) => {
   await page.goto('/_theme', { waitUntil: 'networkidle' })
   const grids = page.locator('.myc-specimen-group[data-section="page-feature-grid"] section.myc-section[data-section="feature-grid"]')

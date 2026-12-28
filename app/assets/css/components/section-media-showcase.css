@@ -1,0 +1,48 @@
+/* Media showcase: the media beside the text or above it */
+[data-section="media-showcase"] .myc-section-inner {
+    align-items: center;
+}
+
+@media (min-width: 900px) {
+    [data-section="media-showcase"]:is([data-variant="left"], [data-variant="right"]) .myc-section-inner {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-12);
+    }
+
+    [data-section="media-showcase"][data-variant="right"] .myc-section-media {
+        order: 2;
+    }
+}
+
+/* The bullets: one column under the text, which keeps its start edge when the section is centered */
+[data-section="media-showcase"] .myc-section-items {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    text-align: start;
+}
+
+/* Each opens with its icon, or with a dot of the core in the same place */
+[data-section="media-showcase"] .myc-section-item {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font: var(--text-body);
+    overflow-wrap: anywhere;
+}
+
+[data-section="media-showcase"] .myc-section-item > .myc-icon {
+    flex: none;
+}
+
+[data-section="media-showcase"] .myc-section-item > :only-child {
+    position: relative;
+    padding-inline-start: calc(1em + var(--space-2));
+}
+
+[data-section="media-showcase"] .myc-section-item > :only-child::before {
+    content: "•";
+    position: absolute;
+    inset-inline-start: 0;
+    width: 1em;
+    text-align: center;
+}
