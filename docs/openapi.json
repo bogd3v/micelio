@@ -8041,6 +8041,10 @@
           },
           "secondaryLink": {
             "$ref": "#/components/schemas/PageLink"
+          },
+          "media": {
+            "description": "An illustration, drawn between the text and the links or, in the card and in a banner with the split layout, beside them.",
+            "$ref": "#/components/schemas/PageMedia"
           }
         },
         "required": [
@@ -8049,7 +8053,7 @@
           "title"
         ],
         "additionalProperties": false,
-        "description": "A call to action with up to two links."
+        "description": "A call to action with up to two links and an optional illustration."
       },
       "CtaTarget": {
         "type": "object",
@@ -8117,6 +8121,10 @@
           },
           "secondaryLink": {
             "$ref": "#/components/schemas/PageLink"
+          },
+          "media": {
+            "description": "An illustration, drawn between the text and the links or, in the card and in a banner with the split layout, beside them.",
+            "$ref": "#/components/schemas/PageMedia"
           }
         },
         "required": [

@@ -205,6 +205,19 @@ describe('parseSection', () => {
     expect(parseSection(section('section.media-showcase', { bullets: [{ text: null }] }), context)).toHaveProperty('bullets', undefined)
   })
 
+  it('keeps the media of a cta, and drops an invalid one alone', () => {
+    const parsed = parseSection(section('section.cta', { media: { ...image, alternativeText: 'Pots' } }), context)
+    expect(parsed).toMatchObject({ title: 'Go', media: { url: '/uploads/a.png', alternativeText: 'Pots', width: 800, height: 600, mime: 'image/png' } })
+    expect(parsed).not.toHaveProperty('media.formats')
+    expect(pageSectionSchema.safeParse(parsed).success).toBe(true)
+    // None stored, and a file on an origin the site does not trust: the call to action stays
+    for (const media of [null, { ...image, url: 'https://evil.test/a.png' }]) {
+      const without = parseSection(section('section.cta', { media }), context)
+      expect(without).toMatchObject({ title: 'Go', primaryLink: { url: '/blog' }, media: undefined })
+      expect(pageSectionSchema.safeParse(without).success).toBe(true)
+    }
+  })
+
   it('keeps defaultOpen of a faq item and reads a stored item with none as closed', () => {
     const items = [
       { question: 'Open?', answer: 'Yes.', defaultOpen: true },

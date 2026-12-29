@@ -286,6 +286,7 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
       text: optional(text),
       primaryLink: optional(link),
       secondaryLink: optional(link),
+      media: optional(media),
     }),
     'section.post-list': z.object({
       __component: z.literal('section.post-list'),

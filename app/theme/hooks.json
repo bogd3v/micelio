@@ -177,7 +177,7 @@
     "myc-section-head": "Eyebrow, title and text of a section.",
     "myc-section-title": "Title of a section (a heading).",
     "myc-section-text": "Introduction or body text of a section (Markdown, server-rendered).",
-    "myc-section-media": "Image, video or poster of a section: the hero image, the showcase media, a scene poster.",
+    "myc-section-media": "Image, video or poster of a section: the hero image, the showcase media, the illustration of a call to action, a scene poster.",
     "myc-section-actions": "Buttons and links of a section (hero, cta, media-showcase).",
     "myc-section-items": "The list of items: features, stats, logos, testimonials, plans, questions, gallery images, posts, the bullets of a media showcase.",
     "myc-section-item": { "describes": "One item of myc-section-items.", "states": [":hover", ":focus-within"] },

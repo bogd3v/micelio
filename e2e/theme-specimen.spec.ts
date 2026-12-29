@@ -62,6 +62,14 @@ test('the specimen media showcase draws an eyebrow and bullets, and its other va
   await expect(showcases.locator('.myc-section-items')).toHaveCount(1)
 })
 
+test('the specimen cta card draws its illustration beside its text, and the banner has none', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const calls = page.locator('.myc-specimen-group[data-section="page-cta"] section.myc-section[data-section="cta"]')
+  await expect(calls).toHaveCount(2)
+  await expect(calls.locator('.myc-section-media')).toHaveCount(1)
+  await expect(calls.and(page.locator('[data-variant="card"]')).getByRole('img', { name: 'Specimen spring.svg' })).toBeVisible()
+})
+
 test('the specimen feature grids draw icons, a linked title and badges, and the numbered one its numbers', async ({ page }) => {
   await page.goto('/_theme', { waitUntil: 'networkidle' })
   const grids = page.locator('.myc-specimen-group[data-section="page-feature-grid"] section.myc-section[data-section="feature-grid"]')

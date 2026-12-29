@@ -830,6 +830,38 @@ describe('cta', () => {
     expect(wrapper.get('.myc-section-text').text()).toBe('One pot, one plant.')
     expect(wrapper.get('.myc-section-actions a.myc-btn-primary').attributes('href')).toBe('/blog')
   })
+
+  // As the page route builds it: the stored section goes through `parseSection`, then is rendered
+  const stored = (fields: Record<string, unknown>): PageSection => parseSection({
+    __component: 'section.cta', variant: 'card', title: 'Start this weekend', text: 'One pot, one plant.',
+    primaryLink: { ...link('Read the guide', '/blog'), icon: 'leaf' }, secondaryLink: { ...link('Write to us', 'mailto:garden@example.com'), icon: 'mail', iconPosition: 'end' }, ...fields,
+  }, { render: (markdown: string): string => markdown, siteUrl: 'https://site.test/', mediaOrigins: [] }) as unknown as PageSection
+  const parts = (wrapper: Awaited<ReturnType<typeof render>>): string[] => [...wrapper.get('.myc-section-inner').element.children].map(node => node.className)
+
+  it('a cta renders its media with its alt and both links with their icons', async () => {
+    for (const variant of ['banner', 'card']) {
+      const wrapper = await render(stored({ variant, media: image('balcony.png', { alternativeText: 'A balcony with pots' }) }))
+      // In reading order: the text, the media and the links
+      expect(parts(wrapper)).toEqual(['myc-section-head', 'myc-section-media', 'myc-section-actions'])
+      const img = wrapper.get('.myc-section-media img')
+      expect(img.attributes('alt')).toBe('A balcony with pots')
+      expect(img.attributes('src')).toContain('/uploads/balcony.png')
+      expect(img.attributes('loading')).toBe('lazy')
+      expect(wrapper.findAll('.myc-section-actions a').map(item => [item.text(), item.attributes('href'), item.get('use').attributes('href')])).toEqual([
+        ['Read the guide→', '/blog', '#myc-i-leaf'], ['Write to us', 'mailto:garden@example.com', '#myc-i-mail'],
+      ])
+    }
+  })
+
+  it('a cta without media renders as before', async () => {
+    // A block stored before the field answers null; an older CMS has no key
+    for (const fields of [{}, { media: null }]) {
+      const wrapper = await render(stored(fields))
+      expect(parts(wrapper)).toEqual(['myc-section-head', 'myc-section-actions'])
+      expect(wrapper.find('.myc-section-media, img, picture').exists()).toBe(false)
+      expect(wrapper.findAll('.myc-section-actions a').map(item => item.text())).toEqual(['Read the guide→', 'Write to us'])
+    }
+  })
 })
 
 describe('post list', () => {

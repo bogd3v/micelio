@@ -1183,6 +1183,7 @@ describe('/api/pages/[slug]', () => {
             'section.logo-cloud': { populate: { logos: { populate: { image: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } } } },
             'section.testimonials': { populate: { items: { populate: { avatar: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } } } },
             'section.pricing': { populate: { plans: { populate: { link: 'true', featureItems: 'true', prices: 'true' } } } },
+            'section.cta': { populate: { primaryLink: 'true', secondaryLink: 'true', media: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } },
             'section.post-list': { populate: { category: { fields: ['slug'] }, tag: { fields: ['slug'] } } },
             'section.gallery': { populate: { images: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } },
             'section.scene': { populate: { model: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] }, poster: { fields: ['url', 'alternativeText', 'width', 'height', 'mime'] } } },
