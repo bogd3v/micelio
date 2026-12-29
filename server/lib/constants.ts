@@ -31,7 +31,7 @@ const LOGO_CLOUD = { logos: { populate: { image: PAGE_MEDIA } } }
 const TESTIMONIALS = { items: { populate: { avatar: PAGE_MEDIA, logo: PAGE_MEDIA } } }
 /** Both shapes of a plan: `featureItems` and `prices` are lists of components, asked for by name; the old `features`, `price` and `period` are scalars and come with the plan. */
 const PRICING = { plans: { populate: { link: true, featureItems: true, prices: true } } }
-const CTA = { primaryLink: true, secondaryLink: true }
+const CTA = { primaryLink: true, secondaryLink: true, media: PAGE_MEDIA }
 const POST_LIST = { category: { fields: ['slug'] }, tag: { fields: ['slug'] } }
 const GALLERY = { images: PAGE_MEDIA, items: { populate: { file: PAGE_MEDIA, credit: true } } }
 /** The gallery of an article's or the About page's zone: `items` with their credits, and the `images` of the shape stored before them. */
@@ -72,7 +72,7 @@ const REUSABLE_BLOCK_FRAGMENTS = {
  * It names both text components, `section.rich-text` and `shared.rich-text` (`prose`), `shared.code` (`code`) and `shared.table` (`table`): a fragment populate returns only the components it names, and the CMS keeps `section.rich-text` in the zone for one release.
  * Each block that may be a member of a group asks for its `group` key, and `section.reusable` for its `group` and the document id of the reusable block it references (ADR 0022): the target is read apart, published and in the page's locale (`readReusableTargets`, `server/utils/reusableTargets.ts`). A CMS without these components (`micelio-cms` before 0.10) answers `400`.
  * The `customIcon` of a feature's badge is three levels under the zone, which `micelio-cms` accepts from 0.11 (bogd3v/micelio-cms#581); an older one answers `400`.
- * So does a CMS without the `bullets` of a media showcase (bogd3v/micelio-cms#463).
+ * So does a CMS without the `bullets` of a media showcase (bogd3v/micelio-cms#463) or the `media` of a call to action (bogd3v/micelio-cms#470).
  */
 export const PAGE_POPULATE = {
   seo: { populate: { metaImage: PAGE_MEDIA } },

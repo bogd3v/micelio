@@ -131,6 +131,7 @@ function showcaseSections(es, landing) {
       text: t('One pot, one plant.', 'Una maceta, una planta.'),
       primaryLink: link(t('Read the guide', 'Leer la guía'), blog),
       secondaryLink: null,
+      media: null,
     },
     {
       id: 10,
@@ -323,7 +324,7 @@ const composition = {
     { id: 1, __component: 'section.hero', variant: 'centered', title: 'A band', text: null, primaryLink: null, secondaryLink: null, media: null, group: { id: 1, groupId: 'band-1', tone: 'accent' } },
     { id: 2, __component: 'section.stats', variant: 'row', title: 'In the same band', items: [{ id: 1, value: '3', label: 'members' }], group: { id: 2, groupId: 'band-1', tone: 'accent' } },
     { id: 3, __component: 'section.reusable', reusableBlock: { id: 31, documentId: 'reusable-newsletter' }, group: { id: 3, groupId: 'band-1', tone: 'accent' } },
-    { id: 4, __component: 'section.cta', variant: 'card', title: 'Outside any band', text: null, primaryLink: null, secondaryLink: null, group: null },
+    { id: 4, __component: 'section.cta', variant: 'card', title: 'Outside any band', text: null, primaryLink: null, secondaryLink: null, media: null, group: null },
     { id: 5, __component: 'section.reusable', reusableBlock: { id: 32, documentId: 'reusable-announcement' }, group: null },
     { id: 6, __component: 'section.reusable', reusableBlock: null },
   ],
@@ -346,8 +347,8 @@ const valueBlocks = {
   'testimonials-wall': (title, o) => ({ __component: 'section.testimonials', variant: 'grid', title, items: ['A', 'B', 'C', 'D', 'E', 'F'].map((author, index) => ({ id: index + 1, quote: `Quote ${author}`, author, role: null, avatar: null, sourceUrl: 'https://garden.example.com/letters/1', logo: null, rating: 5 })), ...o }),
   'pricing': (title, o) => ({ __component: 'section.pricing', variant: 'cards', title, text: null, plans: ['A', 'B', 'C', 'D'].map((name, index) => ({ id: index + 1, name, price: '$5', period: null, features: 'One\nTwo', recommended: false, link: null })), ...o }),
   'faq': (title, o) => ({ __component: 'section.faq', variant: 'list', title, items: [{ id: 1, question: 'Why?', answer: 'Because.', defaultOpen: false }], ...o }),
-  'cta-card': (title, o) => ({ __component: 'section.cta', variant: 'card', title, text: 'Text of the call.', primaryLink: link('Go', '/'), secondaryLink: null, ...o }),
-  'cta-banner': (title, o) => ({ __component: 'section.cta', variant: 'banner', title, text: 'Text of the call.', primaryLink: link('Go', '/'), secondaryLink: null, ...o }),
+  'cta-card': (title, o) => ({ __component: 'section.cta', variant: 'card', title, text: 'Text of the call.', primaryLink: link('Go', '/'), secondaryLink: null, media: null, ...o }),
+  'cta-banner': (title, o) => ({ __component: 'section.cta', variant: 'banner', title, text: 'Text of the call.', primaryLink: link('Go', '/'), secondaryLink: null, media: null, ...o }),
   'post-list': (title, o) => ({ __component: 'section.post-list', variant: 'cards', title, category: { id: 21, documentId: 'cat-software', slug: 'software' }, tag: null, count: 2, ...o }),
   'newsletter': (title, o) => ({ __component: 'section.newsletter', variant: 'card', title, text: 'Text of the form.', buttonLabel: 'Subscribe', ...o }),
   'newsletter-inline': (title, o) => ({ __component: 'section.newsletter', variant: 'inline', title, text: 'Text of the form.', buttonLabel: 'Subscribe', ...o }),
@@ -455,7 +456,7 @@ const blockOptions = {
       columns: '3',
       items: [{ id: 1, value: '4 h', label: 'of sun' }, { id: 2, value: '12', label: 'pots' }, { id: 3, value: '3', label: 'seasons' }],
     },
-    { id: 5, __component: 'section.cta', variant: 'card', title: 'Raised card', text: null, primaryLink: null, secondaryLink: null, tone: 'raised', layout: 'stacked' },
+    { id: 5, __component: 'section.cta', variant: 'card', title: 'Raised card', text: null, primaryLink: null, secondaryLink: null, media: null, tone: 'raised', layout: 'stacked' },
     {
       id: 6,
       __component: 'section.media-showcase',
@@ -547,6 +548,7 @@ const linkFields = {
       text: null,
       primaryLink: link('Download robots.txt', '/robots.txt', { download: true }),
       secondaryLink: null,
+      media: null,
     },
   ],
   localizations: [],
@@ -570,6 +572,7 @@ const linkFieldsFilled = {
       iconStyle: 'filled',
       primaryLink: link('Read the notes', '/privacy', { icon: 'heart' }),
       secondaryLink: null,
+      media: null,
     },
   ],
   localizations: [],
@@ -641,6 +644,25 @@ const showcaseFields = {
   localizations: [],
 }
 
+// Calls to action with an illustration (bogd3v/micelio-cms#470): the two variants, both laid out as a split (the card centered too), and a card without one
+const callLinks = { primaryLink: link('Read the notes', '/privacy', { icon: 'leaf' }), secondaryLink: link('Micelio', 'https://github.com/bogd3v/micelio', { icon: 'heart', iconPosition: 'end', external: true }) }
+const ctaFields = {
+  id: 16,
+  documentId: 'page-cta-fields',
+  title: 'Call fields',
+  slug: 'cta-fields',
+  locale: 'en',
+  seo: null,
+  sections: [
+    { id: 1, __component: 'section.cta', variant: 'card', title: 'A card', text: 'One pot, one plant.', ...callLinks, media: media(104, 'balcony.png', { alternativeText: 'A balcony with pots' }) },
+    { id: 2, __component: 'section.cta', variant: 'banner', title: 'A banner', text: 'One pot, one plant.', ...callLinks, media: media(108, 'summer.png') },
+    { id: 3, __component: 'section.cta', variant: 'card', layout: 'split', align: 'center', title: 'A split card', text: 'One pot, one plant.', ...callLinks, media: media(108, 'summer.png') },
+    { id: 4, __component: 'section.cta', variant: 'card', title: 'No illustration', text: 'One pot, one plant.', ...callLinks, media: null },
+    { id: 5, __component: 'section.cta', variant: 'banner', layout: 'split', title: 'A split banner', text: 'One pot, one plant.', ...callLinks, media: media(108, 'summer.png') },
+  ],
+  localizations: [],
+}
+
 // Plans of both shapes (bogd3v/micelio-cms#469). `Gardener` has a monthly and a yearly price, so the section gets the billing toggle; the CMS still requires `price`,
 // which a plan with `prices` does not show. The showcase has none: its response carries no icon, and its scene is the page of another island's budget
 const planFeature = (id, text, included, icon = null) => ({ id, itemId: null, text, included, icon })
@@ -687,14 +709,14 @@ const planFields = {
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, showcaseFields, planFields, wideTable].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, showcaseFields, planFields, ctaFields, wideTable].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its
 // reference draws nothing. Each holds one block in its `blocks` zone, with no `group` key (the reference holds it).
 const reusableBlocks = [
   { id: 31, documentId: 'reusable-newsletter', name: 'Newsletter band', locale: 'en', blocks: [{ id: 1, __component: 'section.newsletter', variant: 'card', title: 'A reusable newsletter', text: 'Drawn from its reusable block.', buttonLabel: 'Subscribe', group: null }] },
-  { id: 33, documentId: 'reusable-announcement', name: 'Announcement', locale: 'es', blocks: [{ id: 1, __component: 'section.cta', variant: 'banner', title: 'Un anuncio', text: null, primaryLink: null, secondaryLink: null, group: null }] },
+  { id: 33, documentId: 'reusable-announcement', name: 'Announcement', locale: 'es', blocks: [{ id: 1, __component: 'section.cta', variant: 'banner', title: 'Un anuncio', text: null, primaryLink: null, secondaryLink: null, media: null, group: null }] },
 ].map(entry => ({ ...entry, blocks: withIds(entry.blocks, entry.documentId) }))
 
 /** Answers GET /api/reusable-blocks like Strapi: the published entries of `filters[documentId][$in]` in `locale`, one page of `pagination[pageSize]`. */

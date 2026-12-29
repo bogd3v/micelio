@@ -324,7 +324,8 @@ const ctaSchema = responseSchema<CtaSection>()(
     text: z.string().optional(),
     primaryLink: pageLinkSchema.optional(),
     secondaryLink: pageLinkSchema.optional(),
-  }).meta({ id: 'CtaSection', description: 'A call to action with up to two links.' }),
+    media: pageMediaSchema.optional().meta({ description: 'An illustration, drawn between the text and the links or, in the card and in a banner with the split layout, beside them.' }),
+  }).meta({ id: 'CtaSection', description: 'A call to action with up to two links and an optional illustration.' }),
 )
 
 const postListSchema = responseSchema<PostListSection>()(

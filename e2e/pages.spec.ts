@@ -237,6 +237,38 @@ test('/showcase-fields draws the eyebrow and the bullets of a media showcase', a
   expect(Object.keys(body.iconSymbols ?? {}).sort()).toEqual(ids)
 })
 
+test('/cta-fields draws the illustration of a call to action beside its text or between its text and its links', async ({ page }) => {
+  await page.goto('/cta-fields', { waitUntil: 'networkidle' })
+  const boxes = (title: string) => page.locator('[data-section="cta"]', { has: page.getByRole('heading', { name: title, exact: true }) }).evaluate(root =>
+    ['.myc-section-head', '.myc-section-media', '.myc-section-actions'].map((selector) => {
+      const box = root.querySelector(selector)?.getBoundingClientRect()
+      return { x: Math.round(box?.x ?? -1), right: Math.round(box?.right ?? -1), y: Math.round(box?.y ?? -1), bottom: Math.round(box?.bottom ?? -1) }
+    }))
+  await expect(page.getByRole('img', { name: 'A balcony with pots' })).toBeVisible()
+  for (const title of ['A card', 'A split card', 'A split banner']) {
+    const [head, media, actions] = await boxes(title)
+    expect(media!.x, title).toBeGreaterThanOrEqual(head!.right)
+    expect(media!.x, title).toBeGreaterThanOrEqual(actions!.right)
+    // The links follow the text, however tall the illustration is
+    expect(actions!.y - head!.bottom, title).toBeGreaterThanOrEqual(0)
+    expect(actions!.y - head!.bottom, title).toBeLessThanOrEqual(48)
+  }
+  const [head, media, actions] = await boxes('A banner')
+  expect(media!.y).toBeGreaterThanOrEqual(head!.bottom)
+  expect(actions!.y).toBeGreaterThanOrEqual(media!.bottom)
+  expect(Math.abs((media!.x + media!.right) - (head!.x + head!.right))).toBeLessThanOrEqual(2)
+  expect((await boxes('No illustration'))[1]!.x).toBe(-1)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const title of ['A card', 'A banner', 'A split card', 'A split banner']) {
+    const [top, middle, bottom] = await boxes(title)
+    expect(middle!.y, title).toBeGreaterThanOrEqual(top!.bottom)
+    expect(bottom!.y, title).toBeGreaterThanOrEqual(middle!.bottom)
+  }
+  const { violations } = await new AxeBuilder({ page }).include('[data-section="cta"]').analyze()
+  expect(violations).toEqual([])
+})
+
 // bogd3v/micelio-cms#469: a plan of each shape; the plan with a monthly and a yearly price brings the billing toggle, whose island loads near the viewport
 test('/plan-fields draws both shapes of a plan and switches between the monthly and the yearly price', async ({ page, request }) => {
   await page.goto('/plan-fields', { waitUntil: 'networkidle' })

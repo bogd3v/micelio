@@ -25,7 +25,12 @@
         grid-area: 1 / 2 / span 2;
     }
 
-    [data-section="cta"][data-layout="split"] .myc-section-inner > .myc-section-actions {
+    /* The links of a cta take the second column, unless its illustration is there: then they follow the text */
+    [data-section="cta"][data-layout="split"] .myc-section-actions {
+        justify-content: start;
+    }
+
+    [data-section="cta"][data-layout="split"] .myc-section-inner > .myc-section-head + .myc-section-actions {
         grid-area: 1 / 2;
         justify-content: end;
     }

@@ -403,7 +403,7 @@ export interface FaqSection extends SectionBase<'faq'>, SectionGroupFields, Sect
 }
 
 /**
- * A call to action with up to two links, `section.cta`.
+ * A call to action with up to two links and an optional illustration, `section.cta`.
  *
  * @public
  */
@@ -413,6 +413,8 @@ export interface CtaSection extends SectionBase<'cta'>, SectionGroupFields, Sect
   text?: string
   primaryLink?: PageLink
   secondaryLink?: PageLink
+  /** An illustration, drawn between the text and the links or, in the card and in a banner with the split layout, beside them. */
+  media?: PageMedia
 }
 
 /**

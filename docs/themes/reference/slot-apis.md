@@ -762,7 +762,7 @@ export interface SubscribeRequest {
 | `PricingSection` | interface | Plans as cards or as a comparison table, `section.pricing`. |
 | `FaqItem` | interface | One question of a `FaqSection`, `section.faq-item`. |
 | `FaqSection` | interface | A list of questions and answers, `section.faq`. |
-| `CtaSection` | interface | A call to action with up to two links, `section.cta`. |
+| `CtaSection` | interface | A call to action with up to two links and an optional illustration, `section.cta`. |
 | `PostListSection` | interface | A list of published posts, optionally filtered by a category or a tag, `section.post-list`. |
 | `NewsletterSection` | interface | The newsletter sign-up form, `section.newsletter`. |
 | `RichTextSection` | interface | A text block written in Markdown, `section.rich-text`. |
@@ -1083,6 +1083,22 @@ export interface FaqItem {
   html: string
   /** The item is open when the page loads (`<details open>`); the server always sends it, a block built by hand may leave it out. */
   defaultOpen?: boolean
+}
+```
+
+#### `CtaSection`
+
+A call to action with up to two links and an optional illustration, `section.cta`.
+
+```ts
+export interface CtaSection extends SectionBase<'cta'>, SectionGroupFields, SectionHeadFields, BlockOptions<'section.cta'> {
+  variant: 'banner' | 'card'
+  title: string
+  text?: string
+  primaryLink?: PageLink
+  secondaryLink?: PageLink
+  /** An illustration, drawn between the text and the links or, in the card and in a banner with the split layout, beside them. */
+  media?: PageMedia
 }
 ```
 

@@ -333,6 +333,8 @@ const cta = (variant: CtaSection['variant']): CtaSection => ({
     : {
         primaryLink: link('Write to us', 'mailto:garden@example.com', { icon: 'mail', iconPosition: 'only' }),
         secondaryLink: link('Download robots.txt', '/robots.txt', { download: true }),
+        // One variant carries the illustration, so the other keeps showing the block without it. Flat enough to leave the card as tall as its text, so the groups below do not move
+        media: media('spring.svg', { width: 1210, height: 550 }),
       }),
 })
 const postList = (variant: PostListSection['variant']): PostListSection => ({ __component: 'section.post-list', variant, title: 'From the garden', count: 3, posts: POSTS.slice(0, 3) })
