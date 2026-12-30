@@ -53,9 +53,12 @@ export function servedImages(buildTheme: { id: string, dir: string }, themes: re
  */
 function setupImages(ctx: ThemeContext): void {
   const { nuxt } = ctx
+  // `nuxt prepare` and type checks serve nothing
+  if (nuxt.options._prepare) return
   const served = servedImages(ctx, discoverThemes(ctx.roots))
   if (served.length === 0) return
-  const publicRoot = join(nuxt.options.buildDir, 'micelio/public')
+  // One folder per build id: Vitest and knip load Nuxt in the build folder of `nuxt build`, with another theme and without its lock
+  const publicRoot = join(nuxt.options.buildDir, 'micelio/public', nuxt.options.buildId)
 
   function copyImages(only?: string): void {
     for (const { id, source, url } of served) {
@@ -96,7 +99,7 @@ function setupImages(ctx: ThemeContext): void {
  * @remarks
  * `images/` is served at `/theme/images/`, and the images of every other theme whose slots are compiled in at
  * `/theme/<id>/images/`, copied under `micelio/` in the build folder with the `STATIC_CSP` header, because IPX reads
- * public directories. A missing folder is skipped. The fonts are files of the theme's store entry, served at `/_t/<digest>/fonts/`. The theme's messages are compiled when it is installed and reach the pages from the store.
+ * public directories. Each build has a folder of its own there, by build id; `nuxt prepare` and type checks copy nothing. A missing folder is skipped. The fonts are files of the theme's store entry, served at `/_t/<digest>/fonts/`. The theme's messages are compiled when it is installed and reach the pages from the store.
  * Images are copied again when they change in dev.
  *
  * @throws `Error` when a file in `images/` is a symlink, or when `@nuxt/image` was set up before this module
