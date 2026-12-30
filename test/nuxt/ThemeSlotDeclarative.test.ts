@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { createSSRApp, h } from 'vue'
+import { createSSRApp, h, toRaw } from 'vue'
 import type { App, Component, VNode } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import ThemeDivider from '~/theme/slots/ThemeDivider'
@@ -14,6 +14,9 @@ import ThemeMark from '~/theme/slots/ThemeMark'
 import ThemeProgressMarker from '~/theme/slots/ThemeProgressMarker'
 import ThemeSupportArt from '~/theme/slots/ThemeSupportArt'
 import type { ThemeData } from '~/interfaces'
+import { useThemeData } from '~/composables/useThemeData'
+import { readDrawings, writeDrawings } from '~/theme/drawingData'
+import type { ThemeDrawings } from '~/theme/drawingData'
 import { parseSlotSvg } from '../../modules/theme/slot-svg'
 import type { SlotSvgElement } from '../../modules/theme/types'
 import { setThemeData } from './themeData'
@@ -22,7 +25,7 @@ import { setThemeData } from './themeData'
 
 const FIXTURE = join(process.cwd(), 'test/fixtures/declarative-slots')
 const SVG = 'http://www.w3.org/2000/svg'
-type Drawings = NonNullable<ThemeData['declarativeSlots']>
+type Drawings = ThemeDrawings
 
 /** The tree of a drawing, as the install stores it. */
 function treeOf(source: string | Uint8Array): SlotSvgElement {
@@ -46,7 +49,7 @@ const DRAWINGS: Drawings = {
 }
 
 function activate(declarativeSlots: Drawings = DRAWINGS, changes: Partial<ThemeData> = {}): void {
-  setThemeData({ id: 'declarative-slots', declarativeSlots, ...changes })
+  setThemeData({ id: 'declarative-slots', declarativeSlots: writeDrawings(declarativeSlots), ...changes })
 }
 
 /** An app of its own, on the Nuxt app the test runs in, for a server render and its hydration. */
@@ -173,6 +176,35 @@ describe('a declarative slot', () => {
     // The same check sees a mismatch when there is one
     hydrate(html.replace('M0 0', 'M1 1'))
     expect([...warn.mock.calls, ...error.mock.calls].flat().join(' ')).toContain('Hydration')
+  })
+
+  it('reads the drawings once for all the slots of a page', async () => {
+    activate()
+    const written = useThemeData().declarativeSlots
+    const parse = vi.spyOn(JSON, 'parse')
+    const reads = (text: string | undefined): number => parse.mock.calls.filter(([read]) => read === text).length
+    for (const _view of ['first', 'second']) expect((await mountSuspended({ render: page })).findAll('[data-slot] > svg')).toHaveLength(6)
+    expect(reads(written)).toBe(1)
+    // Another theme is another object: its own string is read, and its drawing is the one shown
+    activate({ ThemeHero: { 'slots/ThemeHero.svg': treeOf(`<svg xmlns="${SVG}" viewBox="0 0 7 7"/>`) } })
+    const other = useThemeData().declarativeSlots
+    expect((await mountSuspended(ThemeHero)).find('svg').attributes('viewBox')).toBe('0 0 7 7')
+    expect([reads(written), reads(other)]).toEqual([1, 1])
+  })
+
+  it('leaves the parsed trees as they were after drawing a page', async () => {
+    // Every slot, with ids, references and Windows line breaks: what the render rewrites on the way to the page
+    const labelled = treeOf(`<svg xmlns="${SVG}" viewBox="0 0 10 10" aria-labelledby="name"><title id="name">One\r\ntwo</title><path d="M0 0\r\nL9 9"/></svg>`)
+    activate({ ...DRAWINGS, ...THREE, ...MARK, ThemeDivider: { 'slots/ThemeDivider.svg': labelled } })
+    // The object the slots read from, not its reactive proxy: the trees they draw
+    const data = toRaw(useThemeData())
+    const trees = readDrawings(data)!
+    const before = structuredClone(trees)
+    const render = (): VNode => h('div', [page(), h(ThemeMark as Component, { size: 30 }), h(ThemeIllustration as Component, { category: 'garden', color: 'var(--category-1)' })])
+    expect((await mountSuspended({ render })).findAll('[data-slot] > svg')).toHaveLength(8)
+    await renderToString(siteAppOf(render))
+    expect(readDrawings(data)).toBe(trees)
+    expect(trees).toStrictEqual(before)
   })
 
   it('draws the progress marker in the core\'s track: the drawing, an empty myc-progress-marker for CSS alone, and nothing without files', async () => {

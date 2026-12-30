@@ -1,6 +1,5 @@
 import type { AccentColors } from './site'
 import type { MarkForm } from '../../modules/theme/constants'
-import type { SlotSvgElement } from '../../modules/theme/types'
 
 /**
  * A mode id declared by the active theme (`light` | `dark` in the starter).
@@ -45,11 +44,11 @@ export interface ThemeData {
   /** Whether the entry ships `sections.css`, which the page sections link (`/_t/<digest>/sections.css`). */
   sections: boolean
   /**
-   * The slots the theme fills with files (ADR 0005, section 4, amendment of 2026-12-01): for each, its drawings by package path (`slots/ThemeHero.compact.svg`). A `ThemeProgressMarker` drawn by its CSS alone has none.
+   * The slots the theme fills with files (ADR 0005, section 4, amendment of 2026-12-01): for each, its drawings by package path (`slots/ThemeHero.compact.svg`), as one JSON string that `writeDrawings` writes and `readDrawings` reads (`app/theme/drawingData.ts`). A `ThemeProgressMarker` drawn by its CSS alone has none.
    *
    * @defaultValue no slot is drawn
    */
-  declarativeSlots?: Partial<Record<DrawnSlot, Record<string, SlotSvgElement>>>
+  declarativeSlots?: string
   /**
    * What a declarative `ThemeMark` shows: `mark` of `theme.json`.
    *

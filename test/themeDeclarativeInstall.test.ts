@@ -19,6 +19,7 @@ import { MAX_SLOT_SVG_DEPTH, declarativeSlotOf, parseSlotSvg } from '../modules/
 import { discoverThemes } from '../modules/theme/themes'
 import type { SlotSvgElement } from '../modules/theme/types'
 import { themeDataOf } from '../server/lib/themeData'
+import { readDrawings } from '../app/theme/drawingData'
 import { packageOf as rawPackage } from './fixtures/tar'
 
 // The install of a theme that fills its slots with files (bogd3v/micelio#1027; ADR 0005, section 4, amendment of 2026-12-01, point 4):
@@ -147,8 +148,9 @@ describe('installing a theme with declarative slots', () => {
     const entry = (await loadEntry(store, digest))!
     const data = themeDataOf(parseRuntime(entry.files.get('runtime.json')!, digest))
     expect(data).toMatchObject({ id: 'declarative-slots', digest })
-    expect(Object.keys(data.declarativeSlots!).sort()).toEqual(['ThemeDivider', 'ThemeEmptyState', 'ThemeHero', 'ThemeIllustration', 'ThemeMark', 'ThemeProgressMarker', 'ThemeSupportArt'])
-    expect(Object.assign({}, ...Object.values(data.declarativeSlots!))).toEqual(treesOf(FIXTURE))
+    const drawings = readDrawings(data)!
+    expect(Object.keys(drawings).sort()).toEqual(['ThemeDivider', 'ThemeEmptyState', 'ThemeHero', 'ThemeIllustration', 'ThemeMark', 'ThemeProgressMarker', 'ThemeSupportArt'])
+    expect(Object.assign({}, ...Object.values(drawings))).toEqual(treesOf(FIXTURE))
   })
 
   it('stores the mark of theme.json, and refuses a stored one outside the three values', async () => {
