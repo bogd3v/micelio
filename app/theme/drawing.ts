@@ -66,7 +66,7 @@ function drawSized(slot: string, drawings: Record<string, SlotSvgElement>, { siz
  * with no file is drawn by its CSS, on an empty `myc-progress-marker`. `ThemeMark` takes `data-context` and `--myc-slot-size`, and
  * `ThemeIllustration` `data-category`, `data-index`, `--myc-slot-size` and `--myc-slot-color`; their props are not attributes of the page.
  *
- * @param drawings - The trees of the slot by package path, as `ThemeData.declarativeSlots` holds them.
+ * @param drawings - The trees of the slot by package path, as `readDrawings` gives them. They are shared: never changed.
  * @param attrs - What the caller passes: the slot's props, its class and its style.
  * @param prefix - Set before every `id` of the drawing and every reference to one; unique to the rendered instance.
  * @param siteName - For `ThemeMark`: the site name, written as text beside the symbol or in its place.

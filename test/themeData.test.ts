@@ -1,5 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readDrawings } from '../app/theme/drawingData'
 import { themeDataOf, themeMessagesOf } from '../server/lib/themeData'
+import { parseSlotSvg } from '../modules/theme/slot-svg'
+import type { SlotSvgElement } from '../modules/theme/types'
 import type { RuntimeData } from '../modules/theme/install/types'
 
 const RUNTIME = {
@@ -21,6 +26,13 @@ const RUNTIME = {
   slotFiles: { 'slots/ThemeHero.svg': { slot: 'ThemeHero', bytes: 120 } },
 } as unknown as RuntimeData
 
+/** The tree of a drawing, as the install stores it. */
+function treeOf(source: Uint8Array): SlotSvgElement {
+  const result = parseSlotSvg(source, 'slots/test.svg')
+  if (!result.ok) throw new Error(result.failure.message)
+  return result.tree
+}
+
 describe('themeDataOf', () => {
   it('keeps what a page needs and leaves the palette, the messages and the fonts on the server', () => {
     const data = themeDataOf(RUNTIME)
@@ -29,10 +41,43 @@ describe('themeDataOf', () => {
   })
 
   it('gives the page the drawings of every slot the theme draws, the mark and the illustrations among them, and its mark', () => {
-    expect(themeDataOf(RUNTIME).declarativeSlots).toEqual(RUNTIME.declarativeSlots)
+    expect(readDrawings(themeDataOf(RUNTIME))).toEqual(RUNTIME.declarativeSlots)
     expect(themeDataOf({ ...RUNTIME, declarativeSlots: {} })).not.toHaveProperty('declarativeSlots')
     expect(themeDataOf({ ...RUNTIME, mark: 'name' }).mark).toBe('name')
     expect(themeDataOf(RUNTIME)).not.toHaveProperty('mark')
+  })
+
+  it('writes the drawings as one string that reads back as the same trees', () => {
+    const slots = join(process.cwd(), 'test/fixtures/declarative-slots/slots')
+    const files = readdirSync(slots, { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.svg')).sort()
+    expect(files).toHaveLength(9)
+    const drawings: Partial<Record<string, Record<string, SlotSvgElement>>> = {}
+    for (const file of files) {
+      // `ThemeHero.compact.svg` and `ThemeIllustration/2.svg` belong to the slot their path starts with
+      const slot = file.split(/[./]/)[0]!
+      drawings[slot] = { ...drawings[slot], [`slots/${file}`]: treeOf(new Uint8Array(readFileSync(join(slots, file)))) }
+    }
+    const title = 'A "hill" and a \'tree\'\n</script>'
+    drawings.ThemeDivider = {
+      'slots/ThemeDivider.svg': {
+        name: 'svg',
+        attributes: { viewBox: '0 0 1 1' },
+        children: [
+          { name: 'title', attributes: {}, children: [title] },
+          // A text that looks like the form the string writes an element in stays a text
+          { name: 'desc', attributes: { id: 'more' }, children: ['One\r\ntwo ["g",{}]'] },
+          { name: 'g', attributes: {}, children: [] },
+        ],
+      },
+    }
+    drawings.ThemeProgressMarker = {}
+    const data = themeDataOf({ ...RUNTIME, declarativeSlots: drawings })
+    expect(data.declarativeSlots).toBeTypeOf('string')
+    expect(data.declarativeSlots).toContain(`["title",{},${JSON.stringify(title)}]`)
+    const read = readDrawings(data)
+    expect(read).toEqual(drawings)
+    // A second call reads nothing again
+    expect(readDrawings(data)).toBe(read)
   })
 
   it('says whether the entry has section styles', () => {

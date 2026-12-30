@@ -132,8 +132,8 @@ for (const forcedColors of ['none', 'active'] as const) {
 // The photo behind a control of the slider can be any: painted white, black and the middle gray that is the worst case for a ring of one tone
 const PHOTOS = { white: 'brightness(0) invert(1)', black: 'brightness(0)', gray: 'brightness(0) invert(0.46)' }
 
-/** The pixels of two captures of the same size that differ by a contrast of 3:1 or more: all of them, and those within 4 px of each side. */
-async function contrastingPixels(page: Page, before: string, after: string) {
+/** The pixels of two captures of the same size that differ by a contrast of 3:1 or more: their indexes, row by row, and the size. */
+async function contrastingPositions(page: Page, before: string, after: string) {
   return page.evaluate(async ([first, second]) => {
     async function read(png: string): Promise<ImageData> {
       const bytes = Uint8Array.from(atob(png), character => character.charCodeAt(0))
@@ -151,19 +151,28 @@ async function contrastingPixels(page: Page, before: string, after: string) {
       return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!
     }
     const [one, two] = [await read(first!), await read(second!)]
-    const count = { total: 0, top: 0, bottom: 0, left: 0, right: 0 }
+    const changed: number[] = []
     for (let index = 0; index < one.data.length; index += 4) {
       const [high, low] = [luminance(one.data, index), luminance(two.data, index)].sort((a, b) => b - a)
-      if ((high! + 0.05) / (low! + 0.05) < 3) continue
-      const [x, y] = [(index / 4) % one.width, Math.floor(index / 4 / one.width)]
-      count.total++
-      if (y < 4) count.top++
-      if (y >= one.height - 4) count.bottom++
-      if (x < 4) count.left++
-      if (x >= one.width - 4) count.right++
+      if ((high! + 0.05) / (low! + 0.05) >= 3) changed.push(index / 4)
     }
-    return count
+    return { width: one.width, height: one.height, changed }
   }, [before, after])
+}
+
+/** The pixels of two captures of the same size that differ by a contrast of 3:1 or more: all of them, and those within 4 px of each side. */
+async function contrastingPixels(page: Page, before: string, after: string) {
+  const { width, height, changed } = await contrastingPositions(page, before, after)
+  const count = { total: 0, top: 0, bottom: 0, left: 0, right: 0 }
+  for (const position of changed) {
+    const [x, y] = [position % width, Math.floor(position / width)]
+    count.total++
+    if (y < 4) count.top++
+    if (y >= height - 4) count.bottom++
+    if (x < 4) count.left++
+    if (x >= width - 4) count.right++
+  }
+  return count
 }
 
 /**
@@ -219,4 +228,75 @@ test('the slider shows a focus indicator of 3:1 on any photo (forced colors none
 
 test('the slider shows a focus indicator of 3:1 on any photo (forced colors active)', async ({ page }) => {
   await expectSliderFocus(page, 'active')
+})
+
+// The field has the focus from the moment the palette opens, and its caret blinks: a capture hides the caret, so only an indicator counts
+async function expectPaletteFieldFocus(page: Page, forcedColors: 'none' | 'active'): Promise<void> {
+  await page.emulateMedia({ forcedColors })
+  await page.addInitScript(key => localStorage.setItem(key, '1'), PRIVACY_NOTICE_STORAGE_KEY)
+  await openPage(page, PAGES.find(item => item.name === 'blog')!)
+  await page.keyboard.press('Control+k')
+  const field = page.locator('dialog.myc-palette .myc-palette-input')
+  await expect(field).toBeFocused()
+  const { total, box } = await focusChange(page, field, field, 8)
+  // One long side of the field at a width of 2 px
+  expect(total).toBeGreaterThanOrEqual(2 * Math.round(box.width))
+}
+
+test('the field of the search palette shows its focus (forced colors none)', async ({ page }) => {
+  await expectPaletteFieldFocus(page, 'none')
+})
+
+test('the field of the search palette shows its focus (forced colors active)', async ({ page }) => {
+  await expectPaletteFieldFocus(page, 'active')
+})
+
+/**
+ * The share of each side of the focused skip link along which its ring changes the picture by 3:1 or more, from 4 px outside
+ * the edge to 4 px inside it. What falls outside the window is not in the capture, so it counts as unchanged.
+ */
+async function ringSides(page: Page, link: Locator) {
+  const box = (await link.boundingBox())!
+  const [left, top, right, bottom] = [box.x, box.y, box.x + box.width, box.y + box.height]
+  const clip = { x: 0, y: 0, width: Math.ceil(right) + 4, height: Math.ceil(bottom) + 4 }
+  const ringed = (await page.screenshot({ clip })).toString('base64')
+  const style = await page.addStyleTag({ content: '.myc-skip-link:focus { outline: none !important; box-shadow: none !important; }' })
+  const bare = (await page.screenshot({ clip })).toString('base64')
+  await style.evaluate(element => (element as Element).remove())
+  const { width, changed } = await contrastingPositions(page, ringed, bare)
+  const near = (pixel: number, edge: number) => Math.abs(pixel + 0.5 - edge) < 4
+  const along = (pixel: number, from: number, to: number) => pixel >= Math.round(from) && pixel < Math.round(to)
+  const sides = { top: new Set<number>(), right: new Set<number>(), bottom: new Set<number>(), left: new Set<number>() }
+  for (const position of changed) {
+    const [x, y] = [position % width, Math.floor(position / width)]
+    if (along(x, left, right) && near(y, top)) sides.top.add(x)
+    if (along(x, left, right) && near(y, bottom)) sides.bottom.add(x)
+    if (along(y, top, bottom) && near(x, left)) sides.left.add(y)
+    if (along(y, top, bottom) && near(x, right)) sides.right.add(y)
+  }
+  const across = Math.round(right) - Math.round(left)
+  const down = Math.round(bottom) - Math.round(top)
+  return { top: sides.top.size / across, right: sides.right.size / down, bottom: sides.bottom.size / across, left: sides.left.size / down }
+}
+
+async function expectSkipLinkRings(page: Page, forcedColors: 'none' | 'active'): Promise<void> {
+  await page.emulateMedia({ forcedColors })
+  await openPage(page, PAGES.find(item => item.name === 'home')!)
+  const links = page.locator('.myc-skip-link')
+  await expect(links).toHaveCount(2)
+  // The two first stops of the page
+  for (const link of await links.all()) {
+    await page.keyboard.press('Tab')
+    await expect(link).toBeFocused()
+    const name = (await link.textContent())!.trim()
+    for (const [side, share] of Object.entries(await ringSides(page, link))) expect.soft(share, `${name}, ${side}`).toBeGreaterThanOrEqual(0.9)
+  }
+}
+
+test('a focused skip link shows its whole ring', async ({ page }) => {
+  await expectSkipLinkRings(page, 'none')
+})
+
+test('a focused skip link shows its whole ring (forced colors active)', async ({ page }) => {
+  await expectSkipLinkRings(page, 'active')
 })

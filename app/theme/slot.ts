@@ -1,8 +1,9 @@
 import { defineAsyncComponent, defineComponent, h, toRaw, useId } from 'vue'
 import type { Component } from 'vue'
 import { declarativeSlot } from './drawing'
+import { readDrawings } from './drawingData'
 import type { RegionVariant } from './layout/region'
-import type { ThemeData } from '~/interfaces'
+import type { DrawnSlot } from '~/interfaces'
 import { useSite } from '~/composables/useSite'
 import { useThemeData } from '~/composables/useThemeData'
 
@@ -20,9 +21,9 @@ export interface SlotEntries {
  *
  * @remarks
  * The theme comes from `useThemeData().id`, and `defaultSlots` (a preview of a theme the image was not built with) skips every
- * component of the build. The drawings come from `useThemeData().declarativeSlots`, rendered by `declarativeSlot`; `ThemeMark` also
- * reads `useThemeData().mark` and the site name, and a `mark` of `name` renders with no drawing. The build's
- * theme's component is bundled; any other is its own chunk, loaded with `defineAsyncComponent`, rendered by the server and hydrated by
+ * component of the build. The drawings come from `useThemeData().declarativeSlots`, read by `readDrawings` and rendered by
+ * `declarativeSlot`; `ThemeMark` also reads `useThemeData().mark` and the site name, and a `mark` of `name` renders with no drawing.
+ * The build's theme's component is bundled; any other is its own chunk, loaded with `defineAsyncComponent`, rendered by the server and hydrated by
  * the client. Attributes, listeners and Vue slots pass
  * through. `T` is the core default's type, which every theme's component of the slot matches (the slot API), so call
  * sites keep their prop types. The id is enough to choose by, because the server's theme switch activates the id of a
@@ -30,7 +31,7 @@ export interface SlotEntries {
  * and `resolve`; ADR 0009, amendment of 2026-10-30), and a preview of a theme the image was not built with sets
  * `defaultSlots`.
  */
-export function defineSlot<T>(name: string, entries: SlotEntries): T {
+export function defineSlot<T>(name: DrawnSlot, entries: SlotEntries): T {
   const view = (entry: RegionVariant): Component => 'component' in entry ? entry.component : defineAsyncComponent(entry.load)
   const fallback = view(entries.fallback)
   const themes = Object.fromEntries(Object.entries(entries.themes).map(([id, entry]) => [id, view(entry)]))
@@ -40,10 +41,10 @@ export function defineSlot<T>(name: string, entries: SlotEntries): T {
     setup(_props, { attrs, slots }) {
       const data = useThemeData()
       const own = data.defaultSlots ? undefined : themes[data.id]
-      const { declarativeSlots, mark } = toRaw(data)
+      const theme = toRaw(data)
+      const { mark } = theme
       // A `mark` of `name` is the site name alone, so it is declarative with no file
-      const bySlot: Partial<Record<string, NonNullable<ThemeData['declarativeSlots']>[keyof NonNullable<ThemeData['declarativeSlots']>]>> | undefined = declarativeSlots
-      const drawings = own ? undefined : bySlot?.[name] ?? (name === 'ThemeMark' && mark === 'name' ? {} : undefined)
+      const drawings = own ? undefined : readDrawings(theme)?.[name] ?? (name === 'ThemeMark' && mark === 'name' ? {} : undefined)
       if (!drawings) return () => h(own ?? fallback, { ...attrs }, slots)
       const prefix = `${useId()}-`
       const site = name === 'ThemeMark' ? useSite() : undefined
