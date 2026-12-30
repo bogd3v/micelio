@@ -1,3 +1,4 @@
+import { writeDrawings } from '../../app/theme/drawingData'
 import type { RuntimeData } from '../../modules/theme/install/types'
 import type { DrawnSlot, ThemeData, ThemeMessages } from '~/interfaces/theme'
 
@@ -19,8 +20,8 @@ function freeze<T>(value: T): T {
 export function themeDataOf(runtime: RuntimeData, sections = false, defaultSlots = false): ThemeData {
   const { id, digest, modes, images, layout, mermaid, mark } = runtime
   const drawn = DRAWN_SLOTS.filter(slot => runtime.declarativeSlots[slot])
-  const declarativeSlots = Object.fromEntries(drawn.map(slot => [slot, runtime.declarativeSlots[slot]]))
-  return freeze(structuredClone({ id, digest, modes, images, layout, mermaid, sections, ...(drawn.length > 0 && { declarativeSlots }), ...(mark && { mark }), ...(defaultSlots && { defaultSlots }) }))
+  const declarativeSlots = drawn.length > 0 ? writeDrawings(Object.fromEntries(drawn.map(slot => [slot, runtime.declarativeSlots[slot]]))) : undefined
+  return freeze(structuredClone({ id, digest, modes, images, layout, mermaid, sections, ...(declarativeSlots && { declarativeSlots }), ...(mark && { mark }), ...(defaultSlots && { defaultSlots }) }))
 }
 
 /**

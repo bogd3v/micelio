@@ -200,6 +200,26 @@ describe('NUXT_PUBLIC_THEME at runtime, on the one build', () => {
     }
   })
 
+  it('sends the drawings of a data-only theme as one string of the page data', async () => {
+    const server = await startServer({ NUXT_PUBLIC_THEME: 'declarative-slots' })
+    try {
+      const html = await (await globalThis.fetch(`${server.origin}/`)).text()
+      // The page data is devalue's flat list: an object's values are the positions of its values in the list
+      const entries = parseJson<unknown[]>(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html)![1]!)
+      const objects = entries.filter((entry): entry is Record<string, number> => typeof entry === 'object' && entry !== null && !Array.isArray(entry))
+      const theme = objects.find(entry => 'declarativeSlots' in entry)!
+      const drawings = entries[theme.declarativeSlots!]
+      expect(drawings).toBeTypeOf('string')
+      const hero = parseJson<{ ThemeHero: Record<string, unknown[]> }>(drawings as string).ThemeHero['slots/ThemeHero.svg']!
+      expect(hero[0]).toBe('svg')
+      expect(hero[1]).toMatchObject({ viewBox: '0 0 400 300' })
+      // No tree travels as objects beside the string
+      expect(objects.filter(entry => 'attributes' in entry && 'children' in entry)).toEqual([])
+    } finally {
+      await server.stop()
+    }
+  })
+
   it('uses the build\'s theme when the variable is blank', async () => {
     expect((await boot({ NUXT_PUBLIC_THEME: '' })).served).toEqual({ 'minimal': 200, 'data-only': 404 })
   })
