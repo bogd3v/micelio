@@ -220,3 +220,24 @@ test('the slider shows a focus indicator of 3:1 on any photo (forced colors none
 test('the slider shows a focus indicator of 3:1 on any photo (forced colors active)', async ({ page }) => {
   await expectSliderFocus(page, 'active')
 })
+
+// The field has the focus from the moment the palette opens, and its caret blinks: a capture hides the caret, so only an indicator counts
+async function expectPaletteFieldFocus(page: Page, forcedColors: 'none' | 'active'): Promise<void> {
+  await page.emulateMedia({ forcedColors })
+  await page.addInitScript(key => localStorage.setItem(key, '1'), PRIVACY_NOTICE_STORAGE_KEY)
+  await openPage(page, PAGES.find(item => item.name === 'blog')!)
+  await page.keyboard.press('Control+k')
+  const field = page.locator('dialog.myc-palette .myc-palette-input')
+  await expect(field).toBeFocused()
+  const { total, box } = await focusChange(page, field, field, 8)
+  // One long side of the field at a width of 2 px
+  expect(total).toBeGreaterThanOrEqual(2 * Math.round(box.width))
+}
+
+test('the field of the search palette shows its focus (forced colors none)', async ({ page }) => {
+  await expectPaletteFieldFocus(page, 'none')
+})
+
+test('the field of the search palette shows its focus (forced colors active)', async ({ page }) => {
+  await expectPaletteFieldFocus(page, 'active')
+})
