@@ -53,6 +53,11 @@ html:has(.myc-palette[open]) {
     outline: none;
 }
 
+.myc-palette-input:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
 .myc-palette-input::placeholder {
     color: var(--ink-muted);
 }
