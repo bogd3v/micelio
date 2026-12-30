@@ -207,10 +207,10 @@ function blockCitations(index: CitationIndex | undefined, block: StrapiBlock): B
 }
 
 /**
- * The blocks with `html` added to their Markdown: rich text, quotes and the items of the open-source guide; the code blocks, with their highlighted `lines` and a `highlight` reduced to line numbers; and the table blocks, with the `cells` of each row as text.
+ * The blocks with `html` added to their Markdown: rich text, quotes, the items of the open-source guide and the tabs of a tabs block; the code blocks, with their highlighted `lines` and a `highlight` reduced to line numbers; and the table blocks, with the `cells` of each row as text.
  *
  * @remarks
- * Other blocks pass through unchanged, and the input array is not modified. Citations are numbered only when `index` is given.
+ * Other blocks pass through unchanged, and the input array is not modified. Citations are numbered only when `index` is given, and never in a tab.
  * `null` or `undefined` gives an empty array.
  */
 export function renderBlocks(blocks: StrapiBlock[] | null | undefined, renderer: MarkdownRenderer, index?: CitationIndex): StrapiBlock[] {
@@ -224,6 +224,8 @@ export function renderBlocks(blocks: StrapiBlock[] | null | undefined, renderer:
         return { ...block, highlight: highlightLines(block.highlight) ?? null, lines: highlightCodeLines(block.code ?? '', block.language) }
       case 'shared.table':
         return { ...block, rows: block.rows?.map(row => ({ ...row, cells: tableCells(row.cells) })) ?? null }
+      case 'shared.tabs':
+        return { ...block, items: block.items?.map(item => ({ ...item, html: renderer.renderMarkdown(item.body ?? '') })) ?? null }
       case 'about.open-source':
         return { ...block, ...withoutUndefined({ guide: block.guide?.map(item => ({ ...item, html: renderer.renderInlineMarkdown(item.text) })) }) }
       case 'about.contact':

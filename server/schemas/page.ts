@@ -359,6 +359,13 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
       rows: z.array(z.object({ itemId: optional(text), cells: z.unknown().transform(tableCells) })).catch([]),
       headerColumn: optional(z.boolean()),
     }),
+    'shared.tabs': z.object({
+      __component: z.literal('shared.tabs'),
+      ...optionInputShape('shared.tabs'),
+      blockId: optional(text),
+      variant: variant(['tabs', 'pills']),
+      items: list(z.object({ itemId: optional(text), label: text, body: markdown, icon: optional(text.regex(ICON_NAME)) }).transform(({ body, ...rest }) => ({ ...rest, html: body }))),
+    }),
     'section.gallery': z.object({
       __component: z.literal('section.gallery'),
       ...optionInputShape('section.gallery'),

@@ -771,6 +771,8 @@ export interface SubscribeRequest {
 | `TableColumn` | interface | A column of a `table` block in a page. |
 | `TableRow` | interface | A row of a `table` block in a page. |
 | `TableSection` | interface | The `table` block in a page, `shared.table`: a table of data with a caption and header cells, drawn by the same component as an article's. |
+| `TabItem` | interface | One tab of a `tabs` block in a page. |
+| `TabsSection` | interface | The `tabs` block in a page, `shared.tabs`: panels of text behind a row of tabs, drawn by the same component as an article's. |
 | `GalleryItem` | interface | One picture of a gallery's `items`: the file with its own caption and credit. |
 | `GallerySection` | interface | A grid, a masonry or a slider of pictures, `section.gallery`. |
 | `SceneSection` | interface | A 3D model with a poster image, `section.scene`, shown as a background or inline. |
@@ -1234,6 +1236,38 @@ export interface TableSection extends BlockOptions<'shared.table'> {
   rows: TableRow[]
   /** The first column is a header: the first cell of each row names its row. */
   headerColumn?: boolean
+}
+```
+
+#### `TabItem`
+
+One tab of a `tabs` block in a page.
+
+```ts
+export interface TabItem {
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string
+  /** The name of the tab, and the heading of its panel without JavaScript. */
+  label: string
+  /** The sanitized HTML of the panel. */
+  html: string
+  /** The name of an icon of the catalogue, drawn before the label as decoration. */
+  icon?: string
+}
+```
+
+#### `TabsSection`
+
+The `tabs` block in a page, `shared.tabs`: panels of text behind a row of tabs, drawn by the same component as an article's.
+
+```ts
+export interface TabsSection extends BlockOptions<'shared.tabs'> {
+  __component: 'shared.tabs'
+  /** The stable id of this block instance, as on any section. */
+  blockId?: string
+  variant: 'tabs' | 'pills'
+  /** At least one, in the order the page shows them. */
+  items: TabItem[]
 }
 ```
 
@@ -1875,6 +1909,8 @@ export interface StrapiContact {
 | `StrapiTableColumn` | interface | A column of a `table` block, `shared.table-column`. |
 | `StrapiTableRow` | interface | A row of a `table` block, `shared.table-row`. |
 | `StrapiTable` | interface | A table of data with a caption and header cells, `shared.table`. |
+| `StrapiTab` | interface | One tab of a `tabs` block, `shared.tab`. |
+| `StrapiTabs` | interface | Panels of text behind a row of tabs, `shared.tabs`: the same procedure per platform, or the same code per language. |
 
 #### `StrapiRichText`
 
@@ -2003,6 +2039,42 @@ export interface StrapiTable extends BlockOptions<'shared.table'> {
   rows?: StrapiTableRow[] | null
   /** The first column is a header: the first cell of each row names its row. */
   headerColumn?: boolean | null
+}
+```
+
+#### `StrapiTab`
+
+One tab of a `tabs` block, `shared.tab`.
+
+```ts
+export interface StrapiTab {
+  id?: number
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string | null
+  /** The name of the tab, and the heading of its panel without JavaScript. */
+  label?: string | null
+  /** The panel, in Markdown without headings. */
+  body?: string | null
+  /** The name of an icon of the catalogue, drawn before the label as decoration. */
+  icon?: string | null
+  /** The sanitized HTML of `body`; set on the server. */
+  html?: string
+}
+```
+
+#### `StrapiTabs`
+
+Panels of text behind a row of tabs, `shared.tabs`: the same procedure per platform, or the same code per language.
+
+```ts
+export interface StrapiTabs extends BlockOptions<'shared.tabs'> {
+  id: number
+  __component: 'shared.tabs'
+  /** The stable id of this block instance, opaque and unique in its zone; `null` or absent in content stored before the CMS generated ids. Renderers key by it and fall back to the position. */
+  blockId?: string | null
+  /** How the row of tabs looks; `tabs` when none is stored. */
+  variant?: 'tabs' | 'pills' | null
+  items?: StrapiTab[] | null
 }
 ```
 

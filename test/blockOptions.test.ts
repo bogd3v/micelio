@@ -38,7 +38,7 @@ describe('the vocabulary', () => {
   })
 
   it('assigns options to every section of the catalog and to the four article blocks', () => {
-    expect(Object.keys(BLOCK_EXPOSES)).toEqual([...PAGE_SECTION_COMPONENTS.map(name => `section.${name}`), ...ARTICLE_BLOCK_UIDS, 'shared.code', 'shared.table'])
+    expect(Object.keys(BLOCK_EXPOSES)).toEqual([...PAGE_SECTION_COMPONENTS.map(name => `section.${name}`), ...ARTICLE_BLOCK_UIDS, 'shared.code', 'shared.table', 'shared.tabs'])
   })
 
   it('offers align and tone on all fourteen page sections', () => {
@@ -67,8 +67,8 @@ describe('iconStyle', () => {
     expect(BLOCK_OPTIONS.iconStyle.default).toBe('outline')
     expect(optionValues('section.feature-grid', 'iconStyle')).not.toContain('duotone')
     expect(optionAttributes({ __component: 'section.feature-grid', iconStyle: 'filled' })).toEqual({})
-    // The five sections with icons expose it, and no other block: the server keeps the value for them alone
-    const offering = ['section.hero', 'section.feature-grid', 'section.media-showcase', 'section.cta', 'section.pricing']
+    // The five sections and the tabs block, which have icons, expose it, and no other block: the server keeps the value for them alone
+    const offering = ['section.hero', 'section.feature-grid', 'section.media-showcase', 'section.cta', 'section.pricing', 'shared.tabs']
     for (const uid of Object.keys(BLOCK_EXPOSES)) expect(parseOption(uid, 'iconStyle', 'filled'), uid).toBe(offering.includes(uid) ? 'filled' : undefined)
   })
 

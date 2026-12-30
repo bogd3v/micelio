@@ -357,6 +357,9 @@
     "goHome": "Ir al Inicio"
   },
   "myc": {
+    "tabs": {
+      "label": "Secciones"
+    },
     "table": {
       "label": "Tabla"
     },

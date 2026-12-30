@@ -523,13 +523,16 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
     author: Schema.Attribute.Relation<'manyToOne', 'api::author.author'>
     blocks: Schema.Attribute.DynamicZone<
       [
+        'shared.callout',
         'shared.code',
         'shared.media',
         'shared.playground',
         'shared.quote',
         'shared.rich-text',
         'shared.slider',
+        'shared.steps',
         'shared.table',
+        'shared.tabs',
         'section.gallery',
       ]
     > &
@@ -754,6 +757,9 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
         'shared.rich-text',
         'shared.code',
         'shared.table',
+        'shared.callout',
+        'shared.steps',
+        'shared.tabs',
         'section.gallery',
         'section.scene',
         'section.reusable',

@@ -92,6 +92,18 @@ function showcaseSections(es, landing) {
         { id: 2, image: media(106, 'logo-square.svg', { mime: 'image/svg+xml', width: 120, height: 40 }), name: 'Square Soil', url: null },
       ],
     },
+    // The `tabs` block (bogd3v/micelio-cms#465), here so e2e/contract/mock-shape.spec.ts compares its shape with the demo CMS's: with no icon, since the showcase's
+    // response carries none, and far from the scene, whose budget would count this island too. `/tabs-fields` has the rest
+    {
+      id: 16,
+      __component: 'shared.tabs',
+      variant: 'tabs',
+      iconStyle: 'outline',
+      items: [
+        { id: 1, label: t('In a pot', 'En maceta'), body: t('Water **every day** in summer.', 'Riega **todos los días** en verano.'), icon: null },
+        { id: 2, label: t('In the ground', 'En el suelo'), body: t('Water twice a week.', 'Riega dos veces por semana.'), icon: null },
+      ],
+    },
     {
       id: 6,
       __component: 'section.testimonials',
@@ -705,11 +717,47 @@ const planFields = {
   localizations: [],
 }
 
+// The two variants of the `tabs` block (bogd3v/micelio-cms#465): with icons and code, and as pills. Its island's budget is measured here (scripts/perf/budgets.json)
+const tabsFields = {
+  id: 17,
+  documentId: 'page-tabs-fields',
+  title: 'Tabs fields',
+  slug: 'tabs-fields',
+  locale: 'en',
+  seo: null,
+  sections: [
+    // Taller than a phone: the tabs start out of view, so their island loads on scroll
+    { id: 1, __component: 'shared.rich-text', body: `## Install\n\n${Array.from({ length: 24 }, (_, index) => `Paragraph ${index + 1} before the tabs.`).join('\n\n')}` },
+    {
+      id: 2,
+      __component: 'shared.tabs',
+      variant: 'tabs',
+      iconStyle: 'filled',
+      items: [
+        { id: 1, label: 'Linux', body: 'Run the **installer**:\n\n```bash\n./install.sh\n```', icon: 'leaf' },
+        { id: 2, label: 'macOS', body: 'Open the [disk image](/privacy).', icon: 'heart' },
+        { id: 3, label: 'Windows', body: 'Run `install.exe`.', icon: null },
+      ],
+    },
+    {
+      id: 3,
+      __component: 'shared.tabs',
+      variant: 'pills',
+      iconStyle: null,
+      items: [
+        { id: 1, label: 'npm', body: 'Use `npm install`.', icon: null },
+        { id: 2, label: 'pnpm', body: 'Use `pnpm add`.', icon: null },
+      ],
+    },
+  ],
+  localizations: [],
+}
+
 // The ids the CMS gives every block and repeatable item (./ids.mjs): the zone of a page is named by its locale and slug
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, showcaseFields, planFields, ctaFields, wideTable].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, showcaseFields, planFields, ctaFields, wideTable, tabsFields].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its

@@ -61,4 +61,12 @@ export const HEAVY_ISLANDS: readonly HeavyIsland[] = [
     saveData: 'load',
     budget: 'pricing-toggle',
   },
+  {
+    id: 'tabs',
+    entry: 'tabs',
+    trigger: 'visible',
+    fallback: 'every panel in order, each under its label as a heading',
+    features: [],
+    budget: 'tabs',
+  },
 ]

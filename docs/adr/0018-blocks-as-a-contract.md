@@ -22,7 +22,8 @@ and the ordering rule of sections 1 and 2
 2026-12-22: `feature-item.icon` is a name, `feature-item` gains `link` and `badges`, `shared.badge` enters section 6 and `feature-grid` gains `numbered` (A6, bogd3v/micelio-cms#461);
 2026-12-23: `plan` gains `featureItems` and `prices` (A6, bogd3v/micelio-cms#469);
 2026-12-24: `media-showcase` gains `eyebrow` and `bullets` (line 23 of the plan, bogd3v/micelio-cms#463);
-2026-12-28: `cta` gains `media` (line 19 of the plan, bogd3v/micelio-cms#470)
+2026-12-28: `cta` gains `media` (line 19 of the plan, bogd3v/micelio-cms#470);
+2026-12-29: `tabs` enters section 6 (A5, bogd3v/micelio-cms#465)
 
 **Amendment (2026-11-12, bogd3v/micelio#871): the block catalogue plan.** The maintainer approved the amendments to this record that `docs/architecture/block-catalogue-plan.md` proposes, in the section "Amendments to ADR-0018 for the maintainer to approve". Each takes effect when the issue that makes it ships (the numbers are lines of the plan's issue list) and binds nothing before; this note changes no sentence of the record. The seven are:
 
@@ -203,6 +204,8 @@ The components of `micelio-cms` at `v0.4.0` under `src/components/section` and `
 
 **Amendment (2026-12-28, bogd3v/micelio-cms#470, line 19 of the block catalogue plan): `cta` gains `media`.** The block gains `media`, one optional image, an illustration with the alternative text of the media library. It is optional, so it is a MINOR (section 2) and stored content does not change. The static alternative is still the block itself: the text, the image and up to two links.
 
+**Amendment (2026-12-29, bogd3v/micelio-cms#465, A5 of the block catalogue plan, its part for this block): `tabs` enters the catalogue.** The block `tabs` (`shared.tabs`) is allowed in `page.sections` and in `article.blocks`, not in the About page, and takes no `group` key. The `blocks` zone of a reusable block (ADR 0022, section 1) is filled by the plugin from its catalogue, so it allows the block once `micelio-cms` runs a `micelio-plugin-core` after 0.7.0; until then `micelio` does not ask for it there (`REUSABLE_BLOCK_FRAGMENTS`), since the CMS answers `400` to a populate that names a component the zone lacks. Its schema is `variant` (`tabs`, `pills`; required, default `tabs`) and `items` (at least one `shared.tab`: `label` and `body`, Markdown, both required, and `icon`, an optional name of the icon catalogue of [ADR-0021](0021-icons-in-the-block-contract.md)), plus `blockId` and the `itemId` of each tab; its option is `iconStyle`. The plugin refuses a save with a heading in the `body` of a tab, since the label of a tab renders as a heading. A new block is a MINOR (section 2): no migration. The change is made in three pull requests, the frontend never breaking between them: `micelio-cms` adds the components to both zones, `micelio-plugin-core` adds the entry, and `micelio` renders it (`app/components/myc/MycTabs.vue`, through `app/components/strapi/TabsBlock.vue` in an article and `app/components/section/SectionTabs.vue` in a page). Island: `tabs` (kind `data`), which builds the row of tabs, with the keys of the ARIA tabs pattern and no animation, when the block is near the viewport. The static alternative is `items`: the server writes every panel, in order, under its label as a heading, which is what a visitor without JavaScript, with Save-Data or on paper reads. `shared.tab` joins "Parts and fields" below as a part of `tabs`. The tables above keep their words.
+
 **Parts and fields** (not blocks):
 
 | Component | Kind | Where |
@@ -216,6 +219,7 @@ The components of `micelio-cms` at `v0.4.0` under `src/components/section` and `
 | `section.plan` | Part of | `pricing` |
 | `section.stat` | Part of | `stats` |
 | `section.testimonial` | Part of | `testimonials` |
+| `shared.tab` | Part of | `tabs` |
 | `shared.slide` | Part of | `slider` |
 | `shared.image-credit` | Part of, and Field | `media`, `slide`; `article.coverCredit` |
 | `shared.reference` | Field | `article.references` |

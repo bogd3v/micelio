@@ -133,6 +133,7 @@ export interface AboutProject extends Struct.ComponentSchema {
     icon: 'code'
   }
   attributes: {
+    badges: Schema.Attribute.Component<'shared.badge', true>
     description: Schema.Attribute.Text
     eyebrow: Schema.Attribute.String
     facts: Schema.Attribute.Component<'about.fact', true>
@@ -1024,6 +1025,26 @@ export interface SharedBadge extends Struct.ComponentSchema {
   }
 }
 
+export interface SharedCallout extends Struct.ComponentSchema {
+  collectionName: 'components_shared_callouts'
+  info: {
+    description: 'A note, tip or warning that stands out from the text: its kind, an optional title and icon, and Markdown without headings'
+    displayName: 'Callout'
+    icon: 'information'
+  }
+  attributes: {
+    blockId: Schema.Attribute.String
+    body: Schema.Attribute.RichText & Schema.Attribute.Required
+    icon: Schema.Attribute.String & Schema.Attribute.CustomField<'plugin::micelio.icon'>
+    iconStyle: Schema.Attribute.Enumeration<['outline', 'filled']> &
+      Schema.Attribute.DefaultTo<'outline'>
+    kind: Schema.Attribute.Enumeration<['note', 'tip', 'warning', 'danger']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'note'>
+    title: Schema.Attribute.String
+  }
+}
+
 export interface SharedCode extends Struct.ComponentSchema {
   collectionName: 'components_shared_codes'
   info: {
@@ -1292,6 +1313,62 @@ export interface SharedSlider extends Struct.ComponentSchema {
   }
 }
 
+export interface SharedStep extends Struct.ComponentSchema {
+  collectionName: 'components_shared_step_items'
+  info: {
+    description: 'One step: its title and text, and an optional icon and date'
+    displayName: 'Step'
+    icon: 'check'
+  }
+  attributes: {
+    date: Schema.Attribute.Date
+    icon: Schema.Attribute.String & Schema.Attribute.CustomField<'plugin::micelio.icon'>
+    itemId: Schema.Attribute.String
+    text: Schema.Attribute.Text & Schema.Attribute.Required
+    title: Schema.Attribute.String & Schema.Attribute.Required
+  }
+}
+
+export interface SharedSteps extends Struct.ComponentSchema {
+  collectionName: 'components_shared_steps'
+  info: {
+    description: 'An ordered list of steps, sometimes dated: a procedure or the history of a project'
+    displayName: 'Steps'
+    icon: 'bulletList'
+  }
+  attributes: {
+    blockId: Schema.Attribute.String
+    iconStyle: Schema.Attribute.Enumeration<['outline', 'filled']> &
+      Schema.Attribute.DefaultTo<'outline'>
+    items: Schema.Attribute.Component<'shared.step', true> &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1
+        },
+        number
+      >
+    variant: Schema.Attribute.Enumeration<['numbered', 'timeline']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'numbered'>
+  }
+}
+
+export interface SharedTab extends Struct.ComponentSchema {
+  collectionName: 'components_shared_tab_items'
+  info: {
+    description: 'One tab: its label, the text of its panel in Markdown without headings, and an optional icon'
+    displayName: 'Tab'
+    icon: 'file'
+  }
+  attributes: {
+    body: Schema.Attribute.RichText & Schema.Attribute.Required
+    icon: Schema.Attribute.String & Schema.Attribute.CustomField<'plugin::micelio.icon'>
+    itemId: Schema.Attribute.String
+    label: Schema.Attribute.String & Schema.Attribute.Required
+  }
+}
+
 export interface SharedTable extends Struct.ComponentSchema {
   collectionName: 'components_shared_tables'
   info: {
@@ -1332,6 +1409,31 @@ export interface SharedTableRow extends Struct.ComponentSchema {
   attributes: {
     cells: Schema.Attribute.JSON
     itemId: Schema.Attribute.String
+  }
+}
+
+export interface SharedTabs extends Struct.ComponentSchema {
+  collectionName: 'components_shared_tabs'
+  info: {
+    description: 'Panels of text behind a row of labels: the same procedure per platform, or the same code per language'
+    displayName: 'Tabs'
+    icon: 'apps'
+  }
+  attributes: {
+    blockId: Schema.Attribute.String
+    iconStyle: Schema.Attribute.Enumeration<['outline', 'filled']> &
+      Schema.Attribute.DefaultTo<'outline'>
+    items: Schema.Attribute.Component<'shared.tab', true> &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1
+        },
+        number
+      >
+    variant: Schema.Attribute.Enumeration<['tabs', 'pills']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'tabs'>
   }
 }
 
@@ -1534,6 +1636,7 @@ declare module '@strapi/strapi' {
       'section.testimonial': SectionTestimonial
       'section.testimonials': SectionTestimonials
       'shared.badge': SharedBadge
+      'shared.callout': SharedCallout
       'shared.code': SharedCode
       'shared.image-credit': SharedImageCredit
       'shared.media': SharedMedia
@@ -1545,9 +1648,13 @@ declare module '@strapi/strapi' {
       'shared.seo': SharedSeo
       'shared.slide': SharedSlide
       'shared.slider': SharedSlider
+      'shared.step': SharedStep
+      'shared.steps': SharedSteps
+      'shared.tab': SharedTab
       'shared.table': SharedTable
       'shared.table-column': SharedTableColumn
       'shared.table-row': SharedTableRow
+      'shared.tabs': SharedTabs
       'shared.tech-item': SharedTechItem
       'shared.translation-credit': SharedTranslationCredit
       'site.accent-override': SiteAccentOverride

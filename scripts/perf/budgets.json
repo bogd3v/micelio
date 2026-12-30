@@ -295,6 +295,15 @@
             "requests": 1
           }
         },
+        "tabs": {
+          "page": "/tabs-fields",
+          "ready": "micelio-tabs[data-state=\"ready\"]",
+          "error": {
+            "scriptGzKb": 0.8,
+            "totalKb": 0.7,
+            "requests": 1
+          }
+        },
         "scene": {
           "page": "/showcase",
           "ready": "micelio-scene[data-state=\"ready\"]",
@@ -521,6 +530,15 @@
           "error": {
             "scriptGzKb": 0.4,
             "totalKb": 0.6,
+            "requests": 1
+          }
+        },
+        "tabs": {
+          "page": "/tabs-fields",
+          "ready": "micelio-tabs[data-state=\"ready\"]",
+          "error": {
+            "scriptGzKb": 0.8,
+            "totalKb": 0.7,
             "requests": 1
           }
         },

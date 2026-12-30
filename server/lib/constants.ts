@@ -43,7 +43,7 @@ const TABLE = { columns: true, rows: true }
  * The fragments of a reusable block's `blocks` zone (ADR 0022, section 1): the blocks of the catalogue a page's zone has, each without its `group` key.
  *
  * @remarks
- * It leaves out `section.rich-text`, which the CMS keeps in a page's zone only and the plugin's catalogue lacks, so the reusable block's zone refuses it with `400`; `section.reusable`, since a target is never a reference (one level); and `group`, which the reference holds (the plugin refuses a reusable block's block with one, `reusableBlockInvalid`).
+ * It leaves out `section.rich-text`, which the CMS keeps in a page's zone only and the plugin's catalogue lacks, so the reusable block's zone refuses it with `400`; `shared.tabs`, for the same reason: the plugin fills that zone from its catalogue, which has the block after 0.7.0, the version `micelio-cms` runs; `section.reusable`, since a target is never a reference (one level); and `group`, which the reference holds (the plugin refuses a reusable block's block with one, `reusableBlockInvalid`).
  */
 const REUSABLE_BLOCK_FRAGMENTS = {
   'section.hero': { populate: HERO },
@@ -69,10 +69,10 @@ const REUSABLE_BLOCK_FRAGMENTS = {
  *
  * @remarks
  * Strapi does not mix '*' with keyed entries, so every relation of every section is named. Links and media are listed explicitly, and each media names its fields, so a new CMS field never widens the response.
- * It names both text components, `section.rich-text` and `shared.rich-text` (`prose`), `shared.code` (`code`) and `shared.table` (`table`): a fragment populate returns only the components it names, and the CMS keeps `section.rich-text` in the zone for one release.
+ * It names both text components, `section.rich-text` and `shared.rich-text` (`prose`), `shared.code` (`code`), `shared.table` (`table`) and `shared.tabs` (`tabs`): a fragment populate returns only the components it names, and the CMS keeps `section.rich-text` in the zone for one release.
  * Each block that may be a member of a group asks for its `group` key, and `section.reusable` for its `group` and the document id of the reusable block it references (ADR 0022): the target is read apart, published and in the page's locale (`readReusableTargets`, `server/utils/reusableTargets.ts`). A CMS without these components (`micelio-cms` before 0.10) answers `400`.
  * The `customIcon` of a feature's badge is three levels under the zone, which `micelio-cms` accepts from 0.11 (bogd3v/micelio-cms#581); an older one answers `400`.
- * So does a CMS without the `bullets` of a media showcase (bogd3v/micelio-cms#463) or the `media` of a call to action (bogd3v/micelio-cms#470).
+ * So does a CMS without the `bullets` of a media showcase (bogd3v/micelio-cms#463), the `media` of a call to action (bogd3v/micelio-cms#470) or the `shared.tabs` block (bogd3v/micelio-cms#465).
  */
 export const PAGE_POPULATE = {
   seo: { populate: { metaImage: PAGE_MEDIA } },
@@ -94,6 +94,7 @@ export const PAGE_POPULATE = {
       'shared.rich-text': true,
       'shared.code': true,
       'shared.table': { populate: TABLE },
+      'shared.tabs': { populate: ITEMS },
       'section.gallery': { populate: { ...GALLERY, ...GROUP } },
       'section.scene': { populate: { ...SCENE, ...GROUP } },
       'section.reusable': { populate: { ...GROUP, reusableBlock: { fields: ['documentId'] } } },
@@ -105,7 +106,7 @@ export const PAGE_POPULATE = {
  * The Strapi populate of a page draft: that of a page.
  *
  * @remarks
- * It names only components of the `sections` zone of the page (`shared.rich-text` since micelio-cms #502, `shared.code` since micelio-cms #529, `shared.table` since micelio-cms #544, `section.reusable` since micelio-cms #527): the plugin refuses with `400` a fragment populate that names a component the zone lacks. `shared.playground` is not in that zone, so a Playground block of a page is not asked for until the CMS adds it (bogd3v/micelio#908).
+ * It names only components of the `sections` zone of the page (`shared.rich-text` since micelio-cms #502, `shared.code` since micelio-cms #529, `shared.table` since micelio-cms #544, `shared.tabs` since micelio-cms #657, `section.reusable` since micelio-cms #527): the plugin refuses with `400` a fragment populate that names a component the zone lacks. `shared.playground` is not in that zone, so a Playground block of a page is not asked for until the CMS adds it (bogd3v/micelio#908).
  */
 export const DRAFT_PAGE_POPULATE = PAGE_POPULATE
 
@@ -210,6 +211,7 @@ export const ARTICLE_POPULATE = {
       'shared.playground': true,
       'shared.code': true,
       'shared.table': { populate: TABLE },
+      'shared.tabs': { populate: ITEMS },
       'shared.slider': { populate: { items: { populate: { file: IMAGE, credit: true } }, files: IMAGE } },
       'section.gallery': { populate: ZONE_GALLERY },
     },

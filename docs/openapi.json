@@ -10109,6 +10109,9 @@
             "$ref": "#/components/schemas/TableSection"
           },
           {
+            "$ref": "#/components/schemas/TabsSection"
+          },
+          {
             "$ref": "#/components/schemas/ReusableSection"
           },
           {
@@ -11522,6 +11525,9 @@
             "$ref": "#/components/schemas/TableSection"
           },
           {
+            "$ref": "#/components/schemas/TabsSection"
+          },
+          {
             "$ref": "#/components/schemas/GalleryTarget"
           },
           {
@@ -12453,6 +12459,9 @@
             "$ref": "#/components/schemas/TableBlock"
           },
           {
+            "$ref": "#/components/schemas/TabsBlock"
+          },
+          {
             "$ref": "#/components/schemas/SliderBlock"
           },
           {
@@ -13262,6 +13271,45 @@
         "additionalProperties": false,
         "description": "A slide with its own caption and credit."
       },
+      "StrapiTab": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "html": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A tab: its label, the Markdown of its panel as stored with its sanitized HTML, and the name of its icon."
+      },
       "StrapiTableColumn": {
         "type": "object",
         "properties": {
@@ -13421,6 +13469,31 @@
         ],
         "additionalProperties": false,
         "description": "Whether the sign-up worked, and the message to show in the visitor's language."
+      },
+      "TabItem": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string",
+            "description": "Sanitized HTML of the Markdown body."
+          },
+          "icon": {
+            "description": "The name of an icon of the catalogue, drawn before the label as decoration.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "html"
+        ],
+        "additionalProperties": false,
+        "description": "A tab: its label, its panel and the name of its icon."
       },
       "TableBlock": {
         "type": "object",
@@ -13592,6 +13665,106 @@
         ],
         "additionalProperties": false,
         "description": "The `table` block in a page: a table of data with a caption and header cells, as in an article."
+      },
+      "TabsBlock": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "__component": {
+            "type": "string",
+            "const": "shared.tabs"
+          },
+          "blockId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "tabs",
+                  "pills"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StrapiTab"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "__component"
+        ],
+        "additionalProperties": false,
+        "description": "Panels of text behind a row of tabs."
+      },
+      "TabsSection": {
+        "type": "object",
+        "properties": {
+          "__component": {
+            "type": "string",
+            "const": "shared.tabs"
+          },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
+          "blockId": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "tabs",
+              "pills"
+            ]
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabItem"
+            }
+          }
+        },
+        "required": [
+          "__component",
+          "variant",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "The `tabs` block in a page: panels of text behind a row of tabs, as in an article."
       },
       "TagCount": {
         "type": "object",

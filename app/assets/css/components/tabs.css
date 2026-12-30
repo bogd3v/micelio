@@ -1,0 +1,107 @@
+/* The `tabs` block (`shared.tabs`): panels under their labels, and the row of tabs that the island `tabs` adds. MycTabs.vue imports this file,
+   so only a page that renders blocks loads it. The classes are `myc-panels`: `myc-tab` is a tab of the mobile tab bar. */
+.myc-panels {
+    display: grid;
+    gap: var(--space-6);
+    min-width: 0;
+    color: var(--ink);
+}
+
+.myc-panels-item {
+    min-width: 0;
+}
+
+.myc-panels-item:focus-visible,
+.myc-panels-tab:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.myc-panels .myc-panels-label {
+    margin: 0 0 var(--space-3);
+    font: var(--text-heading-2);
+}
+
+.myc-panels-label .myc-icon,
+.myc-panels-tab .myc-icon {
+    margin-inline-end: var(--space-2);
+    vertical-align: -0.125em;
+}
+
+.myc-panels-item > .myc-prose > * > :last-child {
+    margin-bottom: 0;
+}
+
+.myc-prose > .myc-panels {
+    margin: 32px 0;
+}
+
+.myc-panels-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    border-bottom: 1px solid var(--line);
+}
+
+.myc-panels-tab {
+    min-height: 44px;
+    margin-bottom: -1px;
+    padding: var(--space-2) var(--space-4);
+    font: var(--text-body-s);
+    font-weight: 600;
+    color: var(--ink-muted);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+}
+
+.myc-panels-tab:hover,
+.myc-panels-tab[aria-selected="true"] {
+    color: var(--ink);
+}
+
+.myc-panels-tab[aria-selected="true"] {
+    border-color: var(--link);
+}
+
+.myc-panels-pills .myc-panels-list {
+    gap: var(--space-2);
+    border: 0;
+}
+
+.myc-panels-pills .myc-panels-tab {
+    margin: 0;
+    border: 1px solid var(--line-strong);
+}
+
+.myc-panels-pills .myc-panels-tab[aria-selected="true"] {
+    color: var(--on-ink);
+    background: var(--ink);
+    border-color: var(--ink);
+}
+
+/* One panel at a time, named by its tab and not by its heading. On paper every panel is back under its heading */
+@media not print {
+    .myc-panels[data-state="ready"] :is(.myc-panels-label, .myc-panels-item:not([data-selected])) {
+        display: none;
+    }
+}
+
+@media print {
+    .myc-panels-list {
+        display: none;
+    }
+}
+
+/* Without colors of its own, a selected tab is told apart by the system's. The browser paints a plate of the page's color behind any text it adjusts,
+   which would hide a label in HighlightText, so this tab adjusts itself. Its selector matches the specificity of the selected pill */
+@media (forced-colors: active) {
+    .myc-panels .myc-panels-tab[aria-selected="true"] {
+        forced-color-adjust: none;
+        color: HighlightText;
+        background: Highlight;
+        border-color: Highlight;
+        outline-color: Highlight;
+    }
+}
