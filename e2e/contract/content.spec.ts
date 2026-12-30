@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { z } from 'zod'
 import { authUserResponseSchema } from '../../app/schemas/auth'
 import { aboutSchema } from '../../app/schemas/blocks'
-import { pageSchema } from '../../app/schemas/pages'
+import { pageResponseSchema } from '../../app/schemas/pages'
 import { siteSchema } from '../../app/schemas/site'
 import { articlePageSchema, articleSchema, categoryCountSchema, readingPathSchema, searchResultSchema, tagCountSchema } from '../../app/schemas/posts'
 import { jsonOf } from '../fixtures/json'
@@ -59,7 +59,7 @@ for (const locale of ['en', 'es'] as const) {
     const response = await request.get(`/api/pages/${DEMO.page[locale]}?locale=${locale}`)
     expect(response.status()).toBe(200)
     const page = await jsonOf<{ sections: [{ __component: string }, ...Array<{ __component: string }>] }>(response)
-    expect(pageSchema.safeParse(page).error?.issues ?? []).toEqual([])
+    expect(pageResponseSchema.safeParse(page).error?.issues ?? []).toEqual([])
     expectShape(page, { documentId: 'string', title: 'string', slug: 'string', locale: 'string', sections: 'array' })
     expect(page.sections.length).toBeGreaterThan(0)
     for (const section of page.sections) expect(section.__component).toMatch(/^(section|shared)\./)

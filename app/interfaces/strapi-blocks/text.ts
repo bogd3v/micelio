@@ -134,3 +134,40 @@ export interface StrapiTable extends BlockOptions<'shared.table'> {
   /** The first column is a header: the first cell of each row names its row. */
   headerColumn?: boolean | null
 }
+
+/**
+ * One tab of a `tabs` block, `shared.tab`.
+ *
+ * @public
+ */
+export interface StrapiTab {
+  id?: number
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string | null
+  /** The name of the tab, and the heading of its panel without JavaScript. */
+  label?: string | null
+  /** The panel, in Markdown without headings. */
+  body?: string | null
+  /** The name of an icon of the catalogue, drawn before the label as decoration. */
+  icon?: string | null
+  /** The sanitized HTML of `body`; set on the server. */
+  html?: string
+}
+
+/**
+ * Panels of text behind a row of tabs, `shared.tabs`: the same procedure per platform, or the same code per language.
+ *
+ * @remarks
+ * A tab with no label or no text is not drawn, and neither is a block with none left. Without JavaScript every panel shows, in order, under its label.
+ *
+ * @public
+ */
+export interface StrapiTabs extends BlockOptions<'shared.tabs'> {
+  id: number
+  __component: 'shared.tabs'
+  /** The stable id of this block instance, opaque and unique in its zone; `null` or absent in content stored before the CMS generated ids. Renderers key by it and fall back to the position. */
+  blockId?: string | null
+  /** How the row of tabs looks; `tabs` when none is stored. */
+  variant?: 'tabs' | 'pills' | null
+  items?: StrapiTab[] | null
+}

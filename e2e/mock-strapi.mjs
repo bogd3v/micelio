@@ -154,6 +154,18 @@ const tableVueEs = {
   width: 'wide',
 }
 
+// The `tabs` block of the catalogue (bogd3v/micelio-cms#465), between the table and the galleries, whose lightbox is measured on the first gallery, far above
+const tabsVueEs = {
+  id: 63,
+  __component: 'shared.tabs',
+  variant: 'pills',
+  iconStyle: 'outline',
+  items: [
+    { id: 1, label: 'Con Vite', body: 'Importa el composable en `setup`.', icon: 'leaf' },
+    { id: 2, label: 'Con Nuxt', body: 'Nuxt lo importa **solo**.', icon: null },
+  ],
+}
+
 const creditSumapaz = {
   id: 1,
   kind: 'photo',
@@ -420,7 +432,7 @@ const publishedArticles = [
     category: categoryVue,
     author,
     seo: null,
-    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs, codeVueEs, tableVueEs, ...galleriesVueEs], 'vue-es'),
+    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs, codeVueEs, tableVueEs, tabsVueEs, ...galleriesVueEs], 'vue-es'),
     references: referencesVueEs,
     coverCredit: creditOwnWork,
     localizations: [{ id: 1, documentId: 'doc-vue', slug: 'understanding-vue-composables', locale: 'en', publishedAt: '2026-02-01T10:00:00.000Z' }],

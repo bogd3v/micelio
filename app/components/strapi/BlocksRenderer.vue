@@ -9,6 +9,8 @@ import StrapiMediaBlock from '~/components/strapi/MediaBlock.vue'
 import StrapiPlaygroundBlock from '~/components/strapi/PlaygroundBlock.vue'
 import StrapiCodeBlock from '~/components/strapi/CodeBlock.vue'
 import StrapiTableBlock from '~/components/strapi/TableBlock.vue'
+// Not a chunk of its own, as the gallery is: one more makes Rolldown split the runtime every page loads, 1.6 KB on each (docs/performance.md, 2026-12-29)
+import StrapiTabsBlock from '~/components/strapi/TabsBlock.vue'
 import StrapiProfileBlock from '~/components/strapi/ProfileBlock.vue'
 import StrapiStatementBlock from '~/components/strapi/StatementBlock.vue'
 import StrapiTopicsBlock from '~/components/strapi/TopicsBlock.vue'
@@ -31,6 +33,7 @@ const componentMap: Readonly<Record<StrapiBlock['__component'], Component>> = {
   'shared.playground': StrapiPlaygroundBlock,
   'shared.code': StrapiCodeBlock,
   'shared.table': StrapiTableBlock,
+  'shared.tabs': StrapiTabsBlock,
   'shared.slider': SectionGallery,
   'section.gallery': SectionGallery,
   'about.profile': StrapiProfileBlock,

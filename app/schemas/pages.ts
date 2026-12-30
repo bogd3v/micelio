@@ -31,6 +31,8 @@ import type {
   TableColumn,
   TableRow,
   TableSection,
+  TabItem,
+  TabsSection,
   ProseSection,
   ReusableSection,
   ReusableTarget,
@@ -414,6 +416,25 @@ const tableSchema = responseSchema<TableSection>()(
   }).meta({ id: 'TableSection', description: 'The `table` block in a page: a table of data with a caption and header cells, as in an article.' }),
 )
 
+const tabItemSchema = responseSchema<TabItem>()(
+  z.strictObject({
+    itemId: z.string().optional(),
+    label: z.string(),
+    html: z.string().meta({ description: 'Sanitized HTML of the Markdown body.' }),
+    icon: z.string().optional().meta({ description: 'The name of an icon of the catalogue, drawn before the label as decoration.' }),
+  }).meta({ id: 'TabItem', description: 'A tab: its label, its panel and the name of its icon.' }),
+)
+
+const tabsSchema = responseSchema<TabsSection>()(
+  z.strictObject({
+    __component: z.literal('shared.tabs'),
+    ...optionResponseShape('shared.tabs'),
+    blockId: z.string().optional(),
+    variant: z.enum(['tabs', 'pills']),
+    items: z.array(tabItemSchema).min(1),
+  }).meta({ id: 'TabsSection', description: 'The `tabs` block in a page: panels of text behind a row of tabs, as in an article.' }),
+)
+
 const galleryItemSchema = responseSchema<GalleryItem>()(
   z.strictObject({
     itemId: z.string().optional(),
@@ -471,6 +492,7 @@ const reusableTargetSchema = responseSchema<ReusableTarget>()(
     proseSchema,
     codeSchema,
     tableSchema,
+    tabsSchema,
     gallerySchema.omit({ group: true }).meta({ id: 'GalleryTarget' }),
     sceneSchema.omit({ group: true }).meta({ id: 'SceneTarget' }),
   ]).meta({ id: 'ReusableTarget', description: 'The block of a reusable block: any section but a reference, with no `group` key.' }),
@@ -486,7 +508,7 @@ const reusableSchema = responseSchema<ReusableSection>()(
   }).meta({ id: 'ReusableSection', description: 'A reference to a reusable block of the page\'s site; the block it points to is what renders.' }),
 )
 
-/** Any section of a page, by `__component`; one schema per member of `PAGE_SECTION_COMPONENTS`, and one each for `shared.rich-text` (`prose`), `shared.code` (`code`) and `shared.table` (`table`). */
+/** Any section of a page, by `__component`; one schema per member of `PAGE_SECTION_COMPONENTS`, and one each for `shared.rich-text` (`prose`), `shared.code` (`code`), `shared.table` (`table`) and `shared.tabs` (`tabs`). */
 export const pageSectionSchema = responseSchema<PageSection>()(
   z.discriminatedUnion('__component', [
     heroSchema,
@@ -504,6 +526,7 @@ export const pageSectionSchema = responseSchema<PageSection>()(
     proseSchema,
     codeSchema,
     tableSchema,
+    tabsSchema,
     reusableSchema,
     gallerySchema,
     sceneSchema,

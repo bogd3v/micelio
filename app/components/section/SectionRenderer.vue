@@ -20,6 +20,7 @@ import SectionNewsletter from '~/components/section/SectionNewsletter.vue'
 import SectionRichText from '~/components/section/SectionRichText.vue'
 import SectionCode from '~/components/section/SectionCode.vue'
 import SectionTable from '~/components/section/SectionTable.vue'
+import SectionTabs from '~/components/section/SectionTabs.vue'
 import SectionGallery from '~/components/section/SectionGallery.vue'
 import SectionScene from '~/components/section/SectionScene.vue'
 
@@ -44,7 +45,7 @@ const props = defineProps<{
    * They come ready-made so this component, which every public page loads, imports nothing for them.
    */
   markers?: Array<Record<string, string>>
-  /** The positions of the blocks to show as their static alternative, which the draft route sets when the admin asks (ADR 0019, amendment of 2026-11-04); a scene and a pricing are the sections with one */
+  /** The positions of the blocks to show as their static alternative, which the draft route sets when the admin asks (ADR 0019, amendment of 2026-11-04); a scene, a pricing and a tabs block are the sections with one */
   staticBlocks?: ReadonlySet<number>
 }>()
 
@@ -65,6 +66,7 @@ const componentMap: Readonly<Record<Exclude<PageSection['__component'], 'section
   'shared.rich-text': SectionRichText,
   'shared.code': SectionCode,
   'shared.table': SectionTable,
+  'shared.tabs': SectionTabs,
   'section.gallery': SectionGallery,
   'section.scene': SectionScene,
 }
@@ -118,7 +120,7 @@ function keyOf(section: PageSection, index: number): string {
 // The props of the first section and, on the draft route, the markers of every root; a public page binds nothing more than before
 function bindingsOf(section: PageSection, index: number): Record<string, unknown> {
   const own = index === 0 && section.__component === 'section.hero' && heroLeads.value ? { headingLevel: 1 } : index === 0 && section.__component === 'section.scene' ? { eager: true } : {}
-  const mode = (section.__component === 'section.scene' || section.__component === 'section.pricing') && props.staticBlocks?.has(index) ? { renderStatic: true } : {}
+  const mode = (section.__component === 'section.scene' || section.__component === 'section.pricing' || section.__component === 'shared.tabs') && props.staticBlocks?.has(index) ? { renderStatic: true } : {}
   return props.markers ? { ...own, ...mode, ...props.markers[index] } : { ...own, ...mode }
 }
 </script>

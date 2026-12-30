@@ -75,6 +75,7 @@ export const BLOCK_EXPOSES = {
   'shared.playground': ['height'],
   'shared.code': ['width'],
   'shared.table': ['density', 'width'],
+  'shared.tabs': ['iconStyle'],
 } as const satisfies Record<string, readonly BlockOptionName[]>
 
 /**

@@ -72,6 +72,8 @@ const CATALOGUE_ISLANDS: Record<string, { kind: '3d' | 'runtime' | 'media' | 'di
   'lightbox': { kind: 'media', loadKb: 2.6 },
   // From `pricing` of `contract/section-blocks.ts` at 63138c7, which declares the bytes of `lightbox` until the island's own are measured
   'pricing-toggle': { kind: 'data', loadKb: 1.5 },
+  // From `tabs` of `contract/article-blocks.ts` at 7c162c5, which declares the bytes of `lightbox` too
+  'tabs': { kind: 'data', loadKb: 1.5 },
 }
 // Not a catalogue block: the diagram lives inside the `prose` block, so the catalogue has no `loadKb` for it (docs/architecture/islands.md)
 const NOT_A_BLOCK: Record<string, HeavyIsland['trigger']> = { mermaid: 'visible' }
@@ -114,6 +116,21 @@ describe('the pricing-toggle island', () => {
     const budgeted = Object.values(modes).filter(mode => mode.islands?.['pricing-toggle'])
     expect(budgeted.length).toBeGreaterThan(0)
     for (const mode of budgeted) expect(mode.islands!['pricing-toggle']).toMatchObject({ page: '/plan-fields', ready: 'micelio-pricing-toggle[data-state="ready"]', error: { requests: 1 } })
+  })
+})
+
+describe('the tabs island', () => {
+  it('the tabs island is registered with its budget and fallback', async () => {
+    const tabs = HEAVY_ISLANDS.find(island => island.id === 'tabs')
+    expect(tabs).toMatchObject({ entry: 'tabs', trigger: 'visible', features: [], budget: 'tabs' })
+    expect(tabs?.fallback).toContain('every panel')
+    expect(tabs?.fallback).toContain('heading')
+    // Under Save-Data the panels stay as they are: nothing keeps a place for the row of tabs
+    expect(tabs?.saveData).toBeUndefined()
+    const { modes } = parseJson<{ modes: Record<string, { islands?: Record<string, { page: string, ready: string, error: Record<string, number> }> }> }>(await readFile(join(__dirname, '..', 'scripts', 'perf', 'budgets.json'), 'utf8'))
+    const budgeted = Object.entries(modes).filter(([, mode]) => mode.islands?.tabs)
+    expect(budgeted.map(([mode]) => mode)).toEqual(['dynamic', 'static'])
+    for (const [, mode] of budgeted) expect(mode.islands!.tabs).toMatchObject({ page: '/tabs-fields', ready: 'micelio-tabs[data-state="ready"]', error: { requests: 1 } })
   })
 })
 

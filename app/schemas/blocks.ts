@@ -6,6 +6,8 @@ import type {
   StrapiTable,
   StrapiTableColumn,
   StrapiTableRow,
+  StrapiTab,
+  StrapiTabs,
   StrapiContact,
   StrapiContactLink,
   StrapiFact,
@@ -324,6 +326,23 @@ const tableSchema = responseSchema<StrapiTable>()(
   }).meta({ id: 'TableBlock', description: 'A table of data with a caption and header cells.' }),
 )
 
+/** One tab of a tabs block. */
+const tabSchema = responseSchema<StrapiTab>()(
+  z.strictObject({ id: z.int().optional(), itemId: z.string().nullish(), label: z.string().nullish(), body: z.string().nullish(), icon: z.string().nullish(), html: z.string().optional() }).meta({ id: 'StrapiTab', description: 'A tab: its label, the Markdown of its panel as stored with its sanitized HTML, and the name of its icon.' }),
+)
+
+/** A tabs block (`shared.tabs`). */
+const tabsSchema = responseSchema<StrapiTabs>()(
+  z.strictObject({
+    id: z.int(),
+    __component: z.literal('shared.tabs'),
+    blockId: z.string().nullish(),
+    ...optionResponseShape('shared.tabs'),
+    variant: z.enum(['tabs', 'pills']).nullish(),
+    items: z.array(tabSchema).nullish(),
+  }).meta({ id: 'TabsBlock', description: 'Panels of text behind a row of tabs.' }),
+)
+
 /** One slide of a slider. */
 const slideSchema = responseSchema<StrapiSlide>()(
   z.strictObject({ id: z.int().optional(), itemId: z.string().nullish(), file: mediaFileSchema, caption: z.string().nullish(), credit: imageCreditSchema.nullish() }).meta({ id: 'StrapiSlide', description: 'A slide with its own caption and credit.' }),
@@ -364,6 +383,7 @@ export const strapiBlockSchema = responseSchema<StrapiBlock>()(
     playgroundSchema,
     codeSchema,
     tableSchema,
+    tabsSchema,
     sliderSchema,
     galleryBlockSchema,
     profileSchema,

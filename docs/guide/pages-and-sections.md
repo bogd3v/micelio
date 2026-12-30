@@ -46,6 +46,7 @@ The section types available to editors, with their variants and their required f
 | Rich text | none | body | Text in Markdown |
 | Code | none | code (a block with no code is left out) | Code with an optional file name, language, highlighted lines and caption |
 | Table | none | at least one column (a table with none is left out) | A table of data with an optional caption and, if you set it, a header column |
+| Tabs | tabs, pills | at least one tab, each with a label and a text | The same content for several cases, one panel at a time |
 | Gallery | grid, masonry, slider | items (a picture with a caption and a credit each) | Several pictures; a picture opens larger in a lightbox, and the slider shows one at a time |
 | Scene | background, inline | model, poster, alt text | A 3D model, with a still picture for visitors who cannot see it |
 
@@ -66,6 +67,7 @@ Notes on some of them:
 - **Rich text** and the answers of the FAQ are written in Markdown.
 - **Code** is highlighted when the site is built or served, so it needs no script to read. Choose its **language** to get the colors (bash, shell, javascript, typescript, json, yaml, xml (and HTML), css, python, sql, diff, dockerfile, ini (and TOML) or markdown); with none, or a language the site does not know, the code is shown as it is. **Highlight** lists the lines to mark by number, counted from 1. A **copy** button appears once the page has loaded in the browser, and is absent without JavaScript.
 - **Table** has its **columns** (the header of each, and whether its cells sit at the start or the center) and its **rows**, each with one cell per column; the CMS refuses to save a row with another number of cells. Cells are plain text, not Markdown. **Header column** makes the first cell of each row the name of that row, which a screen reader reads with the other cells. On a narrow screen a wide table scrolls sideways inside its own box; the page does not.
+- **Tabs** shows one panel at a time, each with a **label**, a text in Markdown and an optional **icon**. Do not write a heading inside the text: the label is the heading of the panel, and a CMS whose Micelio plugin is newer than 0.7.0 refuses to save one. **Variant** `pills` draws the row of tabs as buttons. Without JavaScript, and on paper, every panel shows in order under its label, so do not write "see the other tab". A reusable block does not show a tabs block yet.
 - **FAQ**: an item with **Default open** set shows its answer open when the page loads; the others stay closed (an item saved before the field existed is closed). The page also tells search engines its questions and answers (schema.org `FAQPage` data, one for all the FAQ blocks of the page, with each answer as plain text); nothing has to be filled in for that.
 
 ## 3. Make the page the home page (optional)

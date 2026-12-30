@@ -89,6 +89,9 @@ pricing and call to action sections: before the label, after it (in the place of
 alone, the label is the `label` of `MycIcon`, and so the accessible name of the link. Its style is the `iconStyle` of the section, which each of the five
 passes to `SectionLink.vue`, and `outline` without one. The option has no `data-` hook (ADR 0018, section 1).
 
+**The icons of a tabs block.** `MycTabs.vue` draws the `icon` of a tab before its label, as decoration, in the `iconStyle` of the block. The island `tabs`
+copies the heading into the tab, so both use the same symbol.
+
 ## Seeing it
 
 `/_theme` (the specimen) shows a sample of names in both styles and one icon with a label. A static build

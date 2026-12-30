@@ -106,6 +106,23 @@ export const PROSE_BLOCKS: StrapiBlock[] = [
     rows: [{ cells: ['Lettuce', 'Spring', '60'] }, { cells: ['Tomato', 'Late spring', '80'] }, { cells: ['Garlic', 'Autumn', '240'] }],
     headerColumn: true,
   },
+  // Both variants, the first with icons that the icons group (`SpecimenIcons.vue`) draws too
+  {
+    id: 9,
+    __component: 'shared.tabs',
+    variant: 'tabs',
+    items: [
+      { label: 'In a pot', icon: 'leaf', html: '<p>Water <strong>every day</strong> in summer: a pot dries fast.</p>' },
+      { label: 'In the ground', icon: 'star', html: '<p>Water twice a week, and deeply.</p>' },
+      { label: 'In water', html: '<p>Change the water every week.</p>' },
+    ],
+  },
+  {
+    id: 10,
+    __component: 'shared.tabs',
+    variant: 'pills',
+    items: [{ label: 'Spring', html: '<p>Sow after the last frost.</p>' }, { label: 'Autumn', html: '<p>Sow a month before the first frost.</p>' }],
+  },
 ]
 
 /** Photo credit of the specimen's article cover, in the shape a Strapi image credit has. */

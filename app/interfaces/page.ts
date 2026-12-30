@@ -8,7 +8,7 @@ import type { PostListItem, PostTranslation } from './strapi-post'
  * The section components a page can render, by their name without the `section.` prefix.
  *
  * @remarks
- * The `prose`, `code` and `table` blocks of the catalogue, `shared.rich-text`, `shared.code` and `shared.table`, are rendered by a page too (`ProseSection`, `CodeSection`, `TableSection`) and are not in this list, since their CMS components are not `section.*` ones. Sections of any other component are left out by the server. A page draft also keeps its Playground blocks, which no page renders (`DraftPlaygroundSection`).
+ * The `prose`, `code`, `table` and `tabs` blocks of the catalogue, `shared.rich-text`, `shared.code`, `shared.table` and `shared.tabs`, are rendered by a page too (`ProseSection`, `CodeSection`, `TableSection`, `TabsSection`) and are not in this list, since their CMS components are not `section.*` ones. Sections of any other component are left out by the server. A page draft also keeps its Playground blocks, which no page renders (`DraftPlaygroundSection`).
  *
  * @public
  */
@@ -552,6 +552,36 @@ export interface TableSection extends BlockOptions<'shared.table'> {
 }
 
 /**
+ * One tab of a `tabs` block in a page.
+ *
+ * @public
+ */
+export interface TabItem {
+  /** The stable id of this item, opaque and unique in its block. */
+  itemId?: string
+  /** The name of the tab, and the heading of its panel without JavaScript. */
+  label: string
+  /** The sanitized HTML of the panel. */
+  html: string
+  /** The name of an icon of the catalogue, drawn before the label as decoration. */
+  icon?: string
+}
+
+/**
+ * The `tabs` block in a page, `shared.tabs`: panels of text behind a row of tabs, drawn by the same component as an article's.
+ *
+ * @public
+ */
+export interface TabsSection extends BlockOptions<'shared.tabs'> {
+  __component: 'shared.tabs'
+  /** The stable id of this block instance, as on any section. */
+  blockId?: string
+  variant: 'tabs' | 'pills'
+  /** At least one, in the order the page shows them. */
+  items: TabItem[]
+}
+
+/**
  * One picture of a gallery's `items`: the file with its own caption and credit.
  *
  * @public
@@ -639,7 +669,7 @@ export interface ReusableSection extends SectionGroupFields {
 export type PageSection
   = | ReusableSection | HeroSection | FeatureGridSection | MediaShowcaseSection | StatsSection | LogoCloudSection
     | TestimonialsSection | PricingSection | FaqSection | CtaSection | PostListSection
-    | NewsletterSection | RichTextSection | ProseSection | CodeSection | TableSection | GallerySection | SceneSection
+    | NewsletterSection | RichTextSection | ProseSection | CodeSection | TableSection | TabsSection | GallerySection | SceneSection
 
 /**
  * A page built from sections, as the server returns it after validation.

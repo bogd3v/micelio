@@ -1196,7 +1196,7 @@ describe('/api/pages/[slug]', () => {
     expect(populate.sections.on['section.feature-grid']).not.toHaveProperty('populate.items.populate.icon')
     // The page asks for the prose block (`shared.rich-text`) right after `section.rich-text`, where `PAGE_POPULATE` lists it, and last for the reference (`section.reusable`), reduced to its target's document id
     const afterRichText = COMPONENTS.indexOf('section.rich-text') + 1
-    expect(Object.keys(populate.sections.on)).toEqual([...COMPONENTS.slice(0, afterRichText), 'shared.rich-text', 'shared.code', 'shared.table', ...COMPONENTS.slice(afterRichText), 'section.reusable'])
+    expect(Object.keys(populate.sections.on)).toEqual([...COMPONENTS.slice(0, afterRichText), 'shared.rich-text', 'shared.code', 'shared.table', 'shared.tabs', ...COMPONENTS.slice(afterRichText), 'section.reusable'])
     expect(populate.sections.on['section.reusable']).toEqual({ populate: { group: 'true', reusableBlock: { fields: ['documentId'] } } })
   })
 
@@ -1226,13 +1226,13 @@ describe('/api/pages/[slug]', () => {
     expect(lists.map(list => (list.posts?.length ?? 0) > 0)).toEqual([true, true, true, true, false, false])
   })
 
-  it.each([['en', 'showcase', 'muestra'], ['es', 'muestra', 'showcase']])('returns the %s showcase with its 15 sections', async (locale, slug, other) => {
+  it.each([['en', 'showcase', 'muestra'], ['es', 'muestra', 'showcase']])('returns the %s showcase with its 16 sections', async (locale, slug, other) => {
     const response = await fetch(`/api/pages/${slug}?locale=${locale}`)
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600')
     const page = await response.json() as PageBody
     expect(page.slug).toBe(slug)
-    expect(page.sections.map(item => item.__component)).toEqual([...COMPONENTS, 'shared.table'])
+    expect(page.sections.map(item => item.__component)).toEqual([...COMPONENTS.slice(0, 5), 'shared.tabs', ...COMPONENTS.slice(5), 'shared.table'])
     expect(page.seo).toMatchObject({ metaImage: { url: '/uploads/page-og.png' } })
     expect(page.translations).toEqual([{ locale: locale === 'en' ? 'es' : 'en', slug: other }])
   })
@@ -2980,11 +2980,11 @@ describe('the weight of a draft (bogd3v/micelio#730)', () => {
     for (const part of ['htmlKb', 'cssKb', 'jsKb', 'fontKb', 'imagesKb'] as const) expect(report![part], part).toBeGreaterThan(0)
     // The sum of the parts is the total, within the rounding of five numbers to a tenth
     expect(Math.abs(report!.totalKb - (report!.htmlKb + report!.cssKb + report!.jsKb + report!.fontKb + report!.imagesKb))).toBeLessThan(0.3)
-    // The scene and the lightbox of the gallery are the two islands of the page: their scripts are on demand and each belongs to its block alone
+    // The tabs, the lightbox of the gallery and the scene are the three islands of the page: their scripts are on demand and each belongs to its block alone
     expect(report!.onDemandKb).toBeGreaterThan(100)
-    expect(report!.blocks.filter(block => block.onDemandKb > 0).map(block => block.id)).toEqual(['gallery', 'scene'])
+    expect(report!.blocks.filter(block => block.onDemandKb > 0).map(block => block.id)).toEqual(['tabs', 'gallery', 'scene'])
     expect(report!.blocks.find(block => block.id === 'scene')!.onDemandKb).toBeGreaterThan(100)
-    expect(report!.blocks.find(block => block.id === 'gallery')!.onDemandKb).toBeLessThan(5)
+    for (const id of ['tabs', 'gallery']) expect(report!.blocks.find(block => block.id === id)!.onDemandKb, id).toBeLessThan(5)
     expect(report!.blocks.reduce((sum, block) => sum + block.onDemandKb, 0)).toBeCloseTo(report!.onDemandKb, 0)
     expect(report!.totalKb).toBeLessThan(report!.totalKb + report!.onDemandKb)
     for (const block of report!.blocks) expect(block.kb, block.id).toBeGreaterThanOrEqual(0)

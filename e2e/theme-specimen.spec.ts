@@ -125,6 +125,17 @@ test('the specimen logo clouds show both treatments: no filter on the row, gray 
   }
 })
 
+test('the specimen shows both variants of the tabs block, and the first draws its icons', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const blocks = page.locator('[data-section="prose"] micelio-tabs')
+  await expect(blocks).toHaveCount(2)
+  await blocks.first().scrollIntoViewIfNeeded()
+  await expect(blocks.first().getByRole('tab')).toHaveText(['In a pot', 'In the ground', 'In water'])
+  expect(await blocks.first().getByRole('tab').locator('use').evaluateAll(icons => icons.map(icon => icon.getAttribute('href')))).toEqual(['#myc-i-leaf', '#myc-i-star'])
+  await expect(blocks.last()).toHaveClass(/myc-panels-pills/)
+  await expect(blocks.last().getByRole('tab')).toHaveText(['Spring', 'Autumn'])
+})
+
 test('shows the code block with its file name, a marked line, a caption and the colors of the code roles', async ({ page }) => {
   await page.goto('/_theme', { waitUntil: 'networkidle' })
   const figure = page.locator('[data-section="prose"] figure.myc-code', { has: page.locator('.myc-code-filename', { hasText: 'slugify.ts' }) }).filter({ has: page.locator('figcaption') })
