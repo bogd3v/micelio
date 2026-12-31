@@ -14,7 +14,7 @@ A block travels through five places. Missing one gives an empty block, a 400 fro
    and add it to the `StrapiBlock` union.
 4. **Renderer.** Create `app/components/strapi/<Name>Block.vue` (follow the **ui-component** skill) and register it in `componentMap` in `BlocksRenderer.vue`. Blocks missing from the map are skipped silently.
 5. **Content safety.**
-   - Markdown or rich text goes through `renderMarkdown` / `renderInlineMarkdown` (`useMarkdownRenderer.ts`), which sanitizes with `sanitize-html`. Never bind Strapi text to `v-html` without it.
+   - Markdown or rich text goes through `renderMarkdown` / `renderInlineMarkdown` (`app/helpers/markdown.ts`, on the server only), which sanitizes with `sanitize-html`. Never bind Strapi text to `v-html` without it.
    - Images come from Strapi or `resources.bogdev.com.co`; another host must be added to `img-src` in `contentSecurityPolicy()`.
    - Embeds are limited to YouTube and Vimeo in both the sanitizer and `frame-src`; change both together.
 

@@ -92,6 +92,9 @@ passes to `SectionLink.vue`, and `outline` without one. The option has no `data-
 **The icons of a tabs block.** `MycTabs.vue` draws the `icon` of a tab before its label, as decoration, in the `iconStyle` of the block. The island `tabs`
 copies the heading into the tab, so both use the same symbol.
 
+**The icon of a callout.** `CalloutBlock.vue` draws an icon before the kind, as decoration, in the `iconStyle` of the block. A callout with no icon, or with a malformed name, gets the one
+of its kind (`calloutIcon`, `app/helpers/callout.ts`). The server writes that name in the response, so the scan above finds it.
+
 ## Seeing it
 
 `/_theme` (the specimen) shows a sample of names in both styles and one icon with a label. A static build

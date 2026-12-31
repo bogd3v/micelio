@@ -20,6 +20,7 @@ Articles and pages have two versions: the **draft**, which you save while you wo
    - **Code**: code with an optional file name, language, highlighted lines and caption. The site highlights it; a visitor without JavaScript sees the colors and no copy button.
    - **Table**: a table of data with an optional caption, one cell per column in each row and, if you set it, a header column. Cells are plain text.
    - **Tabs**: the same content for several cases (a platform, a language), one panel each. Write the text of each tab in Markdown without headings: the label of the tab is its heading. A `[@key]` citation is not read inside a tab.
+   - **Callout**: a note, a tip, a warning or a danger that stands out from the text, with its kind written on it, an optional title and an optional icon. Write its text in Markdown without headings. A `[@key]` citation is not read inside a callout.
    - **Playground**: a short code example, with its expected output, a caption and optional setup code. The setup code runs before the example and is not shown to readers.
 7. Add **references** if you cite sources. Each reference has a key, a type, its authors, a year and a title. In the body, write the key as `[@key]` where the citation goes. The CMS refuses to save a body with a `[@key]` that has no reference, and it refuses to save a reference that has no key.
 8. Fill in the **SEO** block if you want to control the search and social description.

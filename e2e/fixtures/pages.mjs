@@ -29,7 +29,7 @@ function showcaseSections(es, landing) {
       variant: 'split',
       title: t('Grow food where you live', 'Cultiva comida donde vives'),
       text: t('Field Notes is a demo of every section.', 'Notas de campo es una muestra de todas las secciones.'),
-      // A badge with no icon, so the showcase uses no catalogue icon and its response carries no `iconSymbols`; a split hero draws its media, never its background (bogd3v/micelio-cms#460)
+      // A badge with no icon: the only catalogue icon of the showcase is the callout's; a split hero draws its media, never its background (bogd3v/micelio-cms#460)
       badge: { id: 1, text: t('Spring notes', 'Notas de primavera'), icon: null },
       primaryLink: link(t('Read the notes', 'Leer las notas'), blog),
       secondaryLink: link('Micelio', 'https://github.com/bogd3v/micelio'),
@@ -92,8 +92,8 @@ function showcaseSections(es, landing) {
         { id: 2, image: media(106, 'logo-square.svg', { mime: 'image/svg+xml', width: 120, height: 40 }), name: 'Square Soil', url: null },
       ],
     },
-    // The `tabs` block (bogd3v/micelio-cms#465), here so e2e/contract/mock-shape.spec.ts compares its shape with the demo CMS's: with no icon, since the showcase's
-    // response carries none, and far from the scene, whose budget would count this island too. `/tabs-fields` has the rest
+    // The `tabs` block (bogd3v/micelio-cms#465), here so e2e/contract/mock-shape.spec.ts compares its shape with the demo CMS's: with no icon,
+    // and far from the scene, whose budget would count this island too. `/tabs-fields` has the rest
     {
       id: 16,
       __component: 'shared.tabs',
@@ -103,6 +103,16 @@ function showcaseSections(es, landing) {
         { id: 1, label: t('In a pot', 'En maceta'), body: t('Water **every day** in summer.', 'Riega **todos los días** en verano.'), icon: null },
         { id: 2, label: t('In the ground', 'En el suelo'), body: t('Water twice a week.', 'Riega dos veces por semana.'), icon: null },
       ],
+    },
+    // The `callout` block (bogd3v/micelio-cms#464), here for the same comparison. It has no icon of its own, so the response carries the one of its kind. `/callout-fields` has the rest
+    {
+      id: 17,
+      __component: 'shared.callout',
+      kind: 'tip',
+      title: t('Before you sow', 'Antes de sembrar'),
+      body: t('Water the soil **the day before**.', 'Riega la tierra **el día antes**.'),
+      icon: null,
+      iconStyle: 'outline',
     },
     {
       id: 6,
@@ -753,11 +763,32 @@ const tabsFields = {
   localizations: [],
 }
 
+// A line of code and a table wider than a phone, for the two widths of a callout
+const WIDE = '\n\n```bash\n./cover.sh --beds north,south,east,west --fabric 30 --from 2027-01-10 --until 2027-03-15\n```\n\n| Bed | Temperature | Recommendation | Responsible |\n| --- | --- | --- | --- |\n| North | Below zero | Double fabric | Neighbourhood |'
+
+// The four kinds of the `callout` block (bogd3v/micelio-cms#464): the default icons, one of its own in the filled style, and a body with several blocks of Markdown
+const calloutFields = {
+  id: 18,
+  documentId: 'page-callout-fields',
+  title: 'Callout fields',
+  slug: 'callout-fields',
+  locale: 'en',
+  seo: null,
+  sections: [
+    { id: 1, __component: 'shared.callout', kind: 'note', title: null, body: 'Seeds keep for **two years**.', icon: null, iconStyle: null },
+    { id: 2, __component: 'shared.callout', kind: 'tip', title: 'Before you sow', body: 'Water the soil:\n\n- the day before\n- in the [evening](/privacy)', icon: 'leaf', iconStyle: 'filled' },
+    { id: 3, __component: 'shared.callout', kind: 'warning', title: 'Mind the frost', body: `Cover the seedlings:${WIDE}`, icon: null, iconStyle: 'outline', width: 'full' },
+    { id: 4, __component: 'shared.callout', kind: 'danger', title: 'Do not eat the leaves', body: `They are toxic.<script>alert(1)</script>${WIDE}`, icon: null, iconStyle: 'outline' },
+    { id: 5, __component: 'shared.callout', kind: 'note', title: 'No text yet', body: null, icon: null, iconStyle: 'outline' },
+  ],
+  localizations: [],
+}
+
 // The ids the CMS gives every block and repeatable item (./ids.mjs): the zone of a page is named by its locale and slug
 const withBlockIds = page => ({ ...page, sections: withIds(page.sections, page.slug) })
 
 /** Mutable: a test may publish a page after a first miss. */
-export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, showcaseFields, planFields, ctaFields, wideTable, tabsFields].map(withBlockIds)
+export const pageFixtures = [showcase(false), showcase(true), partial, manyLists, sceneHero, blockOptions, blockOptionsLists, composition, postListOptions, linkFields, linkFieldsFilled, featureFields, showcaseFields, planFields, ctaFields, wideTable, tabsFields, calloutFields].map(withBlockIds)
 
 // The published reusable blocks (ADR-0022, section 1) the references of the `composition` page point at, as the plugin's content API answers
 // `GET /api/reusable-blocks`: `reusable-newsletter` in English, and `reusable-announcement` in Spanish only, so in English it is missing and its

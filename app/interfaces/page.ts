@@ -1,5 +1,6 @@
 import type { IconSymbolCarrier } from './icons'
 import type { BlockOptions, BlockOptionValue } from './block-options'
+import type { CalloutKind } from './design'
 import type { Locale } from './locale'
 import type { StrapiImageCredit } from './strapi-blocks/media'
 import type { PostListItem, PostTranslation } from './strapi-post'
@@ -8,7 +9,7 @@ import type { PostListItem, PostTranslation } from './strapi-post'
  * The section components a page can render, by their name without the `section.` prefix.
  *
  * @remarks
- * The `prose`, `code`, `table` and `tabs` blocks of the catalogue, `shared.rich-text`, `shared.code`, `shared.table` and `shared.tabs`, are rendered by a page too (`ProseSection`, `CodeSection`, `TableSection`, `TabsSection`) and are not in this list, since their CMS components are not `section.*` ones. Sections of any other component are left out by the server. A page draft also keeps its Playground blocks, which no page renders (`DraftPlaygroundSection`).
+ * The `prose`, `code`, `table`, `tabs` and `callout` blocks of the catalogue, `shared.rich-text`, `shared.code`, `shared.table`, `shared.tabs` and `shared.callout`, are rendered by a page too (`ProseSection`, `CodeSection`, `TableSection`, `TabsSection`, `CalloutSection`) and are not in this list, since their CMS components are not `section.*` ones. Sections of any other component are left out by the server. A page draft also keeps its Playground blocks, which no page renders (`DraftPlaygroundSection`).
  *
  * @public
  */
@@ -582,6 +583,23 @@ export interface TabsSection extends BlockOptions<'shared.tabs'> {
 }
 
 /**
+ * The `callout` block in a page, `shared.callout`: a note, a tip or a warning that stands out from the text, drawn by the same component as an article's.
+ *
+ * @public
+ */
+export interface CalloutSection extends BlockOptions<'shared.callout'> {
+  __component: 'shared.callout'
+  /** The stable id of this block instance, as on any section. */
+  blockId?: string
+  kind: CalloutKind
+  title?: string
+  /** The sanitized HTML of the body. */
+  html: string
+  /** The name of an icon of the catalogue, drawn before the kind as decoration: the core's for the kind when the editor chose none. */
+  icon: string
+}
+
+/**
  * One picture of a gallery's `items`: the file with its own caption and credit.
  *
  * @public
@@ -669,7 +687,7 @@ export interface ReusableSection extends SectionGroupFields {
 export type PageSection
   = | ReusableSection | HeroSection | FeatureGridSection | MediaShowcaseSection | StatsSection | LogoCloudSection
     | TestimonialsSection | PricingSection | FaqSection | CtaSection | PostListSection
-    | NewsletterSection | RichTextSection | ProseSection | CodeSection | TableSection | TabsSection | GallerySection | SceneSection
+    | NewsletterSection | RichTextSection | ProseSection | CodeSection | TableSection | TabsSection | CalloutSection | GallerySection | SceneSection
 
 /**
  * A page built from sections, as the server returns it after validation.

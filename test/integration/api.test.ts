@@ -20,7 +20,7 @@ import { draftArticles as draftArticleFixtures, draftPage as draftPageFixture } 
 import { aboutSchema } from '~/schemas/blocks'
 import { commentSchema, commentsResponseSchema, commentTreeSchema } from '~/schemas/comments'
 import { draftListResponseSchema, draftPageResponseSchema } from '~/schemas/drafts'
-import { pageSchema } from '~/schemas/pages'
+import { pageResponseSchema } from '~/schemas/pages'
 import { siteSchema } from '~/schemas/site'
 import { themeCatalogueSchema, themeContentsSchema, themeStatusSchema } from '~/schemas/theme'
 import { articlePageSchema, articleSchema, categoryCountSchema, draftArticleResponseSchema, readingPathSchema, searchResultSchema } from '~/schemas/posts'
@@ -1196,14 +1196,14 @@ describe('/api/pages/[slug]', () => {
     expect(populate.sections.on['section.feature-grid']).not.toHaveProperty('populate.items.populate.icon')
     // The page asks for the prose block (`shared.rich-text`) right after `section.rich-text`, where `PAGE_POPULATE` lists it, and last for the reference (`section.reusable`), reduced to its target's document id
     const afterRichText = COMPONENTS.indexOf('section.rich-text') + 1
-    expect(Object.keys(populate.sections.on)).toEqual([...COMPONENTS.slice(0, afterRichText), 'shared.rich-text', 'shared.code', 'shared.table', 'shared.tabs', ...COMPONENTS.slice(afterRichText), 'section.reusable'])
+    expect(Object.keys(populate.sections.on)).toEqual([...COMPONENTS.slice(0, afterRichText), 'shared.rich-text', 'shared.code', 'shared.table', 'shared.tabs', 'shared.callout', ...COMPONENTS.slice(afterRichText), 'section.reusable'])
     expect(populate.sections.on['section.reusable']).toEqual({ populate: { group: 'true', reusableBlock: { fields: ['documentId'] } } })
   })
 
   it('resolves the post list on the server', async () => {
     const page = await $fetch<PageBody>('/api/pages/showcase', { query: { locale: 'en' } })
     // Pages are cached per locale and slug and the tests above inspect the first read of some of them, so the response schema is checked here, on a page whose post list is resolved
-    expect(pageSchema.parse(page).sections.map(item => item.__component)).toEqual(page.sections.map(item => item.__component))
+    expect(pageResponseSchema.parse(page).sections.map(item => item.__component)).toEqual(page.sections.map(item => item.__component))
     const list = section(page, 'section.post-list')
     expect(list.category).toBe('software')
     expect(list.posts!.length).toBeGreaterThan(0)
@@ -1226,13 +1226,13 @@ describe('/api/pages/[slug]', () => {
     expect(lists.map(list => (list.posts?.length ?? 0) > 0)).toEqual([true, true, true, true, false, false])
   })
 
-  it.each([['en', 'showcase', 'muestra'], ['es', 'muestra', 'showcase']])('returns the %s showcase with its 16 sections', async (locale, slug, other) => {
+  it.each([['en', 'showcase', 'muestra'], ['es', 'muestra', 'showcase']])('returns the %s showcase with its 17 sections', async (locale, slug, other) => {
     const response = await fetch(`/api/pages/${slug}?locale=${locale}`)
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600')
     const page = await response.json() as PageBody
     expect(page.slug).toBe(slug)
-    expect(page.sections.map(item => item.__component)).toEqual([...COMPONENTS.slice(0, 5), 'shared.tabs', ...COMPONENTS.slice(5), 'shared.table'])
+    expect(page.sections.map(item => item.__component)).toEqual([...COMPONENTS.slice(0, 5), 'shared.tabs', 'shared.callout', ...COMPONENTS.slice(5), 'shared.table'])
     expect(page.seo).toMatchObject({ metaImage: { url: '/uploads/page-og.png' } })
     expect(page.translations).toEqual([{ locale: locale === 'en' ? 'es' : 'en', slug: other }])
   })

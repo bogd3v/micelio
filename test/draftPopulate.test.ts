@@ -23,6 +23,7 @@ const SECTIONS_ZONE = [
   'shared.code',
   'shared.table',
   'shared.tabs',
+  'shared.callout',
 ]
 
 // The components of that zone that carry the optional `group` key (micelio-cms #527, `a966bd46`): every block of the catalogue and the reference, but the two text components

@@ -166,6 +166,18 @@ const tabsVueEs = {
   ],
 }
 
+// The `callout` block of the catalogue (bogd3v/micelio-cms#464), with an icon of its own and as wide as the option allows; `/callout-fields` has the rest
+const calloutVueEs = {
+  id: 64,
+  __component: 'shared.callout',
+  kind: 'danger',
+  title: 'No mutes las props',
+  body: 'Vue avisa en **desarrollo** y no en producción.\n\nEmite un evento.',
+  icon: 'heart',
+  iconStyle: 'filled',
+  width: 'wide',
+}
+
 const creditSumapaz = {
   id: 1,
   kind: 'photo',
@@ -432,7 +444,7 @@ const publishedArticles = [
     category: categoryVue,
     author,
     seo: null,
-    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs, codeVueEs, tableVueEs, tabsVueEs, ...galleriesVueEs], 'vue-es'),
+    blocks: withIds([blockVueEs, ...figuresVueEs, ...playgroundsVueEs, codeVueEs, tableVueEs, tabsVueEs, calloutVueEs, ...galleriesVueEs], 'vue-es'),
     references: referencesVueEs,
     coverCredit: creditOwnWork,
     localizations: [{ id: 1, documentId: 'doc-vue', slug: 'understanding-vue-composables', locale: 'en', publishedAt: '2026-02-01T10:00:00.000Z' }],
