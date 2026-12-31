@@ -256,4 +256,14 @@ a.myc-result {
         outline: 2px solid Highlight;
         outline-offset: 2px;
     }
+
+    .myc-result {
+        border-left-color: Canvas;
+    }
+
+    .myc-result-active {
+        border-left-color: Highlight;
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
 }

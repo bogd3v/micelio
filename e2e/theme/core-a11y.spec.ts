@@ -300,3 +300,57 @@ test('a focused skip link shows its whole ring', async ({ page }) => {
 test('a focused skip link shows its whole ring (forced colors active)', async ({ page }) => {
   await expectSkipLinkRings(page, 'active')
 })
+
+// Forced colors replace a theme's colors, so a mark drawn only with them is lost: the item is captured with and without its state
+
+/** The pixels of `item`, and 4 px around it, that change by 3:1 or more when `drop` takes its state away, with the item's width. */
+async function stateChange(page: Page, item: Locator, drop: (element: Element) => void) {
+  await item.evaluate(element => element.scrollIntoView({ block: 'center' }))
+  const box = (await item.boundingBox())!
+  const clip = { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 }
+  const before = (await page.screenshot({ clip })).toString('base64')
+  await item.evaluate(drop)
+  const after = (await page.screenshot({ clip })).toString('base64')
+  return { total: (await contrastingPixels(page, before, after)).total, width: Math.round(box.width) }
+}
+
+async function openInForcedColors(page: Page, name: string): Promise<void> {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.addInitScript(key => localStorage.setItem(key, '1'), PRIVACY_NOTICE_STORAGE_KEY)
+  await openPage(page, PAGES.find(item => item.name === name)!)
+}
+
+test('the current page of the header keeps its mark in forced colors', async ({ page }) => {
+  test.skip(test.info().project.metadata.viewport === 'mobile', 'the header has no links on a phone')
+  // The page's own header, then the other layout, which the specimen draws in a frame
+  const layouts: (string | null)[] = []
+  for (const [name, scope] of [['blog', 'body'], ['specimen', '.myc-specimen-frame']] as const) {
+    await openInForcedColors(page, name)
+    const link = page.locator(`${scope} .myc-header .myc-nav-link[aria-current="page"]`).first()
+    layouts.push(await link.evaluate(element => element.closest('.myc-header')!.getAttribute('data-layout')))
+    const { total, width } = await stateChange(page, link, element => element.removeAttribute('aria-current'))
+    expect.soft(total, name).toBeGreaterThanOrEqual(1.5 * width)
+  }
+  expect(new Set(layouts).size).toBe(2)
+})
+
+test('the active result of the search palette keeps its mark in forced colors', async ({ page }) => {
+  await openInForcedColors(page, 'blog')
+  await page.keyboard.press('Control+k')
+  const palette = page.locator('dialog.myc-palette')
+  await expect(palette.locator('.myc-palette-input')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  const active = palette.locator('.myc-result-active')
+  await expect(active).toHaveCount(1)
+
+  // The other results draw no left line: their border has the color of the panel behind them
+  const panel = await palette.locator('.myc-palette-panel').evaluate(element => getComputedStyle(element).backgroundColor)
+  const lines = await palette.locator('.myc-result:not(.myc-result-active)').evaluateAll(all => all.map(element => getComputedStyle(element).borderLeftColor))
+  expect(lines.length).toBeGreaterThan(0)
+  expect.soft(lines).toEqual(lines.map(() => panel))
+
+  // By id: the measure takes away the class that names the active result
+  const result = page.locator(`#${await active.getAttribute('id')}`)
+  const { total, width } = await stateChange(page, result, element => element.classList.remove('myc-result-active'))
+  expect(total).toBeGreaterThanOrEqual(2 * width)
+})

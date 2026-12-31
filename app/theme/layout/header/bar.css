@@ -262,3 +262,9 @@ html:not([data-layout-header]:not([data-layout-header="bar"])) {
         transition: none;
     }
 }
+
+@media (forced-colors: active) {
+    :where(.myc-header[data-layout="bar"]) .myc-nav-link[aria-current="page"]::after {
+        background: CanvasText;
+    }
+}
