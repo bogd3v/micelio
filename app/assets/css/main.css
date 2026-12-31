@@ -34,7 +34,6 @@
 @import "./components/references.css" layer(myc.components);
 @import "./components/facts.css" layer(myc.components);
 @import "./components/corner.css" layer(myc.components);
-@import "./components/input-field.css" layer(myc.components);
 @import "./components/field.css" layer(myc.components);
 @import "./components/notice.css" layer(myc.components);
 @import "./components/badge.css" layer(myc.components);
