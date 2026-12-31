@@ -71,7 +71,6 @@
 
 .myc-blog-hint {
     grid-area: 2 / 1 / 3 / 3;
-    margin: 0;
     font-size: 12px;
     text-transform: uppercase;
     color: var(--ink-muted);
@@ -91,7 +90,6 @@
 .myc-blog-content-toggle input {
     width: 18px;
     height: 18px;
-    margin: 0;
     accent-color: var(--link);
 }
 

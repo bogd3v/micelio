@@ -3,7 +3,6 @@
 }
 
 .myc-about-split-label {
-    margin: 0;
 }
 
 .myc-about-split-body {
@@ -13,7 +12,6 @@
 }
 
 .myc-statement {
-    margin: 0;
     font-size: 24px;
     line-height: 34px;
     font-weight: 300;
@@ -21,7 +19,6 @@
 }
 
 .myc-statement-body {
-    margin: 0;
     max-width: var(--measure);
     font-size: 17px;
     line-height: 28px;
@@ -30,7 +27,6 @@
 }
 
 .myc-principles {
-    margin: 0;
     padding: 0;
     list-style: none;
     border-bottom: 1px solid var(--line);
@@ -58,7 +54,6 @@
 }
 
 .myc-principle-title {
-    margin: 0;
     font-size: 24px;
     line-height: 32px;
     font-weight: 300;
@@ -71,7 +66,6 @@
 }
 
 .myc-principle-text {
-    margin: 0;
     font-size: 17px;
     line-height: 28px;
     color: var(--ink-muted);
@@ -95,14 +89,12 @@
 }
 
 .myc-open-source-text {
-    margin: 0;
     font-size: 17px;
     line-height: 28px;
     text-wrap: pretty;
 }
 
 .myc-guide-list {
-    margin: 0;
     padding: 0;
     list-style: none;
     border-bottom: 1px solid var(--line);
@@ -142,7 +134,6 @@
 }
 
 .myc-contact-title {
-    margin: 0;
     font-size: 32px;
     line-height: 40px;
     font-weight: 300;

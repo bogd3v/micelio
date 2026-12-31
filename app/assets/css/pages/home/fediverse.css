@@ -12,7 +12,6 @@
 }
 
 .myc-fedi-intro {
-    margin: 0;
     color: var(--ink-muted);
     text-wrap: pretty;
 }
@@ -78,14 +77,12 @@
 }
 
 .myc-fedi-card-title {
-    margin: 0;
     font-size: 19px;
     line-height: 26px;
     font-weight: 600;
 }
 
 .myc-fedi-card-text {
-    margin: 0;
     font-size: 15px;
     line-height: 24px;
     color: var(--ink-muted);
@@ -98,11 +95,9 @@
 }
 
 .myc-fedi-card-heading .myc-eyebrow {
-    margin: 0;
 }
 
 .myc-fedi-action-title {
-    margin: 0;
     font-size: 20px;
     line-height: 28px;
     font-weight: 600;
@@ -125,7 +120,6 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    margin: 0;
     padding: 0;
     list-style: none;
     font-size: 15px;
@@ -168,7 +162,6 @@
 }
 
 .myc-fedi-label {
-    margin: 0;
     font-size: 15px;
     line-height: 24px;
     color: var(--ink-muted);
@@ -178,7 +171,6 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin: 0;
 }
 
 .myc-fedi-row {
@@ -190,7 +182,6 @@
 }
 
 .myc-fedi-hint {
-    margin: 0;
     font-size: 12px;
     text-transform: uppercase;
     color: var(--ink-muted);
@@ -209,7 +200,6 @@
 }
 
 .myc-fedi-handle {
-    margin: 0;
     font-size: 19px;
     line-height: 26px;
     overflow-wrap: anywhere;
@@ -224,7 +214,6 @@
 }
 
 .myc-fedi-note {
-    margin: 0;
     font-size: 12px;
     text-transform: uppercase;
     color: var(--ink-muted);
@@ -241,7 +230,6 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    margin: 0;
     padding: 0;
     list-style: none;
 }
@@ -263,7 +251,6 @@
 }
 
 .myc-fedi-step-text {
-    margin: 0;
     font-size: 15px;
     line-height: 24px;
     color: var(--ink-muted);
@@ -278,7 +265,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6) var(--space-8);
-    margin: 0;
 }
 
 .myc-fedi-glossary dl > div {
@@ -292,7 +278,6 @@
 }
 
 .myc-fedi-glossary dd {
-    margin: 0;
     font-size: 14px;
     line-height: 22px;
     color: var(--ink-muted);
