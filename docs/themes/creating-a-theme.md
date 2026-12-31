@@ -373,6 +373,7 @@ The `@public` types that describe CMS data now say what the CMS has always sent:
 A theme gets these without doing anything, and cannot override most of them:
 
 - **Contrast**: `theme:check` evaluates the matrix of ADR 0005, section 1, in every mode (text roles at 4.5:1 on the three surfaces and on their own `-soft`, `line-strong` and `focus` at 3:1, and so on) plus your own `contrast` rules.
+- **Focus ring of Back to top**: on `.myc-back-to-top:focus-visible` the core draws two 3 px bands, `--surface` inside and `--ink` outside. A theme cannot restyle them: the core's `box-shadow` is `!important`, in a layer before the theme's. One of the two reaches 3:1 over any flat color only if `ink` and `surface` are 9:1 or more apart, in every mode, and `theme:check` only asks 4.5:1 of that pair. A theme below 9:1 adds its own `outline` on the same selector, inside `@media not (forced-colors: active)`: 2 px or more, with `outline-offset: 6px` so it covers neither band, in a color 9:1 or more apart from `surface` or from `ink`. The axe and visual suite, which theme admission runs, measures the ring over five fills.
 - **Forced colors**: core components have `@media (forced-colors: active)` rules.
 - **`prefers-contrast: more`**: the generated role CSS remaps `ink-muted` to `ink` and `line` to `line-strong` for every mode. A theme cannot override it in v1.
 - **Print**: `app/assets/css/utilities/print.css` remaps the roles to system colors so the article prints dark on white in any theme and mode.

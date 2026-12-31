@@ -27,6 +27,15 @@ body:has(:focus-visible:not(.myc-back-to-top)) .myc-back-to-top {
     scale: 0;
 }
 
+/* Two tones: if --ink and --surface are 9:1 or more apart, one of them shows over any color. Up to 6px, to clear a theme's own outline (2px, 2px out);
+   !important, because a theme may set the button's shadow to none */
+@media not (forced-colors: active) {
+    .myc-back-to-top:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink) !important;
+    }
+}
+
 /* Static builds have no JS: the link is hidden, and only a scroll timeline shows it past 200px */
 .myc-back-to-top[data-static] {
     opacity: 0;
