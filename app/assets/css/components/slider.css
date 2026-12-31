@@ -272,8 +272,20 @@
 }
 
 @media (forced-colors: active) {
-    /* Forced colors would drop the dot's shadows */
-    .myc-slider-dot:focus-visible {
+    /* The dots sit on a photo of any color, and the system's colors would lose them: they keep the slider's white with a black edge, so one of
+       the two shows. This also keeps the shadows of a focused dot */
+    .myc-slider-dot {
         forced-color-adjust: none;
+        box-shadow: 0 0 0 1px var(--myc-slider-black);
+    }
+
+    .myc-slider-dot-track {
+        background-color: var(--myc-slider-white);
+    }
+
+    /* The progress of the autoplay, inside the white edge of the current dot */
+    .myc-slider-dot-fill {
+        inset-block: 1px;
+        background-color: var(--myc-slider-black);
     }
 }

@@ -195,6 +195,42 @@ async function focusChange(page: Page, stop: Locator, area: Locator, margin: num
   return { ...await contrastingPixels(page, before.png, after.png), box: before.box }
 }
 
+test('the slider\'s dots show at 3:1 on any photo (forced colors active)', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.addInitScript(key => localStorage.setItem(key, '1'), PRIVACY_NOTICE_STORAGE_KEY)
+  await openSpecimen(page)
+  const slider = page.locator('.myc-specimen-group[data-section="page-gallery"] .myc-slider')
+  const image = slider.locator('.myc-slider-slide-active img')
+  const list = slider.locator('.myc-slider-dots')
+  const dots = slider.locator('.myc-slider-dot')
+  await expect(dots).toHaveCount(3)
+  for (const [photo, filter] of Object.entries(PHOTOS)) {
+    await page.addStyleTag({ content: `.myc-slider-img { filter: ${filter} !important; }` })
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0)
+    for (const [index, dot] of (await dots.all()).entries()) {
+      await dot.evaluate(element => element.scrollIntoView({ block: 'center' }))
+      const box = (await dot.boundingBox())!
+      // 3 px around the dot: less than the gap to the next one
+      const clip = { x: box.x - 3, y: box.y - 3, width: box.width + 6, height: box.height + 6 }
+      const shown = (await page.screenshot({ clip })).toString('base64')
+      await list.evaluate((element: HTMLElement) => element.style.setProperty('visibility', 'hidden'))
+      const hidden = (await page.screenshot({ clip })).toString('base64')
+      await list.evaluate((element: HTMLElement) => element.style.removeProperty('visibility'))
+      // One long side of the dot
+      expect.soft((await contrastingPixels(page, shown, hidden)).total, `dot ${index + 1}, ${photo}`).toBeGreaterThanOrEqual(Math.round(box.width))
+    }
+  }
+  // The progress line of the current dot: reduced motion keeps the autoplay at 0, so it is set here
+  const current = slider.locator('.myc-slider-dot-active')
+  await current.evaluate(element => element.scrollIntoView({ block: 'center' }))
+  const box = (await current.boundingBox())!
+  const empty = (await page.screenshot({ clip: box })).toString('base64')
+  await current.locator('.myc-slider-dot-fill').evaluate((element: HTMLElement) => element.style.setProperty('width', '60%'))
+  const filled = (await page.screenshot({ clip: box })).toString('base64')
+  // At least one row of pixels along the 60%
+  expect((await contrastingPixels(page, empty, filled)).total, 'progress line').toBeGreaterThanOrEqual(Math.round(box.width * 0.6))
+})
+
 async function expectSliderFocus(page: Page, forcedColors: 'none' | 'active'): Promise<void> {
   await page.emulateMedia({ forcedColors })
   // The privacy notice is a fixed layer that could cover the dots on a narrow screen
