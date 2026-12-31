@@ -100,12 +100,14 @@ watch(() => route.fullPath, () => {
     @click="onDialogClick"
   >
     <div class="myc-sheet-panel" :style="panelStyle" :data-dragging="dragOffset > 0 ? '' : undefined">
+      <!-- `touch-action: none` does not stop a flick from starting a fling, and the next tap would only stop it, with no click: preventing `touchmove` keeps the gesture in the grip -->
       <div
         class="myc-sheet-grip"
         @pointerdown="onDragStart"
         @pointermove="onDragMove"
         @pointerup="onDragEnd"
         @pointercancel="onDragEnd"
+        @touchmove.prevent
       >
         <span class="myc-sheet-handle" aria-hidden="true" />
         <div class="myc-sheet-head">
