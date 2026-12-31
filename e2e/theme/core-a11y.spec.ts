@@ -266,6 +266,105 @@ test('the slider shows a focus indicator of 3:1 on any photo (forced colors acti
   await expectSliderFocus(page, 'active')
 })
 
+// What the page has under the Back to top button can be any color: black, a dark and a middle green, the middle gray and white
+const FILLS = ['#000000', '#1b2620', '#2f6b45', '#808080', '#ffffff']
+
+/** The Back to top button of the home page, scrolled to its end, over a plain layer that covers everything under the button. */
+async function openBackToTop(page: Page, forcedColors: 'none' | 'active') {
+  await page.emulateMedia({ forcedColors })
+  await page.addInitScript(key => localStorage.setItem(key, '1'), PRIVACY_NOTICE_STORAGE_KEY)
+  await openPage(page, PAGES.find(item => item.name === 'home')!)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const button = page.locator('.myc-back-to-top')
+  await expect(button).toBeVisible()
+  const layer = await button.evaluateHandle((element) => {
+    const under = document.createElement('div')
+    under.style.cssText = `position: fixed; inset: 0; z-index: ${Number(getComputedStyle(element).zIndex) - 1}; forced-color-adjust: none`
+    element.before(under)
+    return under
+  })
+  return { button, layer }
+}
+
+/**
+ * The share of each side of `button` along which the keyboard focus changes the picture by 3:1 or more, by one pixel (`any`) and by
+ * two or more (`thick`). A pixel belongs to the side it is nearest to, between the diagonals of the box, so a circle's sides are its quarters.
+ */
+async function focusSides(page: Page, button: Locator, fill: string) {
+  const margin = 10
+  const box = (await button.boundingBox())!
+  const clip = { x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin }
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  const before = await page.screenshot({ clip })
+  // The layer is what the button floats over: without it every fill would measure the page
+  expect(await cornerColor(page, before.toString('base64'))).toBe(fill)
+  await button.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  expect(await button.evaluate(element => element.matches(':focus-visible'))).toBe(true)
+  const after = await page.screenshot({ clip })
+  const { width, changed } = await contrastingPositions(page, before.toString('base64'), after.toString('base64'))
+  const sides = { top: new Map<number, number>(), right: new Map<number, number>(), bottom: new Map<number, number>(), left: new Map<number, number>() }
+  for (const position of changed) {
+    const [x, y] = [position % width + 0.5 - margin, Math.floor(position / width) + 0.5 - margin]
+    const [across, down] = [x / box.width - 0.5, y / box.height - 0.5]
+    const horizontal = Math.abs(down) >= Math.abs(across)
+    const [along, length] = horizontal ? [x, box.width] : [y, box.height]
+    if (along < 0 || along >= length) continue
+    const side = horizontal ? sides[down < 0 ? 'top' : 'bottom'] : sides[across < 0 ? 'left' : 'right']
+    side.set(along, (side.get(along) ?? 0) + 1)
+  }
+  return Object.entries(sides).map(([side, counts]) => {
+    const length = side === 'top' || side === 'bottom' ? box.width : box.height
+    return { side, any: counts.size / length, thick: Array.from(counts.values()).filter(count => count >= 2).length / length }
+  })
+}
+
+/** The color of the first pixel of a capture, as `#rrggbb`. */
+async function cornerColor(page: Page, png: string): Promise<string> {
+  return page.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), character => character.charCodeAt(0))
+    const context = new OffscreenCanvas(1, 1).getContext('2d')!
+    context.drawImage(await createImageBitmap(new Blob([bytes], { type: 'image/png' })), 0, 0)
+    return `#${Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3), channel => channel.toString(16).padStart(2, '0')).join('')}`
+  }, png)
+}
+
+test('the Back to top button shows its focus over any color', async ({ page }) => {
+  const { button, layer } = await openBackToTop(page, 'none')
+  for (const fill of FILLS) {
+    await layer.evaluate((element, color) => {
+      element.style.background = color
+    }, fill)
+    for (const { side, any, thick } of await focusSides(page, button, fill)) {
+      expect.soft(any, `${side}, ${fill}`).toBeGreaterThanOrEqual(0.6)
+      // Two pixels thick, as the core's rings are: the browser's own has two tones of one pixel
+      expect.soft(thick, `${side}, ${fill}, 2 px thick`).toBeGreaterThanOrEqual(0.5)
+    }
+  }
+})
+
+test('the Back to top button keeps the system\'s focus color in forced colors', async ({ page }) => {
+  const { button, layer } = await openBackToTop(page, 'active')
+  // The color of a page in forced colors, and the system's focus color
+  const [canvas, highlight] = await layer.evaluate((element) => {
+    const read = (color: string) => {
+      element.style.background = color
+      return getComputedStyle(element).backgroundColor
+    }
+    const system = read('Highlight')
+    return [read('Canvas'), system]
+  })
+  const fill = `#${canvas.match(/\d+/g)!.slice(0, 3).map(channel => Number(channel).toString(16).padStart(2, '0')).join('')}`
+  for (const { side, any } of await focusSides(page, button, fill)) expect.soft(any, side).toBeGreaterThanOrEqual(0.6)
+  const outline = await button.evaluate((element) => {
+    const { outlineColor, outlineStyle } = getComputedStyle(element)
+    return { outlineColor, outlineStyle }
+  })
+  expect(outline.outlineColor).toBe(highlight)
+  expect(outline.outlineStyle).not.toBe('none')
+})
+
 // The field has the focus from the moment the palette opens, and its caret blinks: a capture hides the caret, so only an indicator counts
 async function expectPaletteFieldFocus(page: Page, forcedColors: 'none' | 'active'): Promise<void> {
   await page.emulateMedia({ forcedColors })
