@@ -25,12 +25,10 @@
 }
 
 .myc-account-heading .myc-eyebrow {
-    margin: 0;
     color: var(--ink-muted);
 }
 
 .myc-account-title {
-    margin: 0;
     font-size: 32px;
     line-height: 40px;
     font-weight: 300;
@@ -38,7 +36,6 @@
 }
 
 .myc-account-lead {
-    margin: 0;
     font: 400 16px/26px var(--font-sans);
     color: var(--ink-muted);
     text-wrap: pretty;
@@ -71,7 +68,6 @@
 }
 
 .myc-account-switch {
-    margin: 0;
     padding-top: 20px;
     font: 400 15px/24px var(--font-sans);
     color: var(--ink-muted);
@@ -79,7 +75,6 @@
 }
 
 .myc-account-text {
-    margin: 0;
     font: 400 15px/24px var(--font-sans);
     color: var(--ink-muted);
 }
@@ -103,7 +98,6 @@
 .myc-account-facts {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    margin: 0;
     border-top: 1px solid var(--line);
 }
 
@@ -113,7 +107,6 @@
 }
 
 .myc-account-facts dd {
-    margin: 0;
     padding: 0 0 var(--space-4);
     font: 400 16px/24px var(--font-sans);
     border-bottom: 1px solid var(--line);
@@ -189,7 +182,6 @@
 }
 
 .myc-danger-lead {
-    margin: 0;
     font: 400 14px/22px var(--font-sans);
     color: var(--ink-muted);
 }
@@ -234,12 +226,10 @@
 }
 
 .myc-account-aside-head .myc-eyebrow {
-    margin: 0;
     color: var(--ink-muted);
 }
 
 .myc-account-aside-title {
-    margin: 0;
     font: 500 24px/32px var(--font-display);
 }
 
@@ -247,7 +237,6 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    margin: 0;
     padding: 0;
     list-style: none;
 }

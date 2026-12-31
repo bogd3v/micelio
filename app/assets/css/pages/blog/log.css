@@ -14,7 +14,6 @@
 }
 
 .myc-log-month-title {
-    margin: 0;
     text-transform: uppercase;
     color: var(--ink);
 }
@@ -25,7 +24,6 @@
 }
 
 .myc-log-list {
-    margin: 0;
     padding: 0;
     list-style: none;
 }

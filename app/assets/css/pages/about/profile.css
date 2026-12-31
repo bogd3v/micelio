@@ -1,5 +1,4 @@
 .myc-about-empty {
-    margin: 0;
     padding: var(--space-section) var(--myc-home-gutter);
 }
 
@@ -17,7 +16,6 @@
 }
 
 .myc-profile-title {
-    margin: 0;
     font-size: 40px;
     line-height: 46px;
     font-weight: 300;
@@ -26,7 +24,6 @@
 }
 
 .myc-profile-lead {
-    margin: 0;
     max-width: 560px;
     font-size: 17px;
     line-height: 28px;
@@ -38,7 +35,6 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin: 0;
 }
 
 .myc-plate {
@@ -95,7 +91,6 @@
 }
 
 .myc-plate-caption {
-    margin: 0;
     font-size: 11px;
     text-transform: uppercase;
     color: var(--ink-muted);

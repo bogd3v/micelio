@@ -6,14 +6,12 @@
 }
 
 .myc-blog-title {
-    margin: 0;
     font-size: 40px;
     line-height: 48px;
     font-weight: 300;
 }
 
 .myc-blog-lead {
-    margin: 0;
     max-width: 560px;
     font-size: 16px;
     line-height: 26px;
