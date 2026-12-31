@@ -1,4 +1,5 @@
 import type { BlockOptions } from '../block-options'
+import type { CalloutKind } from '../design'
 /**
  * A text block of an article written in Markdown, `shared.rich-text`.
  *
@@ -170,4 +171,28 @@ export interface StrapiTabs extends BlockOptions<'shared.tabs'> {
   /** How the row of tabs looks; `tabs` when none is stored. */
   variant?: 'tabs' | 'pills' | null
   items?: StrapiTab[] | null
+}
+
+/**
+ * A note, a tip or a warning that stands out from the text, `shared.callout`.
+ *
+ * @remarks
+ * A callout with no text is not drawn.
+ *
+ * @public
+ */
+export interface StrapiCallout extends BlockOptions<'shared.callout'> {
+  id: number
+  __component: 'shared.callout'
+  /** The stable id of this block instance, opaque and unique in its zone; `null` or absent in content stored before the CMS generated ids. Renderers key by it and fall back to the position. */
+  blockId?: string | null
+  /** What the callout is, shown as text; `note` when none is stored. */
+  kind?: CalloutKind | null
+  title?: string | null
+  /** The text, in Markdown without headings. */
+  body?: string | null
+  /** The name of an icon of the catalogue, drawn before the kind as decoration; the server sets the core's for the kind when the editor chose none. */
+  icon?: string | null
+  /** The sanitized HTML of `body`; set on the server. */
+  html?: string
 }

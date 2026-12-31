@@ -1,7 +1,7 @@
 import type { PageSection } from '~/interfaces'
 import { PAGE_SECTION_COMPONENTS } from '~/interfaces/page'
 
-const KNOWN_COMPONENTS: ReadonlySet<string> = new Set<string>([...PAGE_SECTION_COMPONENTS.map(kind => `section.${kind}`), 'shared.rich-text', 'shared.code', 'shared.table', 'shared.tabs', 'section.reusable'])
+const KNOWN_COMPONENTS: ReadonlySet<string> = new Set<string>([...PAGE_SECTION_COMPONENTS.map(kind => `section.${kind}`), 'shared.rich-text', 'shared.code', 'shared.table', 'shared.tabs', 'shared.callout', 'section.reusable'])
 
 // Only `__component` is checked: the callers pass the sections of a page or draft response, which the route's schema already parsed
 function isKnownSection(section: { __component: string }): section is PageSection {

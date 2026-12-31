@@ -49,6 +49,7 @@ import { BLOCK_OPTIONS } from '~/interfaces/block-options'
 import { CODE_LANGUAGES } from '~/helpers/highlight'
 import { optionResponseShape } from './blockOptions'
 import { iconSymbolsSchema, imageCreditSchema } from './blocks'
+import { calloutSectionSchema } from './callout'
 import { postListItemSchema } from './posts'
 import { responseSchema } from './response'
 
@@ -493,6 +494,7 @@ const reusableTargetSchema = responseSchema<ReusableTarget>()(
     codeSchema,
     tableSchema,
     tabsSchema,
+    calloutSectionSchema,
     gallerySchema.omit({ group: true }).meta({ id: 'GalleryTarget' }),
     sceneSchema.omit({ group: true }).meta({ id: 'SceneTarget' }),
   ]).meta({ id: 'ReusableTarget', description: 'The block of a reusable block: any section but a reference, with no `group` key.' }),
@@ -508,7 +510,7 @@ const reusableSchema = responseSchema<ReusableSection>()(
   }).meta({ id: 'ReusableSection', description: 'A reference to a reusable block of the page\'s site; the block it points to is what renders.' }),
 )
 
-/** Any section of a page, by `__component`; one schema per member of `PAGE_SECTION_COMPONENTS`, and one each for `shared.rich-text` (`prose`), `shared.code` (`code`), `shared.table` (`table`) and `shared.tabs` (`tabs`). */
+/** Any section of a page, by `__component`; one schema per member of `PAGE_SECTION_COMPONENTS`, and one each for `shared.rich-text` (`prose`), `shared.code` (`code`), `shared.table` (`table`), `shared.tabs` (`tabs`) and `shared.callout` (`callout`). */
 export const pageSectionSchema = responseSchema<PageSection>()(
   z.discriminatedUnion('__component', [
     heroSchema,
@@ -527,6 +529,7 @@ export const pageSectionSchema = responseSchema<PageSection>()(
     codeSchema,
     tableSchema,
     tabsSchema,
+    calloutSectionSchema,
     reusableSchema,
     gallerySchema,
     sceneSchema,

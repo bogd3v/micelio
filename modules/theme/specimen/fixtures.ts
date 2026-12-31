@@ -123,6 +123,12 @@ export const PROSE_BLOCKS: StrapiBlock[] = [
     variant: 'pills',
     items: [{ label: 'Spring', html: '<p>Sow after the last frost.</p>' }, { label: 'Autumn', html: '<p>Sow a month before the first frost.</p>' }],
   },
+  // Every kind with its default icon, then one with an icon of its own, filled
+  { id: 11, __component: 'shared.callout', kind: 'note', html: '<p>A note, with <strong>no title</strong>.</p>' },
+  { id: 12, __component: 'shared.callout', kind: 'tip', title: 'Before you sow', html: '<p>Water the soil the day before.</p>' },
+  { id: 13, __component: 'shared.callout', kind: 'warning', title: 'Mind the frost', html: '<p>Cover the seedlings at night.</p>' },
+  { id: 14, __component: 'shared.callout', kind: 'danger', title: 'Do not eat the leaves', html: '<p>They are toxic, raw or cooked.</p>' },
+  { id: 15, __component: 'shared.callout', kind: 'tip', icon: 'leaf', iconStyle: 'filled', html: '<p>Compost feeds the soil.</p>' },
 ]
 
 /** Photo credit of the specimen's article cover, in the shape a Strapi image credit has. */

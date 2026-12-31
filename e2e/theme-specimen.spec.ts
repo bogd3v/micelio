@@ -136,6 +136,13 @@ test('the specimen shows both variants of the tabs block, and the first draws it
   await expect(blocks.last().getByRole('tab')).toHaveText(['Spring', 'Autumn'])
 })
 
+test('the specimen shows every kind of the callout block, each with its icon', async ({ page }) => {
+  await page.goto('/_theme', { waitUntil: 'networkidle' })
+  const callouts = page.locator('[data-section="prose"] .myc-callout:has(.myc-icon)')
+  await expect(callouts.locator('.myc-callout-label')).toHaveText(['Note', 'Tip', 'Warning', 'Danger', 'Tip'])
+  expect(await callouts.locator('use').evaluateAll(icons => icons.map(icon => icon.getAttribute('href')))).toEqual(['#myc-i-info-circle', '#myc-i-bulb', '#myc-i-alert-triangle', '#myc-i-alert-octagon', '#myc-i-leaf-filled'])
+})
+
 test('shows the code block with its file name, a marked line, a caption and the colors of the code roles', async ({ page }) => {
   await page.goto('/_theme', { waitUntil: 'networkidle' })
   const figure = page.locator('[data-section="prose"] figure.myc-code', { has: page.locator('.myc-code-filename', { hasText: 'slugify.ts' }) }).filter({ has: page.locator('figcaption') })
@@ -220,7 +227,7 @@ test('draws its icons from one inline sprite, with no icon request', async ({ pa
   page.on('request', request => requested.push(new URL(request.url()).pathname))
   const response = await page.goto('/_theme', { waitUntil: 'networkidle' })
   expect(await page.locator('body > svg#myc-icons').count()).toBe(1)
-  expect(await page.locator('svg#myc-icons > symbol').count()).toBe(18)
+  expect(await page.locator('svg#myc-icons > symbol').count()).toBe(22)
   const icon = page.locator('[data-specimen="icons-outline"] svg.myc-icon').first()
   const box = await icon.boundingBox()
   expect(box?.width).toBeGreaterThan(8)

@@ -21,6 +21,7 @@ import SectionRichText from '~/components/section/SectionRichText.vue'
 import SectionCode from '~/components/section/SectionCode.vue'
 import SectionTable from '~/components/section/SectionTable.vue'
 import SectionTabs from '~/components/section/SectionTabs.vue'
+import SectionCallout from '~/components/section/SectionCallout.vue'
 import SectionGallery from '~/components/section/SectionGallery.vue'
 import SectionScene from '~/components/section/SectionScene.vue'
 
@@ -67,6 +68,7 @@ const componentMap: Readonly<Record<Exclude<PageSection['__component'], 'section
   'shared.code': SectionCode,
   'shared.table': SectionTable,
   'shared.tabs': SectionTabs,
+  'shared.callout': SectionCallout,
   'section.gallery': SectionGallery,
   'section.scene': SectionScene,
 }

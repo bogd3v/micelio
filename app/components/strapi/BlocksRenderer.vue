@@ -9,7 +9,7 @@ import StrapiMediaBlock from '~/components/strapi/MediaBlock.vue'
 import StrapiPlaygroundBlock from '~/components/strapi/PlaygroundBlock.vue'
 import StrapiCodeBlock from '~/components/strapi/CodeBlock.vue'
 import StrapiTableBlock from '~/components/strapi/TableBlock.vue'
-// Not a chunk of its own, as the gallery is: one more makes Rolldown split the runtime every page loads, 1.6 KB on each (docs/performance.md, 2026-12-29)
+// Not a chunk of its own: one more makes Rolldown split the runtime every page loads, 1.6 KB on each (docs/performance.md, 2026-12-29)
 import StrapiTabsBlock from '~/components/strapi/TabsBlock.vue'
 import StrapiProfileBlock from '~/components/strapi/ProfileBlock.vue'
 import StrapiStatementBlock from '~/components/strapi/StatementBlock.vue'
@@ -23,8 +23,9 @@ const props = defineProps<{
   blocks: StrapiBlock[] | null | undefined
 }>()
 
-// A chunk of its own: most articles have no gallery, and the entry every article loads would carry the carousel, the grid and their helpers (docs/performance.md, 2026-12-09)
-const SectionGallery = defineAsyncComponent(() => import('~/components/section/SectionGallery.vue'))
+// In a chunk of their own: most articles have no gallery and no callout, and the entry every article loads would carry them (docs/performance.md, 2026-12-09 and 2026-12-30)
+const SectionGallery = defineAsyncComponent(async () => (await import('~/chunks/lazyBlocks')).SectionGallery)
+const StrapiCalloutBlock = defineAsyncComponent(async () => (await import('~/chunks/lazyBlocks')).StrapiCalloutBlock)
 
 const componentMap: Readonly<Record<StrapiBlock['__component'], Component>> = {
   'shared.rich-text': StrapiRichTextBlock,
@@ -34,6 +35,7 @@ const componentMap: Readonly<Record<StrapiBlock['__component'], Component>> = {
   'shared.code': StrapiCodeBlock,
   'shared.table': StrapiTableBlock,
   'shared.tabs': StrapiTabsBlock,
+  'shared.callout': StrapiCalloutBlock,
   'shared.slider': SectionGallery,
   'section.gallery': SectionGallery,
   'about.profile': StrapiProfileBlock,

@@ -9,6 +9,7 @@ import { optionInputShape } from '~/schemas/blockOptions'
 import { asInterface } from '~/schemas/response'
 import type { OptionalMayBeUndefined } from '~/interfaces/schema'
 import { BLOCK_OPTIONS } from '~/interfaces/block-options'
+import { calloutIcon } from '~/helpers/callout'
 import { highlightLines } from '~/helpers/code'
 import { CODE_LANGUAGES, highlightCodeLines } from '~/helpers/highlight'
 import { tableCells } from '~/helpers/table'
@@ -366,6 +367,15 @@ function sectionSchemas(context: PageContext, { media, link, imageCredit }: Retu
       variant: variant(['tabs', 'pills']),
       items: list(z.object({ itemId: optional(text), label: text, body: markdown, icon: optional(text.regex(ICON_NAME)) }).transform(({ body, ...rest }) => ({ ...rest, html: body }))),
     }),
+    'shared.callout': z.object({
+      __component: z.literal('shared.callout'),
+      ...optionInputShape('shared.callout'),
+      blockId: optional(text),
+      kind: variant(['note', 'tip', 'warning', 'danger']),
+      title: optional(text),
+      body: markdown,
+      icon: optional(z.string()),
+    }).transform(({ body, icon, ...rest }) => ({ ...rest, html: body, icon: calloutIcon(rest.kind, icon) })),
     'section.gallery': z.object({
       __component: z.literal('section.gallery'),
       ...optionInputShape('section.gallery'),

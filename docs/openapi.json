@@ -6906,6 +6906,139 @@
         "additionalProperties": false,
         "description": "The account, or `user: null` when the visitor is signed out."
       },
+      "CalloutBlock": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "__component": {
+            "type": "string",
+            "const": "shared.callout"
+          },
+          "blockId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "prose",
+              "wide",
+              "full"
+            ]
+          },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "note",
+                  "tip",
+                  "warning",
+                  "danger"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "html": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "__component"
+        ],
+        "additionalProperties": false,
+        "description": "A note, a tip or a warning: its kind, an optional title, the Markdown of its text as stored with its sanitized HTML, and the name of its icon, the default one of the kind when none is stored."
+      },
+      "CalloutSection": {
+        "type": "object",
+        "properties": {
+          "__component": {
+            "type": "string",
+            "const": "shared.callout"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "prose",
+              "wide",
+              "full"
+            ]
+          },
+          "iconStyle": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "filled"
+            ]
+          },
+          "blockId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "note",
+              "tip",
+              "warning",
+              "danger"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string",
+            "description": "Sanitized HTML of the Markdown body."
+          },
+          "icon": {
+            "type": "string",
+            "description": "The name of an icon of the catalogue, drawn as decoration: the default one of the kind when the editor chose none."
+          }
+        },
+        "required": [
+          "__component",
+          "kind",
+          "html",
+          "icon"
+        ],
+        "additionalProperties": false,
+        "description": "The `callout` block in a page: a note, a tip or a warning that stands out from the text, as in an article."
+      },
       "CatalogueAccessibility": {
         "type": "object",
         "properties": {
@@ -10112,6 +10245,9 @@
             "$ref": "#/components/schemas/TabsSection"
           },
           {
+            "$ref": "#/components/schemas/CalloutSection"
+          },
+          {
             "$ref": "#/components/schemas/ReusableSection"
           },
           {
@@ -11528,6 +11664,9 @@
             "$ref": "#/components/schemas/TabsSection"
           },
           {
+            "$ref": "#/components/schemas/CalloutSection"
+          },
+          {
             "$ref": "#/components/schemas/GalleryTarget"
           },
           {
@@ -12460,6 +12599,9 @@
           },
           {
             "$ref": "#/components/schemas/TabsBlock"
+          },
+          {
+            "$ref": "#/components/schemas/CalloutBlock"
           },
           {
             "$ref": "#/components/schemas/SliderBlock"

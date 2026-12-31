@@ -226,8 +226,8 @@ describe('the populate check', () => {
     const { 'section.reusable': pageReference, ...ownFragments } = constants.PAGE_POPULATE.sections.on
     expect(pageFragments).toEqual(ownFragments)
     expect(ownReference).not.toEqual(pageReference)
-    // The reusable block's zone takes the page's fragments, without the text component and the tabs block the plugin's catalogue lacks (0.7.0, which the pinned CMS runs), a reference or a group key
-    const { 'section.rich-text': _legacy, 'shared.tabs': _tabs, ...catalogue } = ownFragments
+    // The reusable block's zone takes the page's fragments, without the text component, the tabs block and the callout the plugin's catalogue lacks (0.7.0, which the pinned CMS runs), a reference or a group key
+    const { 'section.rich-text': _legacy, 'shared.tabs': _tabs, 'shared.callout': _callout, ...catalogue } = ownFragments
     const withoutGroup = Object.fromEntries(Object.entries(catalogue).map(([name, entry]) => {
       if (typeof entry !== 'object' || typeof entry.populate !== 'object') return [name, entry]
       const { group: _group, ...populate } = entry.populate as Record<string, unknown>

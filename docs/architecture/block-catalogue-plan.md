@@ -338,7 +338,7 @@ For the Micelio site's documentation and BogDev's technical articles. Every wave
 - **Schema.** `kind` (`note`, `tip`, `warning`, `danger`, a `variant`), `title` (optional), `body` (restricted
   Markdown, no headings), `icon` (a catalogue name, with a core default per `kind`).
 - **Options.** `variant`, `width`. **Cost.** `css`. **Static.** Itself. **Data.** None.
-  A `warning` or `danger` has `role="note"` and its kind as text, so the meaning does not rest on colour.
+  A `warning` has `role="note"` and a `danger` `role="alert"`, each with its kind as text, so the meaning does not rest on colour.
 - **Node.** M (docs), B.
 
 #### `code`

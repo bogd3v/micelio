@@ -20,6 +20,13 @@ export type ButtonSize = 'md' | 'sm'
 export type CalloutTone = 'note' | 'warning' | 'danger'
 
 /**
+ * The `kind` of a `callout` block, which its text names: a `tip` has the tone of a note.
+ *
+ * @public
+ */
+export type CalloutKind = CalloutTone | 'tip'
+
+/**
  * One line of a code block. A line that starts with a prompt (`$ `) has `prompt` set and the prompt removed from `text`.
  *
  * @public

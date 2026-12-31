@@ -273,6 +273,7 @@ app/
 ├── app.vue              # Root component
 ├── assets/css/          # Global styles (see CSS Architecture)
 ├── components/          # Vue components (auto-imported)
+├── chunks/              # Components that load together as one lazy chunk (docs/performance.md, 2026-12-30); not scanned by Nuxt
 ├── composables/         # Composables (auto-imported)
 ├── constants/           # Shared constants by domain
 ├── helpers/             # Pure logic without framework imports, unit-tested

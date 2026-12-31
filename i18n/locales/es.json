@@ -393,6 +393,7 @@
     },
     "callout": {
       "note": "Nota",
+      "tip": "Consejo",
       "warning": "Aviso",
       "danger": "Peligro"
     },

@@ -37,6 +37,7 @@ import type { StrapiMediaRef } from '~/interfaces/strapi-post'
 import type { StrapiMetaSocial, StrapiSEO } from '~/interfaces/strapi-seo'
 import { CODE_LANGUAGES } from '~/helpers/highlight'
 import { optionResponseShape } from './blockOptions'
+import { calloutBlockSchema } from './callout'
 import { responseSchema } from './response'
 
 // Everything an article carries besides its own fields: images, SEO and the dynamic-zone blocks, with the About sections the block union includes.
@@ -384,6 +385,7 @@ export const strapiBlockSchema = responseSchema<StrapiBlock>()(
     codeSchema,
     tableSchema,
     tabsSchema,
+    calloutBlockSchema,
     sliderSchema,
     galleryBlockSchema,
     profileSchema,

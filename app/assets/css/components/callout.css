@@ -6,6 +6,9 @@
     background: var(--surface-raised);
     border: 1px solid var(--line);
     max-width: 68ch;
+    /* A long line or a wide table stays in the box: the code scrolls, and the words of a cell break */
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
 }
 
 .myc-callout::before {
@@ -47,4 +50,31 @@
 
 .myc-callout-danger {
     --tone: var(--danger);
+}
+
+/* The `callout` block (`shared.callout`, CalloutBlock.vue): an icon before the kind, and the title and the Markdown in the body */
+.myc-callout-label .myc-icon {
+    margin-inline-end: var(--space-2);
+    font-size: 16px;
+    vertical-align: -4px;
+}
+
+.myc-callout .myc-callout-title {
+    margin: 0 0 var(--space-2);
+    font: var(--text-heading-3);
+}
+
+.myc-callout-body > .myc-prose > * > :last-child {
+    margin-bottom: 0;
+}
+
+/* Width: `wide` and `full` fill the section, and in an article they break out of the text column */
+.myc-callout:is([data-width="wide"], [data-width="full"]) {
+    max-width: none;
+}
+
+@media (min-width: 900px) {
+    .myc-prose > .myc-callout:is([data-width="wide"], [data-width="full"]) {
+        margin-inline: calc(-1 * var(--space-8));
+    }
 }
