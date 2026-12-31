@@ -140,3 +140,27 @@ test('keeps the end of the page clear of the privacy notice on desktop', async (
     expect(footerBox!.y + footerBox!.height, `${width} px`).toBeLessThanOrEqual(noticeBox!.y + 1)
   }
 })
+
+test('opens the menu on the first tap after a swipe closed it', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const menuTab = page.getByRole('navigation', { name: 'Bottom navigation' }).getByRole('button', { name: 'Menu' })
+  const sheet = page.getByRole('dialog', { name: 'Menu' })
+  await menuTab.tap()
+  await expect(sheet).toBeVisible()
+  // The sheet slides in: the grip is read where it stops
+  await sheet.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)))
+  const grip = (await sheet.locator('.myc-sheet-handle').boundingBox())!
+  const from = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 }
+  // A flick, which the browser turns into a fling unless the grip keeps the gesture. `page.mouse` and `page.touchscreen`
+  // cannot send one, so it goes through the debugging protocol (Chromium). The timestamps fix the finger's speed whatever the load
+  const touch = await page.context().newCDPSession(page)
+  let at = Date.now() / 1000
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: typeof from[]) =>
+    touch.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: (at += 0.016) })
+  await send('touchStart', [from])
+  for (let down = 40; down <= 240; down += 40) await send('touchMove', [{ x: from.x, y: from.y + down }])
+  await send('touchEnd', [])
+  await expect(sheet).toBeHidden()
+  await menuTab.tap()
+  await expect(sheet).toBeVisible()
+})
