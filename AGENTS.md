@@ -202,7 +202,7 @@ function handleClick() {
 - Icons are inline SVG components in `app/components/icons/` (`<IconsHome />`), sized by the parent's CSS. An icon a block or an editor names (a name of the catalogue, ADR 0021) is `<MycIcon name="leaf" />`, drawn from the page's sprite; with a `label` it is the accessible name of an icon that stands alone (`docs/architecture/icons.md`)
 - Cards take their corners from `border-radius: var(--radius-card)`; if they animate, use `var(--duration-*)` and `var(--ease-*)` and transition only the properties that change
 - Use `<MycButton>` (`app/components/myc/`) for buttons and button-styled links; the `Myc*` components mirror the design system shown by the specimen page (`/_theme`) and `docs/themes/reference/`
-- Use `.input-field` for form inputs
+- Form inputs take `class="myc-field"` (`components/field.css`); an input joined to a button, as in the newsletter and Fediverse forms, takes `class="myc-input"` (`components/input.css`)
 - Use `font-display` class for display fonts (Archivo)
 - Use `font-mono` class for monospace fonts
 
