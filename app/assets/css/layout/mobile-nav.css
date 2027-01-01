@@ -245,6 +245,14 @@ html:has(.myc-sheet[open]) {
     }
 }
 
+@media (forced-colors: active) {
+    /* Forced colors draw a transparent border: only the current tab keeps one, and the padding holds its 2px */
+    .myc-tab:not([aria-current="page"], [aria-expanded="true"]) {
+        border-top-width: 0;
+        padding-top: 2px;
+    }
+}
+
 /* Enter and exit: the dialog stays rendered (display, overlay) until the transition ends */
 @media (prefers-reduced-motion: no-preference) {
     .myc-sheet,

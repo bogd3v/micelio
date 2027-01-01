@@ -45,6 +45,8 @@ The browser suites and `test:theme` want `MICELIO_SPECIMEN=1` and
 so `test:theme` for it needs `THEME_SKIP_VISUAL=1`, as theme admission runs it;
 `starter` has its baselines here.
 
+A local browser run reuses a server already listening on its default ports (`reuseExistingServer`, off when `CI` is set; the contract suite never reuses one), so beside another run on the same host give yours its own with the `*_PORT` variables its `playwright*.config.ts` or its script in `scripts/` reads (`THEME_MOCK_PORT` and `THEME_APP_PORT` for `test:theme`, `E2E_MOCK_PORT` and `E2E_APP_PORT` for `test:e2e:main`, for example). `npm run perf` takes `PERF_MOCK_PORT`, `PERF_SERVER_PORT` and `PERF_DEBUG_PORT`.
+
 ## Run the builder image's `generate` command
 
 For a change to what a static or landing build writes, or to how the builder's `generate` command

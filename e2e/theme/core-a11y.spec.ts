@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { PRIVACY_NOTICE_STORAGE_KEY } from '../../app/helpers/privacy'
+import { DEFAULT_THEME, discoverThemes, selectTheme, themeRoots } from '../../modules/theme/themes'
 import { PAGES, openPage } from './support'
 
 // Core markup that every theme renders the same way (bogd3v/micelio#782): the Spanish article's citations, the specimen's frames
@@ -64,6 +65,130 @@ test('the buttons of the specimen\'s header copies cannot take focus', async ({ 
     await page.keyboard.press('Tab')
     expect(await page.evaluate(() => document.activeElement?.matches('.myc-specimen-frame button[aria-haspopup="dialog"]'))).toBe(false)
   }
+})
+
+/**
+ * What a capture of a selected `control` shows, in forced colors: the contrast of its fill (a pixel of its left padding) with the
+ * page and, for the box of each of its texts, whether the fill is the most common color (a text backplate would be) and the
+ * highest contrast of a pixel with the fill. With it, what of the control's own style is not the color of its label.
+ */
+async function selectedLabel(page: Page, control: Locator) {
+  await control.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'nearest' }))
+  const png = (await control.screenshot()).toString('base64')
+  return control.evaluate(async (element, data) => {
+    const bytes = Uint8Array.from(atob(data), character => character.charCodeAt(0))
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!
+    context.drawImage(bitmap, 0, 0)
+    function luminance(color: ArrayLike<number>): number {
+      const [red, green, blue] = [0, 1, 2].map((offset) => {
+        const channel = color[offset]! / 255
+        return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!
+    }
+    function contrast(one: ArrayLike<number>, two: ArrayLike<number>): number {
+      const [high, low] = [luminance(one), luminance(two)].sort((a, b) => b - a)
+      return (high! + 0.05) / (low! + 0.05)
+    }
+    const fill = context.getImageData(5, Math.floor(bitmap.height / 2), 1, 1).data
+    const probe = document.body.appendChild(document.createElement('div'))
+    probe.style.cssText = 'forced-color-adjust: none; color: Canvas'
+    const canvas = getComputedStyle(probe).color.match(/\d+/g)!.map(Number)
+    probe.remove()
+
+    const box = element.getBoundingClientRect()
+    const texts: { text: string, fillIsCommonest: boolean, glyphs: number }[] = []
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent!.trim()) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const rect = range.getBoundingClientRect()
+      const pixels = context.getImageData(Math.ceil(rect.x - box.x), Math.ceil(rect.y - box.y), Math.floor(rect.width) - 1, Math.floor(rect.height) - 1).data
+      const counts = new Map<string, number>()
+      let glyphs = 1
+      for (let index = 0; index < pixels.length; index += 4) {
+        const color = pixels.slice(index, index + 3)
+        counts.set(color.join(), (counts.get(color.join()) ?? 0) + 1)
+        glyphs = Math.max(glyphs, contrast(color, fill))
+      }
+      const commonest = [...counts].sort((a, b) => b[1] - a[1])[0]![0].split(',').map(Number)
+      texts.push({ text: node.textContent!.trim(), fillIsCommonest: commonest.every((channel, index) => Math.abs(channel - fill[index]!) <= 2), glyphs })
+    }
+
+    // What a text box does not show: a theme's underline, shadow or border, and a child's own color (a count, a category dot)
+    const style = getComputedStyle(element)
+    const own: string[] = []
+    if (style.textDecorationColor !== style.color) own.push(`text-decoration-color ${style.textDecorationColor}`)
+    if (style.boxShadow !== 'none') own.push(`box-shadow ${style.boxShadow}`)
+    if (style.textShadow !== 'none') own.push(`text-shadow ${style.textShadow}`)
+    if (parseFloat(style.borderTopWidth) > 0 && style.borderTopColor !== style.backgroundColor) own.push(`border-color ${style.borderTopColor}`)
+    for (const child of element.querySelectorAll('*')) {
+      if (getComputedStyle(child).color !== style.color) own.push(`${child.className} color ${getComputedStyle(child).color}`)
+    }
+    for (const dot of element.querySelectorAll('.myc-latest-dot')) {
+      if (getComputedStyle(dot).backgroundColor !== style.color) own.push(`dot ${getComputedStyle(dot).backgroundColor}`)
+    }
+    return { fill: contrast(fill, canvas), texts, own }
+  }, png)
+}
+
+test('a selected segment or chip shows its label in forced colors', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.addInitScript(key => localStorage.setItem(key, '1'), PRIVACY_NOTICE_STORAGE_KEY)
+  await openPage(page, PAGES.find(item => item.name === 'blog')!)
+  const { manifest } = selectTheme(discoverThemes(themeRoots(process.cwd())), process.env.NUXT_PUBLIC_THEME || DEFAULT_THEME)
+
+  async function expectLabel(control: Locator, name: string): Promise<void> {
+    await expect(control, name).toHaveCount(1)
+    const { fill, texts, own } = await selectedLabel(page, control)
+    // The fill is what says which one is selected
+    expect.soft(fill, `${name}: fill against the page`).toBeGreaterThanOrEqual(3)
+    expect(texts.length, name).toBeGreaterThan(0)
+    for (const { text, fillIsCommonest, glyphs } of texts) {
+      expect.soft(fillIsCommonest, `${name}, "${text}": the fill behind the label, no backplate`).toBe(true)
+      expect.soft(glyphs, `${name}, "${text}": glyphs against the fill`).toBeGreaterThanOrEqual(4.5)
+    }
+    expect.soft(own, `${name}: painted in a color that is not the label's`).toEqual([])
+  }
+
+  // A theme whose `postList` is `list` has no view switch
+  const views = page.locator('.myc-blog-views')
+  if (manifest.layout?.postList === 'list') await expect(views).toHaveCount(0)
+  else await expectLabel(views.locator('.myc-seg[aria-pressed="true"]'), 'view switch')
+  await expectLabel(page.locator('.myc-blog-chips .myc-chip[aria-current]'), 'category chip')
+
+  // On a phone the theme and language switches are in the menu sheet
+  let switches = page.locator('.myc-header')
+  if (page.viewportSize()!.width < 768) {
+    await page.locator('.myc-tabbar [aria-expanded]').click()
+    switches = page.locator('dialog.myc-sheet')
+    await expect(switches).toBeVisible()
+  }
+  if (manifest.modes.length > 1) await expectLabel(switches.locator('.myc-seg[data-mode][aria-pressed="true"]').filter({ visible: true }), 'theme switch')
+  await expectLabel(switches.locator('.myc-lang .myc-seg:is([aria-pressed="true"], [aria-current="true"])').filter({ visible: true }), 'language switch')
+})
+
+test('the current tab of the bottom bar differs from the others in forced colors', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openPage(page, PAGES.find(item => item.name === 'blog')!)
+  const tabs = await page.locator('.myc-tabbar .myc-tab').evaluateAll(elements => elements.map((element) => {
+    const { borderTopWidth, borderTopStyle } = getComputedStyle(element)
+    return {
+      current: element.getAttribute('aria-current') === 'page',
+      border: `${borderTopWidth} ${borderTopStyle}`,
+      label: element.querySelector('span')!.getBoundingClientRect().top,
+    }
+  }))
+  const current = tabs.filter(tab => tab.current)
+  const others = tabs.filter(tab => !tab.current)
+  expect(current).toHaveLength(1)
+  expect(others.length).toBeGreaterThan(0)
+  for (const other of others) expect(other.border).not.toBe(current[0]!.border)
+  // The border that is not drawn keeps its room: every label stays on one line
+  for (const other of others) expect(other.label).toBe(current[0]!.label)
 })
 
 /**

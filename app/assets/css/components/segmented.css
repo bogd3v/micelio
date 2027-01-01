@@ -53,9 +53,14 @@ a.myc-seg {
         border-color: ButtonText;
     }
 
+    /* No backplate behind the label. With adjustment off a theme's colours would be painted, and its layer comes after this one: `!important` wins over it */
     .myc-seg[aria-pressed="true"],
     .myc-seg[aria-current="true"] {
-        background: Highlight;
-        color: HighlightText;
+        forced-color-adjust: none;
+        background: Highlight !important;
+        color: HighlightText !important;
+        text-decoration-color: currentColor !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
     }
 }

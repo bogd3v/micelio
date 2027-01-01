@@ -18,6 +18,15 @@ describe('segmented control rules', () => {
     expect(forced).toContain('background: Highlight')
   })
 
+  // segmented.css fills [aria-pressed="true"] with !important, and before hydration that attribute is on the first mode
+  it('leaves an idle mode unfilled in forced colors, over an !important fill', () => {
+    const forced = css.slice(css.indexOf('@media (forced-colors: active)'))
+    for (const [scope, id] of [['[data-theme="noche"]', 'noche'], ['[data-theme="dia"]', 'dia'], [':root:not([data-theme])', 'noche']]) {
+      expect(forced).toContain(`${scope} .myc-seg[data-mode]:not([data-mode="${id}"])`)
+    }
+    expect(forced).toContain('forced-color-adjust: auto;\n  background: transparent !important;\n  color: ButtonText !important;')
+  })
+
   it('treats the first mode as the default when the page has no data-theme', () => {
     expect(css).toContain(':root:not([data-theme]) .myc-seg[data-mode="noche"]')
     expect(css).toContain(':root:not([data-theme]) .myc-seg[data-mode]:not([data-mode="noche"])')
