@@ -11,10 +11,13 @@ export function buildSegmentedCss(modes: ModeDefinition[]): string {
   const selectors = (pick: (id: string) => string, suffix = ''): string => scopes.map(({ id, scope }) => `${scope} ${pick(id)}${suffix}`).join(',\n')
   const pressed = selectors(id => `.myc-seg[data-mode="${id}"]`)
   const rules = [`${pressed} {\n  background: var(--ink);\n  color: var(--on-ink);\n}`]
-  // Same as .myc-seg[aria-pressed="true"] in segmented.css, which these selectors outrank
-  rules.push(`@media (forced-colors: active) {\n${pressed} {\n  background: Highlight;\n  color: HighlightText;\n}\n}`)
+  const idle = (id: string): string => `.myc-seg[data-mode]:not([data-mode="${id}"])`
+  const forced = [`${pressed} {\n  background: Highlight;\n  color: HighlightText;\n}`]
+  // segmented.css fills [aria-pressed="true"] with !important, and before hydration that is the first mode, whatever the visitor's:
+  // an idle segment needs !important too, which these more specific selectors win, and keeps the browser's adjustment on
+  if (modes.length > 1) forced.push(`${selectors(idle)} {\n  forced-color-adjust: auto;\n  background: transparent !important;\n  color: ButtonText !important;\n}`)
+  rules.push(`@media (forced-colors: active) {\n${forced.join('\n')}\n}`)
   if (modes.length > 1) {
-    const idle = (id: string): string => `.myc-seg[data-mode]:not([data-mode="${id}"])`
     rules.push(`${selectors(idle)} {\n  background: transparent;\n  color: var(--ink-muted);\n}`)
     rules.push(`${selectors(idle, ':hover')} {\n  color: var(--ink);\n}`)
   }
