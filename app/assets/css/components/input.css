@@ -24,7 +24,8 @@
 
 .myc-input:focus-visible {
     outline: 2px solid var(--focus);
-    outline-offset: 2px;
+    /* Inside the field: the fill of the button joined to it can hide a side of a ring drawn outside */
+    outline-offset: -3px;
 }
 
 .myc-input[aria-invalid="true"] {
@@ -38,6 +39,6 @@
 
     .myc-input:focus {
         outline: 2px solid Highlight;
-        outline-offset: 2px;
+        outline-offset: -3px;
     }
 }

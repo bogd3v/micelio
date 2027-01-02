@@ -512,31 +512,36 @@ test('the field of the search palette shows its focus (forced colors active)', a
 })
 
 /**
- * The share of each side of the focused skip link along which its ring changes the picture by 3:1 or more, from 4 px outside
- * the edge to 4 px inside it. What falls outside the window is not in the capture, so it counts as unchanged.
+ * The share of each side of a focused `control` along which its ring changes the picture by 3:1 or more, from 4 px outside
+ * the edge to 4 px inside it. `bare` is the CSS that takes the ring away; `corner` is the length that a rounded corner takes
+ * at each end of a side, across and down, which is not counted: a side with no straight part left is read in the 2 px at its
+ * middle. What falls outside the window is not in the capture, so it counts as unchanged.
  */
-async function ringSides(page: Page, link: Locator) {
-  const box = (await link.boundingBox())!
+async function ringSides(page: Page, control: Locator, bare = '.myc-skip-link:focus { outline: none !important; box-shadow: none !important; }', corner = { across: 0, down: 0 }) {
+  const box = (await control.boundingBox())!
   const [left, top, right, bottom] = [box.x, box.y, box.x + box.width, box.y + box.height]
   const clip = { x: 0, y: 0, width: Math.ceil(right) + 4, height: Math.ceil(bottom) + 4 }
   const ringed = (await page.screenshot({ clip })).toString('base64')
-  const style = await page.addStyleTag({ content: '.myc-skip-link:focus { outline: none !important; box-shadow: none !important; }' })
-  const bare = (await page.screenshot({ clip })).toString('base64')
+  const style = await page.addStyleTag({ content: bare })
+  const unringed = (await page.screenshot({ clip })).toString('base64')
   await style.evaluate(element => (element as Element).remove())
-  const { width, changed } = await contrastingPositions(page, ringed, bare)
+  const { width, changed } = await contrastingPositions(page, ringed, unringed)
   const near = (pixel: number, edge: number) => Math.abs(pixel + 0.5 - edge) < 4
   const along = (pixel: number, from: number, to: number) => pixel >= Math.round(from) && pixel < Math.round(to)
   const sides = { top: new Set<number>(), right: new Set<number>(), bottom: new Set<number>(), left: new Set<number>() }
+  const across = Math.min(corner.across, box.width / 2 - 1)
+  const down = Math.min(corner.down, box.height / 2 - 1)
+  const [fromX, toX, fromY, toY] = [left + across, right - across, top + down, bottom - down]
   for (const position of changed) {
     const [x, y] = [position % width, Math.floor(position / width)]
-    if (along(x, left, right) && near(y, top)) sides.top.add(x)
-    if (along(x, left, right) && near(y, bottom)) sides.bottom.add(x)
-    if (along(y, top, bottom) && near(x, left)) sides.left.add(y)
-    if (along(y, top, bottom) && near(x, right)) sides.right.add(y)
+    if (along(x, fromX, toX) && near(y, top)) sides.top.add(x)
+    if (along(x, fromX, toX) && near(y, bottom)) sides.bottom.add(x)
+    if (along(y, fromY, toY) && near(x, left)) sides.left.add(y)
+    if (along(y, fromY, toY) && near(x, right)) sides.right.add(y)
   }
-  const across = Math.round(right) - Math.round(left)
-  const down = Math.round(bottom) - Math.round(top)
-  return { top: sides.top.size / across, right: sides.right.size / down, bottom: sides.bottom.size / across, left: sides.left.size / down }
+  const wide = Math.round(toX) - Math.round(fromX)
+  const tall = Math.round(toY) - Math.round(fromY)
+  return { top: sides.top.size / wide, right: sides.right.size / tall, bottom: sides.bottom.size / wide, left: sides.left.size / tall }
 }
 
 async function expectSkipLinkRings(page: Page, forcedColors: 'none' | 'active'): Promise<void> {
@@ -613,4 +618,80 @@ test('the active result of the search palette keeps its mark in forced colors', 
   const result = page.locator(`#${await active.getAttribute('id')}`)
   const { total, width } = await stateChange(page, result, element => element.classList.remove('myc-result-active'))
   expect(total).toBeGreaterThanOrEqual(2 * width)
+})
+
+// A control joined to another, a segment of a switch or a field with its button: the fill of the neighbour must not hide a side of its ring
+const SELECTED = ':is([aria-pressed="true"], [aria-current="true"])'
+
+/** The radius, across and down, that the browser draws on the corners of `control` or of the switch that clips it. */
+async function cornerRadius(control: Locator): Promise<{ across: number, down: number }> {
+  return control.evaluate((element) => {
+    const drawn = { across: 0, down: 0 }
+    for (const rounded of [element, element.closest('.myc-seg-group')]) {
+      if (!rounded) continue
+      const { width, height } = rounded.getBoundingClientRect()
+      const style = getComputedStyle(rounded)
+      // A computed radius is one or two lengths, across and down, and a percentage is of that side of the box
+      const corners = [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius].map(value => value.split(' '))
+      const length = (value: string, side: number) => parseFloat(value) * (value.endsWith('%') ? side / 100 : 1)
+      const across = Math.max(...corners.map(([x]) => length(x!, width)))
+      const down = Math.max(...corners.map(([x, y = x]) => length(y!, height)))
+      // Radii that do not fit the box are drawn scaled down together
+      const scale = Math.min(1, width / (2 * across), height / (2 * down))
+      drawn.across = Math.max(drawn.across, across * scale)
+      drawn.down = Math.max(drawn.down, down * scale)
+    }
+    return drawn
+  })
+}
+
+async function expectJoinedRings(page: Page, forcedColors: 'none' | 'active'): Promise<void> {
+  await page.emulateMedia({ forcedColors })
+  await page.addInitScript(key => localStorage.setItem(key, '1'), PRIVACY_NOTICE_STORAGE_KEY)
+  const { manifest } = selectTheme(discoverThemes(themeRoots(process.cwd())), process.env.NUXT_PUBLIC_THEME || DEFAULT_THEME)
+  // On a phone the theme and language switches are in the menu sheet
+  const phone = page.viewportSize()!.width < 768
+  const language = { switcher: true, path: '/' }
+  const stops = [
+    { ...language, name: 'language beside the selected one', control: `.myc-lang .myc-seg:not(${SELECTED})` },
+    { ...language, name: 'language beside the selected one, in Spanish', path: '/es', control: `.myc-lang .myc-seg:not(${SELECTED})` },
+    { ...language, name: 'selected language', control: `.myc-lang .myc-seg${SELECTED}` },
+    ...(manifest.modes.length > 1
+      ? [
+          { ...language, name: 'color mode beside the selected one', control: '.myc-seg[data-mode][aria-pressed="true"] + .myc-seg, .myc-seg[data-mode]:has(+ [aria-pressed="true"])' },
+          { ...language, name: 'selected color mode', control: '.myc-seg[data-mode][aria-pressed="true"]' },
+        ]
+      : []),
+    { switcher: false, path: '/', name: 'newsletter field', control: '.myc-news .myc-input' },
+    { switcher: false, path: '/', name: 'fediverse field', control: '.myc-fedi-row .myc-input' },
+  ]
+  for (const { name, path, control: selector, switcher } of stops) {
+    await openPage(page, { name, path })
+    let scope = page.locator('body')
+    if (switcher) {
+      scope = page.locator('.myc-header')
+      if (phone) {
+        await page.locator('.myc-tabbar [aria-expanded]').click()
+        scope = page.locator('dialog.myc-sheet')
+        await expect(scope).toBeVisible()
+      }
+    }
+    const control = scope.locator(selector).filter({ visible: true }).first()
+    await control.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'nearest' }))
+    await control.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(control, name).toBeFocused()
+    // Only the outline goes: a theme's glow is not the ring
+    const sides = await ringSides(page, control, '.myc-seg:focus, .myc-input:focus { outline: none !important; }', await cornerRadius(control))
+    for (const [side, share] of Object.entries(sides)) expect.soft(share, `${name}, ${side}`).toBeGreaterThanOrEqual(0.9)
+  }
+}
+
+test('a control joined to another shows its whole focus ring', async ({ page }) => {
+  await expectJoinedRings(page, 'none')
+})
+
+test('a control joined to another shows its whole focus ring (forced colors active)', async ({ page }) => {
+  await expectJoinedRings(page, 'active')
 })
