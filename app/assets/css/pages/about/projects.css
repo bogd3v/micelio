@@ -66,13 +66,28 @@
 }
 
 .myc-stack-chip {
+    position: relative;
     display: inline-flex;
     align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
     min-height: 36px;
     padding: 0 14px;
     font-size: 14px;
     color: var(--ink);
     border: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+
+/* A linked badge sits among plain ones, so it is underlined, and its link covers the whole box */
+.myc-stack-chip a {
+    text-decoration: underline;
+}
+
+.myc-stack-chip a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
 }
 
 .myc-project-palette {

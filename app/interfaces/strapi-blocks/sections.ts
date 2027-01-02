@@ -81,6 +81,22 @@ export interface StrapiTechItem {
 }
 
 /**
+ * A badge of a project, `shared.badge`: a short label, with an icon of the catalogue or a brand's own mark, that is a link when it has an address.
+ *
+ * @public
+ */
+export interface StrapiBadge {
+  id: number
+  label: string
+  /** A name of the core's icon catalogue (ADR 0021), decorative beside the label. */
+  icon?: string | null
+  /** A brand's own mark, an uploaded image, decorative beside the label. The CMS stores it or `icon`, never both; the core draws it first. */
+  customIcon?: StrapiMediaFile | null
+  /** An http(s) or `mailto:` URL, or a path on the site: the badge is a link. */
+  url?: string | null
+}
+
+/**
  * A project card of the projects section, `about.project`.
  *
  * @public
@@ -92,7 +108,10 @@ export interface StrapiProject {
   title: string
   description?: string | null
   facts?: StrapiFact[]
+  /** The technologies as plain names, the shape stored before `badges`; drawn when `badges` is empty. */
   stack?: StrapiTechItem[]
+  /** The technologies of the project, in order. */
+  badges?: StrapiBadge[]
   links?: StrapiLink[]
   /** A featured project gets the large layout and is shown first. */
   featured?: boolean | null

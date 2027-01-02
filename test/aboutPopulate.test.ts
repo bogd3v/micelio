@@ -40,11 +40,12 @@ describe('ABOUT_POPULATE', () => {
     }
   })
 
-  it('populates the facts, stack and links of every project', () => {
+  it('populates the facts, stack, badges and links of every project', () => {
     const nested = nestedKeys(fieldShape(aboutBlocks['about.projects']!, 'projects'))
-    expect(nested.sort()).toEqual(['facts', 'links', 'stack'])
+    expect(nested.sort()).toEqual(['badges', 'facts', 'links', 'stack'])
     const projects = (ABOUT_POPULATE.blocks.on['about.projects'] as { populate: { projects: { populate: Record<string, unknown> } } }).populate.projects
     for (const key of nested) expect(Object.keys(projects.populate), `projects.${key}`).toContain(key)
+    expect(projects.populate.badges).toEqual({ populate: { customIcon: image } })
   })
 
   it('asks only for the image fields a page reads and for the credit of every figure', () => {

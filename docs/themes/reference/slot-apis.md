@@ -1716,6 +1716,7 @@ export interface StrapiGallery extends BlockOptions<'section.gallery'> {
 | `StrapiItem` | interface | A principle, or a step of the open source guide, `about.item`. |
 | `StrapiTopic` | interface | A topic of the topics section, with the category it belongs to, `about.topic`. |
 | `StrapiTechItem` | interface | A technology in the stack of a project, `shared.tech-item`. |
+| `StrapiBadge` | interface | A badge of a project, `shared.badge`: a short label, with an icon of the catalogue or a brand's own mark, that is a link when it has an address. |
 | `StrapiProject` | interface | A project card of the projects section, `about.project`. |
 | `StrapiContactLink` | interface | A social profile of the contact section, `about.contact-link`. |
 | `StrapiProfile` | interface | The profile block of the about page: a title, a lead, facts and a photo on a plate, `about.profile`. |
@@ -1783,6 +1784,23 @@ export interface StrapiTopic {
 }
 ```
 
+#### `StrapiBadge`
+
+A badge of a project, `shared.badge`: a short label, with an icon of the catalogue or a brand's own mark, that is a link when it has an address.
+
+```ts
+export interface StrapiBadge {
+  id: number
+  label: string
+  /** A name of the core's icon catalogue (ADR 0021), decorative beside the label. */
+  icon?: string | null
+  /** A brand's own mark, an uploaded image, decorative beside the label. The CMS stores it or `icon`, never both; the core draws it first. */
+  customIcon?: StrapiMediaFile | null
+  /** An http(s) or `mailto:` URL, or a path on the site: the badge is a link. */
+  url?: string | null
+}
+```
+
 #### `StrapiProject`
 
 A project card of the projects section, `about.project`.
@@ -1795,7 +1813,10 @@ export interface StrapiProject {
   title: string
   description?: string | null
   facts?: StrapiFact[]
+  /** The technologies as plain names, the shape stored before `badges`; drawn when `badges` is empty. */
   stack?: StrapiTechItem[]
+  /** The technologies of the project, in order. */
+  badges?: StrapiBadge[]
   links?: StrapiLink[]
   /** A featured project gets the large layout and is shown first. */
   featured?: boolean | null

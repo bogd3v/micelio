@@ -172,7 +172,7 @@
     text-decoration: underline;
 }
 
-/* The badges of a feature: text labels; the link of one covers its whole box. A mark keeps the shape of its file, up to three times as wide as it is tall */
+/* The badges of a feature: text labels; the link of one covers its whole box. The mark is in section-badge.css */
 [data-section="feature-grid"] .myc-section-badges {
     display: flex;
     flex-wrap: wrap;
@@ -210,20 +210,6 @@
     position: absolute;
     inset: 0;
     content: "";
-}
-
-.myc-section-badge-mark {
-    flex: none;
-    height: 1rem;
-    max-width: 3rem;
-}
-
-.myc-section-badge-mark img {
-    display: block;
-    width: auto;
-    max-width: 100%;
-    height: 100%;
-    object-fit: contain;
 }
 
 /* Stats */

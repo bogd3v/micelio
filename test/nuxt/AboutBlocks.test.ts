@@ -133,6 +133,51 @@ describe('StrapiProjectsBlock', () => {
     expect(others[0]!.findAll('.myc-stack-chip').map(chip => chip.text())).toEqual(['Nuxt 4', 'Vue 3', 'i18n', 'Vitest', 'Playwright'])
     expect(others[1]!.findAll('.myc-swatch')).toHaveLength(5)
   })
+
+  it('a project\'s stack renders as badges with the same labels as before', async () => {
+    const [stack, badges] = await Promise.all([blocks, aboutBlocks('es') as StrapiBlock[]].map(async (page) => {
+      const wrapper = await mountSuspended(StrapiProjectsBlock, { props: { block: page.find(item => item.__component === 'about.projects') as StrapiProjects } })
+      return wrapper.findAll('.myc-project-grid .myc-project')[0]!.findAll('ul.myc-project-stack > li.myc-stack-chip')
+    }))
+    expect(badges!.map(badge => badge.text())).toEqual(['Nuxt 4', 'Vue 3', 'i18n', 'Vitest', 'Playwright'])
+    expect(badges!.map(badge => badge.text())).toEqual(stack!.map(badge => badge.text()))
+    // A link when it has an address, and an icon or a brand's own mark, decorative beside the label
+    expect(badges!.map(badge => badge.find('a').exists())).toEqual([true, true, false, false, false])
+    expect(badges![0]!.get('a').attributes()).toMatchObject({ href: 'https://nuxt.com', rel: 'noopener' })
+    const mark = badges![1]!.get('.myc-section-badge-mark img')
+    expect(mark.attributes('src')).toMatch(/\/uploads\/mark-vue\.svg$/)
+    expect(mark.attributes('alt')).toBe('')
+    expect(badges![2]!.get('svg.myc-icon').attributes('aria-hidden')).toBe('true')
+    expect(badges![2]!.get('use').attributes('href')).toBe('#myc-i-world')
+    // A badge with none of them is the label alone, as a name of `stack` was
+    expect(badges![3]!.element.children).toHaveLength(0)
+  })
+
+  it('a project stored with only stack renders its names as labels', async () => {
+    const projects = block<StrapiProjects>('about.projects')
+    const card = { ...projects.projects![1]!, stack: [{ id: 1, name: 'Koa' }, { id: 2, name: 'PostgreSQL' }] }
+    const { badges: _, ...older } = card
+    // A CMS that has no `badges` yet, one that sends the empty list, and a project with both, whose badges win
+    for (const [project, labels] of [
+      [older, ['Koa', 'PostgreSQL']],
+      [{ ...card, badges: [] }, ['Koa', 'PostgreSQL']],
+      [{ ...card, badges: [{ id: 1, label: 'Fedify' }] }, ['Fedify']],
+      [{ ...card, stack: [], badges: [] }, []],
+    ] as const) {
+      const wrapper = await mountSuspended(StrapiProjectsBlock, { props: { block: { ...projects, projects: [project] } as StrapiProjects } })
+      expect(wrapper.findAll('li.myc-stack-chip').map(chip => chip.text())).toEqual(labels)
+      expect(wrapper.find('.myc-project-stack').exists()).toBe(labels.length > 0)
+    }
+  })
+
+  it('keeps the label of a badge whose address the site refuses', async () => {
+    const projects = block<StrapiProjects>('about.projects')
+    const project = { ...projects.projects![1]!, badges: [{ id: 1, label: 'Koa', url: 'javascript:alert(1)' }] }
+    const wrapper = await mountSuspended(StrapiProjectsBlock, { props: { block: { ...projects, projects: [project] } } })
+    const chip = wrapper.get('li.myc-stack-chip')
+    expect(chip.text()).toBe('Koa')
+    expect(chip.element.children).toHaveLength(0)
+  })
 })
 
 describe('StrapiPrinciplesBlock', () => {

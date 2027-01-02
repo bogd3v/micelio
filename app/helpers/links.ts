@@ -22,6 +22,11 @@ export function resolveLink(url: string, localize: (path: string) => string): Re
   return null
 }
 
+/** Whether the site renders a link of a page section: `resolveSectionLink` gives it an address in any locale. */
+export function isSectionLink(url: string | undefined): url is string {
+  return Boolean(url && resolveSectionLink(url, '', path => path))
+}
+
 /**
  * Link of a page section (the CMS does not localize site paths, so a path that already carries the
  * locale prefix is kept). Only http(s), mailto: and site paths pass, without control characters or

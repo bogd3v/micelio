@@ -12577,6 +12577,49 @@
         "additionalProperties": false,
         "description": "The author of an article, with an optional avatar."
       },
+      "StrapiBadge": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "label": {
+            "type": "string"
+          },
+          "icon": {
+            "description": "A name of the icon catalogue, decorative beside the label.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customIcon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrapiMediaFile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "description": "An http(s) or `mailto:` URL, or a path on the site: the badge is a link.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "description": "A badge of a project: a short label with an optional icon or image and an optional address."
+      },
       "StrapiBlock": {
         "oneOf": [
           {
@@ -13102,6 +13145,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StrapiTechItem"
+            }
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StrapiBadge"
             }
           },
           "links": {

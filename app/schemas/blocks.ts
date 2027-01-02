@@ -29,6 +29,7 @@ import type {
   StrapiGallery,
   StrapiStatement,
   StrapiTechItem,
+  StrapiBadge,
   StrapiTopic,
   StrapiTopics,
 } from '~/interfaces/strapi-blocks'
@@ -151,6 +152,17 @@ const techItemSchema = responseSchema<StrapiTechItem>()(
   z.strictObject({ id: z.int(), name: z.string() }).meta({ id: 'StrapiTechItem', description: 'A technology of a project stack.' }),
 )
 
+/** A badge of a project. */
+const badgeSchema = responseSchema<StrapiBadge>()(
+  z.strictObject({
+    id: z.int(),
+    label: z.string(),
+    icon: z.string().nullish().meta({ description: 'A name of the icon catalogue, decorative beside the label.' }),
+    customIcon: mediaFileSchema.nullish(),
+    url: z.string().nullish().meta({ description: 'An http(s) or `mailto:` URL, or a path on the site: the badge is a link.' }),
+  }).meta({ id: 'StrapiBadge', description: 'A badge of a project: a short label with an optional icon or image and an optional address.' }),
+)
+
 /** A project card. */
 const projectSchema = responseSchema<StrapiProject>()(
   z.strictObject({
@@ -161,6 +173,7 @@ const projectSchema = responseSchema<StrapiProject>()(
     description: z.string().nullish(),
     facts: z.array(factSchema).optional(),
     stack: z.array(techItemSchema).optional(),
+    badges: z.array(badgeSchema).optional(),
     links: z.array(linkSchema).optional(),
     featured: z.boolean().nullish(),
     visual: z.enum(['none', 'fediverse', 'palette']),

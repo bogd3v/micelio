@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import type { StrapiProject } from '~/interfaces'
+import { defineAsyncComponent } from 'vue'
+import type { FeatureBadge, StrapiProject } from '~/interfaces'
+import { projectBadges } from '~/helpers/badges'
+
+// Loaded when a badge has more than its label: this card is in the chunk of every article, whose JS budget has no room for it (docs/performance.md, 2026-12-31)
+const SectionBadge = defineAsyncComponent(async () => (await import('~/chunks/lazyBlocks')).SectionBadge)
 
 // One swatch per category role, of the theme
 const SWATCHES: readonly string[] = [1, 2, 3, 4, 5].map(n => `var(--category-${n})`)
 
-defineProps<{
+const props = defineProps<{
   project: StrapiProject
 }>()
+
+const badges = computed<FeatureBadge[]>(() => projectBadges(props.project))
 
 const themeMessage = useThemeMessage()
 </script>
@@ -30,8 +37,11 @@ const themeMessage = useThemeMessage()
           <dd :class="{ 'font-mono': fact.mono }">{{ fact.value }}</dd>
         </template>
       </dl>
-      <ul v-if="project.stack?.length" class="myc-project-stack">
-        <li v-for="item in project.stack" :key="item.id" class="myc-stack-chip">{{ item.name }}</li>
+      <ul v-if="badges.length" class="myc-project-stack">
+        <li v-for="(badge, index) in badges" :key="index" class="myc-stack-chip">
+          <SectionBadge v-if="badge.icon || badge.customIcon || badge.url" :badge="badge" />
+          <template v-else>{{ badge.label }}</template>
+        </li>
       </ul>
       <div v-if="project.visual === 'palette'" class="myc-project-palette">
         <span v-for="token in SWATCHES" :key="token" class="myc-swatch" :style="{ background: token }" aria-hidden="true" />
