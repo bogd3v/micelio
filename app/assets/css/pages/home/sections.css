@@ -19,19 +19,16 @@
 }
 
 .myc-home-eyebrow {
-    margin: 0;
     color: var(--ink-muted);
 }
 
 .myc-home-title {
-    margin: 0;
     font-size: 32px;
     line-height: 40px;
     font-weight: 500;
 }
 
 .myc-home-intro {
-    margin: 0;
     max-width: 400px;
     color: var(--ink-muted);
     text-wrap: pretty;
@@ -119,7 +116,6 @@
 }
 
 .myc-latest-empty-title {
-    margin: 0;
     font-size: 19px;
     line-height: 26px;
     font-weight: 600;

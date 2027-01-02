@@ -13,12 +13,10 @@
 
 .myc-privacy-updated,
 .myc-privacy-toc-title {
-    margin: 0;
     color: var(--ink-muted);
 }
 
 .myc-privacy-title {
-    margin: 0;
     font-size: 36px;
     line-height: 44px;
     font-weight: 300;
@@ -26,7 +24,6 @@
 }
 
 .myc-privacy-lead {
-    margin: 0;
     font-size: 19px;
     line-height: 30px;
     text-wrap: pretty;
@@ -82,19 +79,16 @@
 }
 
 .myc-privacy-label {
-    margin: 0;
     color: var(--link);
 }
 
 .myc-privacy-section h2 {
-    margin: 0;
     font-size: 24px;
     line-height: 32px;
     font-weight: 500;
 }
 
 .myc-privacy-section p {
-    margin: 0;
     font-size: 16px;
     line-height: 27px;
     color: var(--ink-muted);
@@ -180,7 +174,6 @@
 .myc-privacy-keys {
     display: flex;
     flex-direction: column;
-    margin: 0;
 }
 
 .myc-privacy-kv {
@@ -192,7 +185,6 @@
 }
 
 .myc-privacy-kv dd {
-    margin: 0;
     font-size: 15px;
     line-height: 22px;
     color: var(--ink-muted);

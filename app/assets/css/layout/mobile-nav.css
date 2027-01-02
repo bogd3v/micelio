@@ -79,7 +79,6 @@ html:has(.myc-sheet[open]) {
     width: 100%;
     max-width: none;
     max-height: calc(100dvh - 48px);
-    margin: 0;
     padding: 0;
     color: var(--ink);
     background: transparent;
@@ -131,7 +130,6 @@ html:has(.myc-sheet[open]) {
 }
 
 .myc-sheet-label {
-    margin: 0;
     color: var(--ink-muted);
 }
 
@@ -244,6 +242,14 @@ html:has(.myc-sheet[open]) {
 @media (prefers-reduced-motion: reduce) {
     .myc-tab {
         transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    /* Forced colors draw a transparent border: only the current tab keeps one, and the padding holds its 2px */
+    .myc-tab:not([aria-current="page"], [aria-expanded="true"]) {
+        border-top-width: 0;
+        padding-top: 2px;
     }
 }
 

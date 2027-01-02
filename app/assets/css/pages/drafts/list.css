@@ -22,19 +22,16 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    margin: 0;
     color: var(--ink-muted);
 }
 
 .myc-drafts-title {
-    margin: 0;
     font-size: 40px;
     line-height: 48px;
     font-weight: 300;
 }
 
 .myc-drafts-lead {
-    margin: 0;
     font-size: 17px;
     line-height: 28px;
     color: var(--ink-muted);
@@ -51,7 +48,6 @@
 }
 
 .myc-drafts-note .myc-meta {
-    margin: 0;
     color: var(--ink-muted);
 }
 
@@ -153,7 +149,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    margin: 0;
     padding: 0;
     list-style: none;
 }
@@ -199,7 +194,6 @@
 }
 
 .myc-drafts-empty-title {
-    margin: 0;
     font-size: 24px;
     line-height: 32px;
     font-weight: 500;
@@ -208,7 +202,6 @@
 
 .myc-drafts-empty-text {
     max-width: 44ch;
-    margin: 0;
     color: var(--ink-muted);
 }
 

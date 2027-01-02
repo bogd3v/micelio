@@ -101,31 +101,90 @@ Pull and start the new frontend image, with the same environment. The frontend h
   now fails the check and the build. Move it to `images/`, or keep one form of the slot.
   A post list with no articles shows its title and a sentence, where it showed nothing,
   and `GET /api/pages/:slug` leaves `posts` out of a list the server did not resolve, where it sent an empty list.
-- **The uploaded icons of a Feature grid stop rendering (the release after 0.11.0).**
-  The icon of a feature is now a name from the list of icons, drawn in the colors of the theme.
-  An image uploaded as the icon of an item is no longer shown; the item keeps its title and text, and the file stays in the media library.
-  The editor picks a name once `micelio-cms` offers the list in that field, in the release whose boot log reports each upload it removes.
-  Until then the item has no icon.
-  This frontend also draws the **Link** and the **Badges** of a feature, which `micelio-cms` stores since 0.10.0.
-  It asks for the **Custom icon** of a badge, which `micelio-cms` serves in the page request since 0.11.0 (bogd3v/micelio-cms#581).
-  An older CMS answers `400`, so every page of the site answers `502`.
-  The entry on plans below needs a newer `micelio-cms` still, so from release line 0.11
-  upgrade `micelio-cms` to the release after 0.11.0, then this frontend.
+- **Breaking: upgrade `micelio-cms` to 0.11.1 first (0.12.0).**
+  This frontend draws, and asks the CMS for, the **Feature items** and **Prices** of each plan of a Pricing section,
+  the **Bullets** of a Media showcase, the **Media** of a Call to action and the **Tabs** and **Callout** blocks,
+  which an article may have too. `micelio-cms` stores them since 0.11.1.
+  On `micelio-cms` 0.11.0 or older the CMS answers `400` to the request of a page and of an article,
+  so every page built from blocks answers `502` at its own address, and so does every article,
+  while the blog list and the About page still answer.
+  A home page built from blocks shows the blog home in place of the page:
+  `/` and `/es` answer `200`, so a `200` on `/` does not mean the CMS is new enough.
+  Upgrade in this order: `micelio-cms` to 0.11.1, then this frontend.
   From release line 0.10, do not skip the frontend 0.11.0. Upgrade in three steps:
-  the frontend to 0.11.0, then `micelio-cms` to the release after 0.11.0, then this frontend.
+  the frontend to 0.11.0, then `micelio-cms` to 0.11.1, then this frontend.
   The CMS cannot go first, because a frontend older than 0.11.0 shows no gallery and no slider with it (the entry above).
+  A plan that has only **Features**, **Price** and **Period** looks as it did, and so do a Media showcase without bullets and a Call to action without a picture. Nothing has to be filled in.
   This release starts a new release line, so on `micelio-cms` 0.11 the optional check `frontend-release-line` reports `fail` for this frontend,
   on the status page and in `npx micelio doctor`, until the CMS is on the same line. The check never stops a boot.
-- **Breaking: a newer `micelio-cms` has to be in place first (the release after 0.11.0).**
-  This frontend draws the **Prices** and the **Feature items** of each plan of a Pricing section and asks for both,
-  which `micelio-cms` stores since the release after 0.11.0 (bogd3v/micelio-cms#646).
-  It also draws the **Bullets** of a Media showcase and asks for them, and `micelio-cms` stores them since the same release (bogd3v/micelio-cms#649).
-  The same holds for the **Media** of a Call to action (bogd3v/micelio-cms#651) and for the **Tabs** and **Callout** blocks,
-  which an article may have too (bogd3v/micelio-cms#657, bogd3v/micelio-cms#655).
-  The About page asks for the **Badges** of each project, which `micelio-cms` stores since the same release (bogd3v/micelio-cms#654).
-  Upgrade the CMS to that release, then this frontend. On `micelio-cms` 0.11.0 or older the CMS answers `400` to the request of a page, of an article and of the About page,
-  so every page, every article and the About page of the site answer `502`.
-  A plan that has only **Features**, **Price** and **Period** looks as it did, and so do a Media showcase without bullets, a Call to action without a picture and a project that has only **Stack**. Nothing has to be filled in.
+- **Breaking: the uploaded icons of a Feature grid stop rendering (0.12.0).**
+  It affects a site with an image uploaded as the icon of a feature.
+  The icon of a feature is now a name from the list of icons, drawn in the colors of the theme.
+  The uploaded image is no longer shown; the item keeps its title and text, and the file stays in the media library.
+  `micelio-cms` 0.11.1 still has an upload field there, so an editor cannot pick a name yet and the item has no icon.
+- **Breaking: a theme of your own may need changes for contract 2.6 (0.12.0).**
+  A theme declares 2.6 when it fills a slot with files
+  (`slots/<Name>.svg`, `slots/ThemeHero.compact.svg`, `slots/ThemeIllustration/<n>.svg`,
+  or `slots/ThemeProgressMarker.css` with no component beside it),
+  sets `mark` in `theme.json` or selects a hook of 2.6.
+  One that does and declares a lower contract is refused by `theme:check`, `theme:pack`, the build of an image
+  and the install on a server, with a line that names what needs 2.6.
+  Set `"contract": "2.6"` in its `theme.json`, raise its `version` and publish or build it again
+  ([A theme with drawings declares contract 2.6](../themes/creating-a-theme.md#a-theme-with-drawings-declares-contract-26)).
+  If it is the theme the site uses and the server installs it, publish the new version, upgrade,
+  and then name its version and digest in the site settings (0.11.0 cannot activate a 2.6 theme).
+  Upgrading with the old one still named leaves visitors on the default theme until you do,
+  and fails a static build.
+  A theme that styles sections, whatever its slots, also has to follow the markup that changed:
+  the prices and features of a plan, the icon of a feature and the root of a danger callout.
+  A code theme that uses `Locale.English` as a type (write `typeof Locale.English`),
+  or reads the `icon` of a `FeatureItem` as a media, no longer compiles.
+  Read [2.6 in the contract changelog](../themes/contract-changelog.md#26), run `theme:check`
+  and look at your pages: the check does not find a selector that stopped matching.
+- **Breaking: some 3D models are refused (0.12.0).**
+  It affects a Scene section whose `.glb` file has:
+  more than one JSON chunk;
+  or an embedded image over 8 MiB or 16,777,216 pixels (4096 × 4096) that was not measured before:
+  a `data:` image, an image with both `uri` and `bufferView`, an image in a `data:` buffer,
+  a JPEG with an unusual layout of markers, or an image in the last of several BIN chunks.
+  The section keeps its poster and does not load the model.
+  Export the model again, as valid glTF 2.0 with every image within those limits, and upload it.
+- **Content an editor filled in starts to show (0.12.0).**
+  `micelio-cms` already stores these, so they appear with nothing edited. Check the sections that have them:
+  the **Badge** of a hero, and on a `full-bleed` hero the **Background** in place of the **Media**;
+  the **Link** of a feature, which turns its title into a link, and its **Badges**;
+  **Icon style** `filled` on the link icons of a hero, media showcase, call to action or pricing section;
+  and **Treatment** `monochrome` of a logo cloud.
+- **The default theme is `bogota` 1.0.5 (0.12.0).**
+  On `bogota`, a logo cloud with the **Treatment** `original`, the default, shows its logos in their own colors
+  (a little faded until you point at them), where they were gray. Set `monochrome` to keep them gray.
+  Site settings that name `bogota` with the version and digest of 1.0.4 must name
+  version `1.0.5` and digest `sha256:01b0286176473fb76f20871b15bcc4e0173d08534955b98a618fed030ade8693`:
+  until then the server refuses that theme and uses its default theme, and a static build fails.
+- **What `micelio-cms` 0.11.1 stores and this frontend does not draw yet.**
+  A page draws none of the **Steps**, **Table of contents**, **Comparison** and **Changelog** blocks,
+  and the About page does not draw the **Badges** of a project.
+  A **Quote** block draws its **Title** and **Body** only: its **Quote**, **Author**, **Role** and **Source URL** are not drawn,
+  so write the text in **Body**.
+- **Use `micelio-cms` 0.11.1 with 0.12.0.**
+  The release names the `micelio-cms` line 0.12, but no `micelio-cms` 0.12 exists yet.
+  When `micelio-cms` 0.12.0 is out, do not install it before `micelio` 0.12.1:
+  that CMS is to move quotes to the fields this frontend does not draw.
+- **The theme catalogue of 0.11.0 shows no report for a theme with drawings.**
+  It affects a site on `micelio` 0.11.0. The admission report of a theme version that fills a slot with files
+  has a field that 0.11.0 does not know, so `GET /api/theme/catalogue` there leaves that report out, with a warning in the log.
+  The version is still listed. `cartel` 0.1.3, `espora` 0.1.5 and `gaceta` 0.1.3 are such versions, and they declare contract 2.6,
+  which 0.11.0 does not implement. Upgrade to this release to see their reports and to install them.
+  The exception is an image of your own built with an earlier, code version of one of these themes
+  (before `cartel` 0.1.3, `espora` 0.1.4 or `gaceta` 0.1.3): it refuses the version without code
+  until you build the image again ([When a theme you pin stops having code](themes.md#when-a-theme-you-pin-stops-having-code)).
+- **The About page draws the badges of a project (the release after 0.12.0).**
+  The About page asks the CMS for the **Badges** of each project, which `micelio-cms` stores since 0.11.1 (bogd3v/micelio-cms#654),
+  and draws them in place of its **Stack**. Badges an editor already filled in appear with nothing edited.
+  On `micelio-cms` 0.11.0 or older the CMS answers `400` to that request, so the About page answers `502` too,
+  next to the pages and articles that do since 0.12.0. Upgrade `micelio-cms` to 0.11.1 first, then this frontend;
+  a site that already runs 0.11.1 has no new step.
+  A project that has only **Stack** looks as it did. Nothing has to be filled in.
 
 ## Image tags
 

@@ -43,10 +43,24 @@
         border-color: Highlight;
     }
 
+    /* No backplate behind the label. With adjustment off a theme's colours would be painted, and its layer comes after this one: `!important` wins over it */
     .myc-chip[aria-pressed="true"],
     .myc-chip[aria-current] {
-        background: Highlight;
-        color: HighlightText;
-        border-color: Highlight;
+        forced-color-adjust: none;
+        background: Highlight !important;
+        color: HighlightText !important;
+        border-color: Highlight !important;
+        text-decoration-color: currentColor !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+    }
+
+    /* A count or a category dot has a colour of its own: it takes the label's */
+    :is(.myc-chip[aria-pressed="true"], .myc-chip[aria-current]) * {
+        color: inherit !important;
+    }
+
+    :is(.myc-chip[aria-pressed="true"], .myc-chip[aria-current]) .myc-latest-dot {
+        background: currentColor !important;
     }
 }

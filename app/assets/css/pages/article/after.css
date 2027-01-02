@@ -28,12 +28,10 @@
 }
 
 .myc-author-card-name {
-    margin: 0;
     font: var(--text-heading-3);
 }
 
 .myc-author-card-bio {
-    margin: 0;
     color: var(--ink-muted);
 }
 
@@ -75,18 +73,15 @@
 }
 
 .myc-coffee-title {
-    margin: 0;
     font: var(--text-heading-2);
 }
 
 .myc-coffee-text {
-    margin: 0;
     color: var(--ink-muted);
     text-wrap: pretty;
 }
 
 .myc-coffee-handle {
-    margin: 0;
     font-size: 12px;
     text-transform: uppercase;
     color: var(--ink-muted);
