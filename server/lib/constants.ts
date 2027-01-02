@@ -174,7 +174,7 @@ export const POST_CARD_POPULATE = {
  *
  * @remarks
  * Strapi 5 drops what a fragment does not name, so a nested component or an image needs its own entry here; the scalars of a
- * component always come with it. Keep it in step with `aboutBlocks` in `server/lib/publicShapes.ts`, which limits what leaves the server.
+ * component always come with it. A project's technologies are asked for in both shapes, `stack` and the `badges` that replace it (bogd3v/micelio-cms#472). Keep it in step with `aboutBlocks` in `server/lib/publicShapes.ts`, which limits what leaves the server.
  */
 export const ABOUT_POPULATE = {
   blocks: {
@@ -182,7 +182,7 @@ export const ABOUT_POPULATE = {
       'about.profile': { populate: { facts: true, links: true, photo: IMAGE } },
       'about.statement': true,
       'about.topics': { populate: { topics: true } },
-      'about.projects': { populate: { projects: { populate: { facts: true, stack: true, links: true } } } },
+      'about.projects': { populate: { projects: { populate: { facts: true, stack: true, badges: { populate: { customIcon: IMAGE } }, links: true } } } },
       'about.principles': { populate: { principles: true } },
       'about.open-source': { populate: { guide: true } },
       'about.contact': { populate: { fediverseLink: true, extraLink: true, socials: true } },

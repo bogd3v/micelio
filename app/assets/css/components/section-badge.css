@@ -1,0 +1,14 @@
+/* A brand's own mark in a badge (SectionBadge.vue): it keeps the shape of its file, up to three times as wide as it is tall */
+.myc-section-badge-mark {
+    flex: none;
+    height: 1rem;
+    max-width: 3rem;
+}
+
+.myc-section-badge-mark img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    object-fit: contain;
+}

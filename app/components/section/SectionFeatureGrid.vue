@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { withoutUndefined } from '~/helpers/site'
 import { optionAttributes } from '~/helpers/blockOptions'
-import { resolveSectionLink } from '~/helpers/links'
+import { isSectionLink } from '~/helpers/links'
 import type { FeatureGridSection, FeatureItem, PageLink } from '~/interfaces'
 
 const props = defineProps<{ section: FeatureGridSection }>()
@@ -10,14 +10,10 @@ const titleId = useId()
 // Items are h3 under the section's h2; without a title they are the h2s
 const itemLevel = computed<string>(() => props.section.title ? 'h3' : 'h2')
 
-// A link the site would not render leaves its text alone, not an empty title or badge
-function isLinkable(url: string | undefined): url is string {
-  return Boolean(url && resolveSectionLink(url, '', path => path))
-}
-
 // The title is the text of the link, so an icon never stands in for it: `only` reads as `start`
 function titleLink({ title, link }: FeatureItem): PageLink | undefined {
-  if (!link || !isLinkable(link.url)) return undefined
+  // A link the site would not render leaves its text alone, not an empty title
+  if (!link || !isSectionLink(link.url)) return undefined
   return { ...link, label: title, iconPosition: link.iconPosition === 'end' ? 'end' : 'start' }
 }
 </script>
@@ -36,10 +32,7 @@ function titleLink({ title, link }: FeatureItem): PageLink | undefined {
           <p v-if="item.text" class="myc-section-item-text">{{ item.text }}</p>
           <ul v-if="item.badges?.length" class="myc-section-badges">
             <li v-for="(badge, at) in item.badges" :key="at" class="myc-section-badge">
-              <SectionMedia v-if="badge.customIcon" :media="badge.customIcon" root-class="myc-section-badge-mark" sizes="48px" decorative />
-              <MycIcon v-else-if="badge.icon" :name="badge.icon" :icon-style="section.iconStyle ?? 'outline'" />
-              <SectionLink v-if="isLinkable(badge.url)" :link="{ label: badge.label, url: badge.url }" />
-              <template v-else>{{ badge.label }}</template>
+              <SectionBadge v-bind="withoutUndefined({ badge, iconStyle: section.iconStyle })" />
             </li>
           </ul>
         </li>

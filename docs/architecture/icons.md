@@ -76,7 +76,7 @@ or `server/schemas/page.ts`), and nothing else: the routes above scan their resp
 `withIconSymbols(body, event)` on what it returns, and its client fetcher calls `addIconSymbols`. The draft routes (`/api/drafts/...`) do not
 yet; their pages render in the preview frame, where blocks also arrive by message (ADR 0019).
 
-**The icons of a feature grid.** `SectionFeatureGrid.vue` draws the `icon` of an item above its title and the `icon` of a badge before its label, both decorative, and the icon of the item's link beside the title,
+**The icons of a feature grid and of a badge.** `SectionFeatureGrid.vue` draws the `icon` of an item above its title and `SectionBadge.vue` the `icon` of a badge, of a feature or of an About project, before its label, both decorative, and the icon of the item's link beside the title,
 which is the text of that link: `iconPosition: only` reads as `start` there. The `customIcon` of a badge, a brand's own mark (ADR 0021, section 7), is an image and not part of the sprite.
 
 **The icons of a media showcase.** `SectionMediaShowcase.vue` draws the `icon` of a bullet before its text, as decoration, in the `iconStyle` of the section. A bullet without one gets a dot from `section-media-showcase.css`, which is not part of the sprite.

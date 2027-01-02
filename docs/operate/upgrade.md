@@ -178,6 +178,13 @@ Pull and start the new frontend image, with the same environment. The frontend h
   The exception is an image of your own built with an earlier, code version of one of these themes
   (before `cartel` 0.1.3, `espora` 0.1.4 or `gaceta` 0.1.3): it refuses the version without code
   until you build the image again ([When a theme you pin stops having code](themes.md#when-a-theme-you-pin-stops-having-code)).
+- **The About page draws the badges of a project (the release after 0.12.0).**
+  The About page asks the CMS for the **Badges** of each project, which `micelio-cms` stores since 0.11.1 (bogd3v/micelio-cms#654),
+  and draws them in place of its **Stack**. Badges an editor already filled in appear with nothing edited.
+  On `micelio-cms` 0.11.0 or older the CMS answers `400` to that request, so the About page answers `502` too,
+  next to the pages and articles that do since 0.12.0. Upgrade `micelio-cms` to 0.11.1 first, then this frontend;
+  a site that already runs 0.11.1 has no new step.
+  A project that has only **Stack** looks as it did. Nothing has to be filled in.
 
 ## Image tags
 

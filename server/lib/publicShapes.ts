@@ -62,6 +62,7 @@ export const aboutBlocks: Record<string, Shape> = {
       description: true,
       facts: each(fact),
       stack: each(fields({ id: true, name: true })),
+      badges: each(fields({ id: true, label: true, icon: true, customIcon: media, url: true })),
       links: each(link),
       featured: true,
       visual: true,

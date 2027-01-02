@@ -165,6 +165,19 @@ const content = {
   },
 }
 
+const names = ['Nuxt 4', 'Vue 3', 'i18n', 'Vitest', 'Playwright']
+/** What each badge has besides its label, by the label. */
+const extras = {
+  'Nuxt 4': { url: 'https://nuxt.com' },
+  'Vue 3': { url: '/blog', customIcon: { id: 21, documentId: 'mark-vue', url: '/uploads/mark-vue.svg', alternativeText: 'Vue', caption: null, width: 48, height: 48 } },
+  'i18n': { icon: 'world' },
+}
+/** The two shapes a project may have (bogd3v/micelio-cms#472): the Spanish page has `badges`, the English one the `stack` of before, with the same labels. */
+const technologies = {
+  stack: { stack: names.map((name, index) => ({ id: index + 1, name })), badges: [] },
+  badges: { stack: [], badges: names.map((label, index) => ({ id: index + 1, label, icon: null, customIcon: null, url: null, ...extras[label] })) },
+}
+
 export function aboutBlocks(locale) {
   const c = content[locale] ?? content.en
   return [
@@ -224,7 +237,7 @@ export function aboutBlocks(locale) {
           id: 2,
           ...c.projects.front,
           facts: [],
-          stack: ['Nuxt 4', 'Vue 3', 'i18n', 'Vitest', 'Playwright'].map((name, index) => ({ id: index + 1, name })),
+          ...technologies[locale === 'es' ? 'badges' : 'stack'],
           links: [link(3, c.projects.featured.repo, 'https://github.com/bogd3v/micelio')],
           featured: false,
           visual: 'none',
