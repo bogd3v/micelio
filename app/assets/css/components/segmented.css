@@ -34,6 +34,13 @@ a.myc-seg {
     color: var(--ink);
 }
 
+/* The ring goes inside the button: a selected neighbour, or a theme's clip of the group, can hide a side of one drawn outside.
+   The label's color contrasts with the button's own fill, selected or not; `!important` wins over a theme's color of the focus, which need not */
+.myc-seg:focus-visible {
+    outline-offset: -3px;
+    outline-color: currentColor !important;
+}
+
 .myc-seg[aria-pressed="true"],
 .myc-seg[aria-current="true"] {
     background: var(--ink);
